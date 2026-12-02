@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { PlotlyChart } from "../components/PlotlyChart";
-import { MODEL_META, TOKENS } from "../tokens";
+import { FALLBACK_MODEL_META, TOKENS } from "../tokens";
+import { formatNum, formatPct } from "../utils";
 
 export function ModelComparisonView() {
-  const [data, setData] = useState<Record<string, Record<string, unknown>> | null>(null);
-  const [tab, setTab] = useState<"frozen14" | "retro16" | "dev16">("frozen14");
+  const [data, setData] = useState<Record<string, unknown> | null>(null);
+  const [tab, setTab] = useState<"frozen14" | "retro16" | "dev16">("retro16");
 
   useEffect(() => {
     api.modelsComparison().then(setData);
@@ -13,27 +14,33 @@ export function ModelComparisonView() {
 
   if (!data) return <div className="card">Loading benchmark and Phase 1.6 model comparison...</div>;
 
-  const frozenAblation = (data.phase1_4_frozen?.ablation as Array<Record<string, unknown>>) ?? [];
-  const retroComp = (
-    (data.phase1_6_retrospective_exploratory?.comparison as Array<Record<string, unknown>>) ?? []
-  ).filter((r) => r.support_scope === "native" && r.threshold_mode === "global");
-  const devComp = (
-    (data.phase1_6_development_only?.comparison as Array<Record<string, unknown>>) ?? []
-  ).filter((r) => r.support_scope === "native");
-  const contrib = (
-    (data.phase1_6_retrospective_exploratory?.effective_contribution as Array<Record<string, unknown>>) ?? []
+  const p14 = (data.phase1_4_frozen as Record<string, unknown>) ?? {};
+  const p16Retro = (data.phase1_6_retrospective_exploratory as Record<string, unknown>) ?? {};
+  const p16Dev = (data.phase1_6_development_only as Record<string, unknown>) ?? {};
+
+  const frozenAblation = (p14.ablation as Array<Record<string, unknown>>) ?? [];
+  const frozenEvents = (p14.event_results as Array<Record<string, unknown>>) ?? [];
+
+  const retroCompAll = (p16Retro.comparison as Array<Record<string, unknown>>) ?? [];
+  const retroComp = retroCompAll.filter((r) => r.support_scope === "native" && r.threshold_mode === "global");
+  const retroContrib = (
+    (p16Retro.effective_contribution as Array<Record<string, unknown>>) ?? []
   ).filter((r) => r.split === "retro_review");
+
+  const devComp = (
+    (p16Dev.comparison as Array<Record<string, unknown>>) ?? []
+  ).filter((r) => r.support_scope === "native");
+  const devContrib = (
+    (p16Dev.effective_contribution as Array<Record<string, unknown>>) ?? []
+  ).filter((r) => String(r.split).endsWith("_val"));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="card" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button
-            className={`btn ${tab === "frozen14" ? "btn-primary" : ""}`}
-            onClick={() => setTab("frozen14")}
-          >
-            Phase 1.4 Frozen Benchmark (E00–E06)
-          </button>
+      <div
+        className="card"
+        style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}
+      >
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button
             className={`btn ${tab === "retro16" ? "btn-primary" : ""}`}
             onClick={() => setTab("retro16")}
@@ -41,37 +48,44 @@ export function ModelComparisonView() {
             Phase 1.6 Retrospective Exploratory (M00–M07 + Controls)
           </button>
           <button
+            className={`btn ${tab === "frozen14" ? "btn-primary" : ""}`}
+            onClick={() => setTab("frozen14")}
+          >
+            Phase 1.4 Frozen Benchmark (E00–E06)
+          </button>
+          <button
             className={`btn ${tab === "dev16" ? "btn-primary" : ""}`}
             onClick={() => setTab("dev16")}
           >
-            Phase 1.6 Development-Only (Fold A & Fold B)
+            Phase 1.6 Development-Only (Fold A &amp; Fold B)
           </button>
         </div>
         <span style={{ fontSize: 11, color: "#9FB3C8" }}>
-          Frozen Phase 1.4 &amp; Phase 1.6 results are strictly separated by provenance scope.
+          Strictly separated provenance scopes: Retrospective Exploratory vs Frozen Benchmark vs Development-Only.
         </span>
       </div>
 
+      {/* Tab 1: Phase 1.4 Frozen Benchmark ONLY (no Phase 1.6 variance chart here!) */}
       {tab === "frozen14" && (
         <>
           <div className="grid-2">
             <div className="card">
               <div className="card-title">
-                <span>E00–E06 Coverage vs Non-Event Alarm Burden</span>
+                <span>Frozen E00–E06 Coverage vs Non-Event Alarm Burden</span>
               </div>
               <PlotlyChart
                 height={300}
                 data={[
                   {
-                    x: frozenAblation.map((r) => Number(r.non_event_alarm_episodes_per_observed_day)),
-                    y: frozenAblation.map((r) => Number(r.mean_event_coverage) * 100),
+                    x: frozenAblation.map((r) => Number(r.non_event_alarm_episodes_per_observed_day ?? 0)),
+                    y: frozenAblation.map((r) => Number(r.mean_event_coverage ?? 0) * 100),
                     text: frozenAblation.map((r) => `${r.model} (${r.detected_events}/4)`),
                     mode: "text+markers",
                     textposition: "top center",
                     type: "scatter",
                     marker: {
-                      size: frozenAblation.map((r) => 11 + Number(r.detected_events) * 4),
-                      color: frozenAblation.map((r) => MODEL_META[String(r.model)]?.color ?? "#64748B"),
+                      size: frozenAblation.map((r) => 11 + Number(r.detected_events ?? 0) * 4),
+                      color: frozenAblation.map((r) => FALLBACK_MODEL_META[String(r.model)]?.color ?? "#64748B"),
                     },
                   },
                 ]}
@@ -84,28 +98,35 @@ export function ModelComparisonView() {
 
             <div className="card">
               <div className="card-title">
-                <span>Phase 1.6 M06 Effective Variance Contribution (Retro Review)</span>
+                <span>Frozen E00–E06 Event Detection Recall &amp; Coverage by Event</span>
               </div>
               <PlotlyChart
                 height={300}
-                data={[
-                  {
-                    x: contrib.map((r) => String(r.component)),
-                    y: contrib.map((r) => Number(r.variance_contribution_share) * 100),
-                    text: contrib.map((r) => `${(Number(r.variance_contribution_share) * 100).toFixed(1)}%`),
-                    textposition: "outside",
-                    type: "bar",
-                    marker: { color: [TOKENS.algorithm.E01, TOKENS.algorithm.E02, TOKENS.algorithm.E03] },
+                data={["event_1", "event_2", "event_3", "event_4"].map((evId, idx) => ({
+                  x: frozenAblation.map((r) => String(r.model)),
+                  y: frozenAblation.map((r) => {
+                    const row = frozenEvents.find((e) => e.model === r.model && e.event_id === evId);
+                    return Number(row?.event_coverage ?? 0) * 100;
+                  }),
+                  name: evId,
+                  type: "bar",
+                  marker: {
+                    color: [
+                      TOKENS.brand.telemetry_cyan,
+                      TOKENS.brand.metro_yellow,
+                      TOKENS.status.normal,
+                      TOKENS.status.warning,
+                    ][idx],
                   },
-                ]}
-                layout={{ yaxis: { title: "Variance Contribution (%)", range: [0, 105] } }}
+                }))}
+                layout={{ barmode: "group", yaxis: { title: "Event coverage (%)" } }}
               />
             </div>
           </div>
 
           <div className="card" style={{ overflowX: "auto" }}>
             <div className="card-title">
-              <span>Frozen Phase 1.4 Ablation Table (158,852 Review Windows)</span>
+              <span>Frozen Phase 1.4 Ablation Table (158,852 Review Windows · Previously Inspected)</span>
             </div>
             <table className="data-table">
               <thead>
@@ -122,13 +143,19 @@ export function ModelComparisonView() {
               <tbody>
                 {frozenAblation.map((r) => (
                   <tr key={String(r.model)}>
-                    <td style={{ fontWeight: 600, color: MODEL_META[String(r.model)]?.color }}>{String(r.model)}</td>
-                    <td className="font-mono-num">{String(r.detected_events)}/{String(r.observable_events)}</td>
-                    <td className="font-mono-num">{(Number(r.mean_event_coverage) * 100).toFixed(2)}%</td>
-                    <td className="font-mono-num">{Number(r.median_detection_delay_minutes).toFixed(1)}</td>
+                    <td style={{ fontWeight: 600, color: FALLBACK_MODEL_META[String(r.model)]?.color }}>
+                      {String(r.model)}
+                    </td>
+                    <td className="font-mono-num">
+                      {String(r.detected_events)}/{String(r.observable_events)}
+                    </td>
+                    <td className="font-mono-num">{formatPct(r.mean_event_coverage as number | null)}</td>
+                    <td className="font-mono-num">{formatNum(r.median_detection_delay_minutes as number | null, 1)}</td>
                     <td className="font-mono-num">{String(r.non_event_alarm_episodes)}</td>
-                    <td className="font-mono-num">{Number(r.non_event_alarm_episodes_per_observed_day).toFixed(4)}</td>
-                    <td className="font-mono-num">{Number(r.alarm_window_minutes).toFixed(0)}</td>
+                    <td className="font-mono-num">
+                      {formatNum(r.non_event_alarm_episodes_per_observed_day as number | null, 4)}
+                    </td>
+                    <td className="font-mono-num">{formatNum(r.alarm_window_minutes as number | null, 0)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -137,74 +164,163 @@ export function ModelComparisonView() {
         </>
       )}
 
+      {/* Tab 2: Phase 1.6 Retrospective Exploratory */}
       {tab === "retro16" && (
-        <div className="card" style={{ overflowX: "auto" }}>
-          <div className="card-title">
-            <span>Phase 1.6 Retrospective Exploratory (Global P99.5 · Native Support · Zero Post-Hoc Tuning)</span>
+        <>
+          <div className="grid-2">
+            <div className="card">
+              <div className="card-title">
+                <span>Phase 1.6 Retrospective Coverage vs Burden (Global P99.5)</span>
+              </div>
+              <PlotlyChart
+                height={300}
+                data={[
+                  {
+                    x: retroComp.map((r) => Number(r.non_event_alarm_episodes_per_observed_day ?? 0)),
+                    y: retroComp.map((r) => Number(r.macro_event_coverage_eligible ?? 0) * 100),
+                    text: retroComp.map((r) => `${String(r.model).replace("_residual", "")} (${r.detected_events}/4)`),
+                    mode: "text+markers",
+                    textposition: "top center",
+                    type: "scatter",
+                    marker: {
+                      size: retroComp.map((r) => 10 + Number(r.detected_events ?? 0) * 4),
+                      color: retroComp.map((r) => FALLBACK_MODEL_META[String(r.model)]?.color ?? "#00A9D6"),
+                    },
+                  },
+                ]}
+                layout={{
+                  xaxis: { title: "Non-event episodes / observed day" },
+                  yaxis: { title: "Macro coverage (%)" },
+                }}
+              />
+            </div>
+
+            <div className="card">
+              <div className="card-title">
+                <span>Phase 1.6 M06 Effective Variance Contribution (Retro Review)</span>
+              </div>
+              <PlotlyChart
+                height={300}
+                data={[
+                  {
+                    x: retroContrib.map((r) => String(r.component)),
+                    y: retroContrib.map((r) => Number(r.variance_contribution_share ?? 0) * 100),
+                    text: retroContrib.map((r) => formatPct(r.variance_contribution_share as number | null, 1)),
+                    textposition: "outside",
+                    type: "bar",
+                    marker: { color: [TOKENS.algorithm.E01, TOKENS.algorithm.E02, TOKENS.algorithm.E03] },
+                  },
+                ]}
+                layout={{ yaxis: { title: "Variance Contribution (%)", range: [0, 105] } }}
+              />
+            </div>
           </div>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Model</th>
-                <th>Detected</th>
-                <th>Macro Cov (Elig)</th>
-                <th>Micro Cov (Elig)</th>
-                <th>Median Delay (m)</th>
-                <th>Non-Event Ep / Day</th>
-                <th>Unknown Windows</th>
-              </tr>
-            </thead>
-            <tbody>
-              {retroComp.map((r) => (
-                <tr key={String(r.model)}>
-                  <td style={{ fontWeight: 600 }}>{String(r.model)}</td>
-                  <td className="font-mono-num">{String(r.detected_events)}/4</td>
-                  <td className="font-mono-num">{(Number(r.macro_event_coverage_eligible) * 100).toFixed(2)}%</td>
-                  <td className="font-mono-num">{(Number(r.micro_event_coverage_eligible) * 100).toFixed(2)}%</td>
-                  <td className="font-mono-num">
-                    {r.median_detection_delay_minutes !== null ? Number(r.median_detection_delay_minutes).toFixed(1) : "—"}
-                  </td>
-                  <td className="font-mono-num">{Number(r.non_event_alarm_episodes_per_observed_day).toFixed(4)}</td>
-                  <td className="font-mono-num">{String(r.unknown_windows)}</td>
+
+          <div className="card" style={{ overflowX: "auto" }}>
+            <div className="card-title">
+              <span>Phase 1.6 Retrospective Exploratory (Global P99.5 · Native Support · Zero Post-Hoc Tuning)</span>
+            </div>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Detected</th>
+                  <th>Macro Cov (Elig)</th>
+                  <th>Micro Cov (Elig)</th>
+                  <th>Median Delay (m)</th>
+                  <th>Non-Event Ep / Day</th>
+                  <th>Unknown Windows</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {retroComp.map((r) => (
+                  <tr key={String(r.model)}>
+                    <td
+                      style={{
+                        fontWeight: 600,
+                        color:
+                          r.model === "M01_R2_residual_k3"
+                            ? TOKENS.brand.telemetry_cyan
+                            : FALLBACK_MODEL_META[String(r.model)]?.color,
+                      }}
+                    >
+                      {String(r.model)}
+                    </td>
+                    <td className="font-mono-num">{String(r.detected_events)}/4</td>
+                    <td className="font-mono-num">{formatPct(r.macro_event_coverage_eligible as number | null)}</td>
+                    <td className="font-mono-num">{formatPct(r.micro_event_coverage_eligible as number | null)}</td>
+                    <td className="font-mono-num">
+                      {formatNum(r.median_detection_delay_minutes as number | null, 1)}
+                    </td>
+                    <td className="font-mono-num">
+                      {formatNum(r.non_event_alarm_episodes_per_observed_day as number | null, 4)}
+                    </td>
+                    <td className="font-mono-num">{String(r.unknown_windows)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
+      {/* Tab 3: Phase 1.6 Development-Only */}
       {tab === "dev16" && (
-        <div className="card" style={{ overflowX: "auto" }}>
-          <div className="card-title">
-            <span>Phase 1.6 Development-Only Fold A &amp; Fold B (Pre-2020-04-18 · Alarms != Verified FP)</span>
+        <>
+          <div className="card">
+            <div className="card-title">
+              <span>Phase 1.6 M06 Effective Variance Contribution (Fold A &amp; Fold B Validation)</span>
+            </div>
+            <PlotlyChart
+              height={270}
+              data={["fold_a_val", "fold_b_val"].map((sp, idx) => {
+                const sub = devContrib.filter((r) => r.split === sp);
+                return {
+                  x: sub.map((r) => String(r.component)),
+                  y: sub.map((r) => Number(r.variance_contribution_share ?? 0) * 100),
+                  name: sp.replace("_", " ").toUpperCase(),
+                  type: "bar",
+                  marker: { color: idx === 0 ? TOKENS.brand.telemetry_cyan : TOKENS.brand.metro_yellow },
+                };
+              })}
+              layout={{ barmode: "group", yaxis: { title: "Variance Contribution (%)", range: [0, 105] } }}
+            />
           </div>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Fold</th>
-                <th>Model</th>
-                <th>Threshold Mode</th>
-                <th>Dev Alarm Ep / Day</th>
-                <th>Alarm Min</th>
-                <th>Max Daily Share</th>
-                <th>Unknown</th>
-              </tr>
-            </thead>
-            <tbody>
-              {devComp.map((r, idx) => (
-                <tr key={idx}>
-                  <td className="font-mono-num">{String(r.fold)}</td>
-                  <td style={{ fontWeight: 600 }}>{String(r.model)}</td>
-                  <td>{String(r.threshold_mode)}</td>
-                  <td className="font-mono-num">{Number(r.dev_alarm_episodes_per_observed_day).toFixed(4)}</td>
-                  <td className="font-mono-num">{Number(r.alarm_duration_minutes).toFixed(0)}</td>
-                  <td className="font-mono-num">{(Number(r.max_daily_alarm_share) * 100).toFixed(2)}%</td>
-                  <td className="font-mono-num">{String(r.unknown_windows)}</td>
+
+          <div className="card" style={{ overflowX: "auto" }}>
+            <div className="card-title">
+              <span>Phase 1.6 Development-Only Fold A &amp; Fold B (Pre-2020-04-18 · Alarms != Verified FP)</span>
+            </div>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Fold</th>
+                  <th>Model</th>
+                  <th>Threshold Mode</th>
+                  <th>Dev Alarm Ep / Day</th>
+                  <th>Alarm Min</th>
+                  <th>Max Daily Share</th>
+                  <th>Unknown</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {devComp.map((r, idx) => (
+                  <tr key={idx}>
+                    <td className="font-mono-num">{String(r.fold)}</td>
+                    <td style={{ fontWeight: 600 }}>{String(r.model)}</td>
+                    <td>{String(r.threshold_mode)}</td>
+                    <td className="font-mono-num">
+                      {formatNum(r.dev_alarm_episodes_per_observed_day as number | null, 4)}
+                    </td>
+                    <td className="font-mono-num">{formatNum(r.alarm_duration_minutes as number | null, 0)}</td>
+                    <td className="font-mono-num">{formatPct(r.max_daily_alarm_share as number | null)}</td>
+                    <td className="font-mono-num">{String(r.unknown_windows)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

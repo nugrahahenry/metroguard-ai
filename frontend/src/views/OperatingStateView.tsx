@@ -1,18 +1,22 @@
 import { OverviewResponse, ReplaySliceResponse } from "../types";
 import { PlotlyChart } from "../components/PlotlyChart";
-import { TOKENS } from "../tokens";
+import { TOKENS, ViewDetailMode } from "../tokens";
 import { DetectionBadge, OperatingStateBadge } from "../components/StatusBadges";
+import { formatNum } from "../utils";
 
 export function OperatingStateView({
   overview,
   replay,
+  viewMode,
 }: {
   overview: OverviewResponse;
   replay?: ReplaySliceResponse;
+  viewMode: ViewDetailMode;
 }) {
   const counts = overview.state_counts;
   const totalRows = counts.reduce((acc, r) => acc + r.rows, 0);
   const rows = replay?.series ?? [];
+  // Explicit state mapping; unknown operating states map to -1 (UNKNOWN), NEVER 0 (OFF).
   const stateMap: Record<string, number> = { off: 0, offloaded: 1, loaded: 2, starting: 3 };
 
   return (
@@ -24,16 +28,19 @@ export function OperatingStateView({
       </div>
 
       {replay && (
-        <div className="card" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+        <div
+          className="card"
+          style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}
+        >
           <div>
             <div className="kpi-label">Current Replay Window ({replay.cursor_window_end})</div>
             <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
               <OperatingStateBadge state={replay.current.operating_state ?? replay.current.window_state} />
-              <DetectionBadge status={replay.current.detection_status} />
+              <DetectionBadge status={replay.current.detection_status} simple={viewMode === "simple"} />
             </div>
           </div>
           <div className="font-mono-num" style={{ fontSize: 13 }}>
-            Motor_current_mean: <strong>{replay.current.Motor_current_mean.toFixed(3)} A</strong>
+            Motor_current_mean: <strong>{formatNum(replay.current.Motor_current_mean, 3)} A</strong>
           </div>
         </div>
       )}
@@ -48,11 +55,13 @@ export function OperatingStateView({
             data={[
               {
                 x: counts.map((c) => c.state.toUpperCase()),
-                y: counts.map((c) => (c.rows / totalRows) * 100),
-                text: counts.map((c) => `${((c.rows / totalRows) * 100).toFixed(2)}% (${c.rows.toLocaleString()})`),
+                y: counts.map((c) => (totalRows > 0 ? (c.rows / totalRows) * 100 : 0)),
+                text: counts.map(
+                  (c) => `${totalRows > 0 ? ((c.rows / totalRows) * 100).toFixed(2) : "0.00"}% (${c.rows.toLocaleString()})`
+                ),
                 textposition: "outside",
                 type: "bar",
-                marker: { color: counts.map((c) => TOKENS.state[c.state] ?? "#64748B") },
+                marker: { color: counts.map((c) => TOKENS.state[c.state] ?? TOKENS.status.unknown) },
               },
             ]}
             layout={{
@@ -63,7 +72,7 @@ export function OperatingStateView({
 
         <div className="card">
           <div className="card-title">
-            <span>Heuristic Definition & State Recovery Reference (R0)</span>
+            <span>Heuristic Definition &amp; State Recovery Reference (R0)</span>
           </div>
           <table className="data-table">
             <thead>
@@ -86,10 +95,14 @@ export function OperatingStateView({
                 const ref = overview.recovery_reference.find((r) => r.state === spec.st);
                 return (
                   <tr key={spec.st}>
-                    <td style={{ fontWeight: 700, color: TOKENS.state[spec.st] }}>{spec.st.toUpperCase()}</td>
+                    <td style={{ fontWeight: 700, color: TOKENS.state[spec.st] ?? TOKENS.status.unknown }}>
+                      {spec.st.toUpperCase()}
+                    </td>
                     <td className="font-mono-num">{spec.rule}</td>
                     <td className="font-mono-num">{cnt.toLocaleString()}</td>
-                    <td className="font-mono-num">{ref ? ref.median.toFixed(4) : "Unsupported (<30)"}</td>
+                    <td className="font-mono-num">
+                      {ref ? formatNum(ref.median, 4) : "Unsupported (<30)"}
+                    </td>
                     <td>{ref ? "Yes" : "No (6 rows)"}</td>
                   </tr>
                 );
@@ -101,26 +114,26 @@ export function OperatingStateView({
 
       <div className="card">
         <div className="card-title">
-          <span>Replay Window State Sequence (Up to Cursor)</span>
+          <span>Replay Window State Sequence (Up to Cursor · Unknown Never Mapped to OFF)</span>
         </div>
         <PlotlyChart
           height={240}
           data={[
             {
               x: rows.map((r) => r.window_end),
-              y: rows.map((r) => stateMap[r.window_state] ?? 0),
+              y: rows.map((r) => (r.window_state in stateMap ? stateMap[r.window_state] : -1)),
               mode: "markers",
               type: "scatter",
               marker: {
                 size: 6,
-                color: rows.map((r) => TOKENS.state[r.window_state] ?? "#94A3B8"),
+                color: rows.map((r) => TOKENS.state[r.window_state] ?? TOKENS.status.unknown),
               },
             },
           ]}
           layout={{
             yaxis: {
-              tickvals: [0, 1, 2, 3],
-              ticktext: ["OFF", "OFFLOADED", "LOADED", "STARTING"],
+              tickvals: [-1, 0, 1, 2, 3],
+              ticktext: ["UNKNOWN", "OFF", "OFFLOADED", "LOADED", "STARTING"],
             },
           }}
         />

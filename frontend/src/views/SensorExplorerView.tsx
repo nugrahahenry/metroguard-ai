@@ -3,6 +3,7 @@ import { api } from "../api";
 import { ReplayWindowRow } from "../types";
 import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
 import { TOKENS } from "../tokens";
+import { formatNum } from "../utils";
 
 const SENSOR_OPTIONS = [
   { key: "Reservoirs_mean", label: "Reservoirs (bar)" },
@@ -28,22 +29,32 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
   const [series, setSeries] = useState<ReplayWindowRow[]>([]);
   const [describe, setDescribe] = useState<Array<Record<string, unknown>>>([]);
   const [corr, setCorr] = useState<Array<Record<string, unknown>>>([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    let alive = true;
-    api.sensorsSlice(cursorIdx, 360).then((res) => {
-      if (!alive) return;
-      setSeries(res.series);
-      setDescribe(res.sensor_describe);
-      setCorr(res.sensor_correlation);
-    });
-    return () => {
-      alive = false;
-    };
+    const controller = new AbortController();
+    setLoading(true);
+    api
+      .sensorsSlice(cursorIdx, 360, controller.signal)
+      .then((res) => {
+        setSeries(res.series);
+        setDescribe(res.sensor_describe);
+        setCorr(res.sensor_correlation);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (err?.name !== "AbortError") setLoading(false);
+      });
+    return () => controller.abort();
   }, [cursorIdx]);
 
-  const sA = buildGapAwareSeries(series, (r) => Number((r as unknown as Record<string, unknown>)[sensorA]));
-  const sB = buildGapAwareSeries(series, (r) => Number((r as unknown as Record<string, unknown>)[sensorB]));
+  const extractSensor = (r: ReplayWindowRow, key: string): number | null => {
+    const v = (r as unknown as Record<string, unknown>)[key];
+    return typeof v === "number" && Number.isFinite(v) ? v : null;
+  };
+
+  const sA = buildGapAwareSeries(series, (r) => extractSensor(r, sensorA));
+  const sB = buildGapAwareSeries(series, (r) => extractSensor(r, sensorB));
 
   const corrNames = corr.map((r) => String(r.sensor));
   const corrZ = corr.map((r) => corrNames.map((col) => Number(r[col] ?? 0)));
@@ -52,7 +63,10 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div className="card">
         <div className="card-title">
-          <span>Causal Sensor Explorer (Trailing 360 min up to Replay Cursor)</span>
+          <span>
+            Causal Sensor Explorer (Trailing 360 obs windows up to Replay Cursor){" "}
+            {loading ? "· Syncing..." : ""}
+          </span>
           <div style={{ display: "flex", gap: 8 }}>
             <select className="ctrl-select" value={sensorA} onChange={(e) => setSensorA(e.target.value)}>
               {SENSOR_OPTIONS.map((o) => (
@@ -149,7 +163,7 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
                   <td style={{ fontWeight: 600 }}>{String(r.stat)}</td>
                   {["TP2", "TP3", "H1", "DV_pressure", "Reservoirs", "Oil_temperature", "Motor_current"].map((col) => (
                     <td key={col} className="font-mono-num">
-                      {Number(r[col]).toFixed(2)}
+                      {formatNum(r[col] as number | null, 2)}
                     </td>
                   ))}
                 </tr>

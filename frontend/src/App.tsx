@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   BarChart3,
   Cpu,
   Gauge,
   GitCompare,
+  History,
+  Layers,
   Pause,
   Play,
   Radar,
@@ -14,8 +16,8 @@ import {
   TrainFront,
 } from "lucide-react";
 import { api } from "./api";
-import { ApuComponentId, MODEL_META, TOKENS } from "./tokens";
-import { EventSummary, OverviewResponse, ReplaySliceResponse } from "./types";
+import { ApuComponentId, TOKENS, ViewDetailMode } from "./tokens";
+import { EventSummary, ModelSpec, OverviewResponse, ReplaySliceResponse } from "./types";
 import { OverviewView } from "./views/OverviewView";
 import { ReplayView } from "./views/ReplayView";
 import { SensorExplorerView } from "./views/SensorExplorerView";
@@ -35,7 +37,7 @@ type PageId =
 
 const NAV_ITEMS: Array<{ id: PageId; label: string; icon: typeof TrainFront }> = [
   { id: "overview", label: "Overview / Asset Intelligence", icon: TrainFront },
-  { id: "replay", label: "Historical Replay", icon: Play },
+  { id: "replay", label: "Historical Replay", icon: History },
   { id: "sensors", label: "Sensor Explorer", icon: Activity },
   { id: "state", label: "Operating State", icon: Cpu },
   { id: "recovery", label: "Recovery Analysis", icon: Gauge },
@@ -45,45 +47,56 @@ const NAV_ITEMS: Array<{ id: PageId; label: string; icon: typeof TrainFront }> =
 
 export function App() {
   const [page, setPage] = useState<PageId>("overview");
+  const [viewMode, setViewMode] = useState<ViewDetailMode>("simple");
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [events, setEvents] = useState<EventSummary[]>([]);
-  const [model, setModel] = useState<string>("E06_STRL");
+  const [model, setModel] = useState<string>("M01_R2_residual_k3");
   const [cursorIdx, setCursorIdx] = useState<number>(60440);
   const [maxIdx, setMaxIdx] = useState<number>(158851);
   const [lookback, setLookback] = useState<number>(240);
   const [playing, setPlaying] = useState<boolean>(false);
   const [speed, setSpeed] = useState<number>(5);
   const [replay, setReplay] = useState<ReplaySliceResponse | undefined>(undefined);
+  const [syncing, setSyncing] = useState<boolean>(false);
   const [selectedComponent, setSelectedComponent] = useState<ApuComponentId>("train_body");
   const [error, setError] = useState<string | null>(null);
 
-  // Initial load of frozen benchmark overview & events
+  const reqSeqRef = useRef<number>(0);
+
+  // Initial load of overview, authoritative model registry, events, and initial event_4 cursor
   useEffect(() => {
-    Promise.all([api.overview(), api.events(), api.seek({ event_id: "event_2", offset_minutes: 15 })])
+    Promise.all([api.overview(), api.events(), api.seek({ event_id: "event_4", offset_minutes: 30 })])
       .then(([ov, evRes, seekRes]) => {
         setOverview(ov);
+        if (ov.default_model) setModel(ov.default_model);
         setEvents(evRes.events);
         setCursorIdx(seekRes.cursor_idx);
       })
       .catch((err) => setError(String(err)));
   }, []);
 
-  // Load causal replay slice whenever shared clock cursor or model changes
+  // Load causal replay slice with AbortController + monotonic request ID to prevent stale responses
   useEffect(() => {
-    let alive = true;
+    const controller = new AbortController();
+    const mySeq = ++reqSeqRef.current;
+    setSyncing(true);
     api
-      .replaySlice(model, cursorIdx, lookback)
+      .replaySlice(model, cursorIdx, lookback, controller.signal)
       .then((res) => {
-        if (!alive) return;
+        if (mySeq !== reqSeqRef.current) return;
         setReplay(res);
         setMaxIdx(res.max_idx);
+        setSyncing(false);
+        setError(null);
       })
       .catch((err) => {
-        if (alive) setError(String(err));
+        if (err?.name === "AbortError") return;
+        if (mySeq === reqSeqRef.current) {
+          setError(String(err));
+          setSyncing(false);
+        }
       });
-    return () => {
-      alive = false;
-    };
+    return () => controller.abort();
   }, [model, cursorIdx, lookback]);
 
   // Shared playback clock tick
@@ -109,10 +122,15 @@ export function App() {
     setPage("replay");
   }, []);
 
-  // Selecting an APU component NEVER alters cursorIdx!
+  // Selecting an APU component NEVER alters cursorIdx
   const handleSelectComponent = useCallback((id: ApuComponentId) => {
     setSelectedComponent(id);
   }, []);
+
+  const registry: ModelSpec[] = overview?.registry ?? [];
+  const activeSpec = registry.find((m) => m.model_id === model) ?? replay?.model_spec;
+  const phase16Models = registry.filter((m) => m.scope === "retrospective_exploratory");
+  const phase14Models = registry.filter((m) => m.scope === "reviewed_benchmark");
 
   return (
     <div className="app-shell">
@@ -144,12 +162,20 @@ export function App() {
           })}
         </nav>
 
-        <div style={{ marginTop: "auto", padding: "10px 8px", borderTop: "1px solid rgba(220,228,234,0.12)", fontSize: 11, color: "#8BA1B6" }}>
+        <div
+          style={{
+            marginTop: "auto",
+            padding: "10px 8px",
+            borderTop: "1px solid rgba(220,228,234,0.12)",
+            fontSize: 11,
+            color: "#8BA1B6",
+          }}
+        >
           <div style={{ display: "flex", alignItems: "center", gap: 6, color: TOKENS.brand.telemetry_cyan, fontWeight: 600 }}>
-            <Radar size={13} /> Frozen Benchmark Replay
+            <Radar size={13} /> {activeSpec?.short_label ?? model}
           </div>
-          <div style={{ marginTop: 4 }}>Source: phase1_4/run_001</div>
-          <div>UCI MetroPT-3 · 158,852 review windows</div>
+          <div style={{ marginTop: 4 }}>Exp: {activeSpec?.experiment_id ?? "loading"}</div>
+          <div>UCI MetroPT-3 · 158,852 windows</div>
         </div>
       </aside>
 
@@ -163,9 +189,41 @@ export function App() {
               Air Production Unit (APU) Temporal Anomaly &amp; Pressure Recovery Diagnostics
             </div>
           </div>
-          <div className="provenance-pill">
-            <BarChart3 size={13} />
-            HISTORICAL REPLAY MODE · FROZEN PHASE 1.4 · NOT LIVE TELEMETRY
+
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+            {/* Simple View vs Engineering View toggle */}
+            <div
+              data-testid="view-mode-toggle"
+              style={{
+                display: "inline-flex",
+                background: "#0B1B29",
+                border: "1px solid rgba(220,228,234,0.18)",
+                borderRadius: 8,
+                padding: 2,
+              }}
+            >
+              <button
+                data-testid="btn-simple-view"
+                className={`btn ${viewMode === "simple" ? "btn-primary" : ""}`}
+                style={{ border: "none", padding: "4px 10px" }}
+                onClick={() => setViewMode("simple")}
+              >
+                <Layers size={13} /> Simple View
+              </button>
+              <button
+                data-testid="btn-engineering-view"
+                className={`btn ${viewMode === "engineering" ? "btn-primary" : ""}`}
+                style={{ border: "none", padding: "4px 10px" }}
+                onClick={() => setViewMode("engineering")}
+              >
+                <Cpu size={13} /> Engineering View
+              </button>
+            </div>
+
+            <div className="provenance-pill" data-testid="active-provenance-pill">
+              <BarChart3 size={13} />
+              HISTORICAL REPLAY · {activeSpec?.experiment_id ?? "loading"} · NOT LIVE TELEMETRY
+            </div>
           </div>
         </header>
 
@@ -183,20 +241,20 @@ export function App() {
           <button
             className="btn"
             onClick={() => setCursorIdx((c) => Math.max(0, c - 15))}
-            title="Step back 15 windows"
+            title="Step back 15 observed 60 s windows (may span >15 calendar min across gaps)"
           >
-            <SkipBack size={14} /> -15m
+            <SkipBack size={14} /> -15 obs
           </button>
           <button
             className="btn"
             data-testid="step-forward-btn"
             onClick={() => setCursorIdx((c) => Math.min(maxIdx, c + 15))}
-            title="Step forward 15 windows"
+            title="Step forward 15 observed 60 s windows (may span >15 calendar min across gaps)"
           >
-            +15m <SkipForward size={14} />
+            +15 obs <SkipForward size={14} />
           </button>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "1 1 260px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "1 1 240px" }}>
             <input
               data-testid="timeline-scrubber"
               type="range"
@@ -212,7 +270,7 @@ export function App() {
           </div>
 
           <div className="font-mono-num" style={{ fontSize: 12, color: TOKENS.brand.metro_yellow }} data-testid="clock-timestamp">
-            {replay?.cursor_window_end ?? "—"} (idx {cursorIdx})
+            {replay?.cursor_window_end ?? "Syncing..."} (obs {cursorIdx})
           </div>
 
           <select
@@ -221,10 +279,10 @@ export function App() {
             value={speed}
             onChange={(e) => setSpeed(Number(e.target.value))}
           >
-            <option value={1}>1x (1m/tick)</option>
-            <option value={5}>5x (5m/tick)</option>
-            <option value={20}>20x (20m/tick)</option>
-            <option value={60}>60x (1h/tick)</option>
+            <option value={1}>1x (1 obs/tick)</option>
+            <option value={5}>5x (5 obs/tick)</option>
+            <option value={20}>20x (20 obs/tick)</option>
+            <option value={60}>60x (60 obs/tick)</option>
           </select>
 
           <select
@@ -233,18 +291,31 @@ export function App() {
             value={model}
             onChange={(e) => setModel(e.target.value)}
           >
-            {Object.entries(MODEL_META).map(([id, m]) => (
-              <option key={id} value={id}>
-                {m.label}
-              </option>
-            ))}
+            {phase16Models.length > 0 && (
+              <optgroup label="Phase 1.6 Selected Demo & Controls (Retrospective)">
+                {phase16Models.map((m) => (
+                  <option key={m.model_id} value={m.model_id}>
+                    {m.display_name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {phase14Models.length > 0 && (
+              <optgroup label="Phase 1.4 Frozen Benchmark (E00–E06)">
+                {phase14Models.map((m) => (
+                  <option key={m.model_id} value={m.model_id}>
+                    {m.display_name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </div>
 
         <main className="content-body">
           {error && (
             <div className="card" style={{ borderColor: TOKENS.status.anomaly, color: TOKENS.status.anomaly }}>
-              API Error: {error}
+              <strong>API / Sync Notice:</strong> {error}
             </div>
           )}
 
@@ -257,6 +328,9 @@ export function App() {
                   overview={overview}
                   events={events}
                   replay={replay}
+                  activeModel={model}
+                  activeSpec={activeSpec}
+                  viewMode={viewMode}
                   selectedComponent={selectedComponent}
                   onSelectComponent={handleSelectComponent}
                   onJumpToEvent={handleJumpToEvent}
@@ -265,8 +339,10 @@ export function App() {
               {page === "replay" && (
                 <ReplayView
                   replay={replay}
+                  syncing={syncing}
                   events={events}
                   lookback={lookback}
+                  viewMode={viewMode}
                   onChangeLookback={setLookback}
                   selectedComponent={selectedComponent}
                   onSelectComponent={handleSelectComponent}
@@ -274,7 +350,9 @@ export function App() {
                 />
               )}
               {page === "sensors" && <SensorExplorerView cursorIdx={cursorIdx} />}
-              {page === "state" && <OperatingStateView overview={overview} replay={replay} />}
+              {page === "state" && (
+                <OperatingStateView overview={overview} replay={replay} viewMode={viewMode} />
+              )}
               {page === "recovery" && <RecoveryAnalysisView />}
               {page === "comparison" && <ModelComparisonView />}
               {page === "events" && (

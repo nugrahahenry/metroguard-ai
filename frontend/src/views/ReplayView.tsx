@@ -1,13 +1,17 @@
-import { ReplaySliceResponse, EventSummary } from "../types";
-import { ApuComponentId, MODEL_META, TOKENS } from "../tokens";
+import { EventSummary, ReplaySliceResponse } from "../types";
+import { ApuComponentId, FALLBACK_MODEL_META, TOKENS, ViewDetailMode } from "../tokens";
 import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
 import { AssetInspector3D } from "../components/AssetInspector3D";
+import { AIDecisionInspector } from "../components/AIDecisionInspector";
 import { DetectionBadge, OperatingStateBadge } from "../components/StatusBadges";
+import { formatNum } from "../utils";
 
 interface ReplayViewProps {
   replay?: ReplaySliceResponse;
+  syncing?: boolean;
   events: EventSummary[];
   lookback: number;
+  viewMode: ViewDetailMode;
   onChangeLookback: (v: number) => void;
   selectedComponent: ApuComponentId;
   onSelectComponent: (id: ApuComponentId) => void;
@@ -16,25 +20,33 @@ interface ReplayViewProps {
 
 export function ReplayView({
   replay,
+  syncing = false,
   events,
   lookback,
+  viewMode,
   onChangeLookback,
   selectedComponent,
   onSelectComponent,
   onJumpToEvent,
 }: ReplayViewProps) {
   if (!replay) {
-    return <div className="card">Loading frozen historical replay slice...</div>;
+    return <div className="card">Loading synchronized historical replay slice...</div>;
   }
 
   const rows = replay.series;
   const cur = replay.current;
-  const meta = MODEL_META[replay.model] ?? { label: replay.model, color: TOKENS.brand.telemetry_cyan };
+  const spec = replay.model_spec;
+  const fallback = FALLBACK_MODEL_META[replay.model] ?? {
+    label: replay.model,
+    color: TOKENS.brand.telemetry_cyan,
+    short: replay.model,
+  };
+  const modelColor = spec?.color ?? fallback.color;
 
   const resSeries = buildGapAwareSeries(rows, (r) => r.Reservoirs_mean);
-  const actRateSeries = buildGapAwareSeries(rows, (r) => r.actual_rate);
-  const expRateSeries = buildGapAwareSeries(rows, (r) => r.expected_rate);
-  const scoreSeries = buildGapAwareSeries(rows, (r) => r.score);
+  const actRateSeries = buildGapAwareSeries(rows, (r) => r.active_actual_rate ?? null);
+  const expRateSeries = buildGapAwareSeries(rows, (r) => r.active_expected_rate ?? null);
+  const scoreSeries = buildGapAwareSeries(rows, (r) => r.score ?? null);
 
   const rawAlarmRows = rows.filter((r) => r.raw_alarm);
   const finalAlarmRows = rows.filter((r) => r.alarm);
@@ -73,29 +85,44 @@ export function ReplayView({
     }
   }
 
+  const recoveryLabel =
+    spec.recovery_family === "R2"
+      ? "R2 Contextual Recovery (State+Bin+Age)"
+      : spec.recovery_family === "R0"
+      ? "R0 State-Only Recovery"
+      : "No Recovery Reference Used";
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {/* Causal Replay Telemetry Bar */}
-      <div className="card" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      <div
+        className="card"
+        style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}
+      >
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
           <OperatingStateBadge state={cur.operating_state ?? cur.window_state} />
-          <DetectionBadge status={cur.detection_status} />
+          <DetectionBadge status={cur.detection_status} simple={viewMode === "simple"} />
           {replay.active_reported_events.length > 0 && (
             <span className="badge" style={{ color: "#102537", background: TOKENS.brand.metro_yellow }}>
               REPORTED INTERVAL: {replay.active_reported_events.join(", ")}
             </span>
           )}
+          {syncing && (
+            <span className="badge" style={{ color: "#00A9D6", background: "rgba(0,169,214,0.14)" }}>
+              Syncing snapshot...
+            </span>
+          )}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, color: "#9FB3C8" }}>Lookback:</span>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <span style={{ fontSize: 12, color: "#9FB3C8" }}>Observed Lookback:</span>
           <select
             className="ctrl-select"
             value={lookback}
             onChange={(e) => onChangeLookback(Number(e.target.value))}
           >
-            <option value={120}>120 min (2h)</option>
-            <option value={240}>240 min (4h)</option>
-            <option value={720}>720 min (12h)</option>
+            <option value={120}>120 obs windows (2h obs)</option>
+            <option value={240}>240 obs windows (4h obs)</option>
+            <option value={720}>720 obs windows (12h obs)</option>
           </select>
           {events.map((ev) => (
             <button key={ev.id} className="btn" onClick={() => onJumpToEvent(ev.id)}>
@@ -108,45 +135,74 @@ export function ReplayView({
       {/* Synchronized Telemetry Readout Cards */}
       <div className="grid-4">
         <div className="card">
-          <div className="kpi-label">Model Score ({meta.short})</div>
-          <div className="kpi-value" style={{ color: meta.color }}>
-            {cur.score !== undefined ? cur.score.toFixed(4) : "—"}
-          </div>
-          <div className="kpi-sub">Threshold: {replay.threshold.toFixed(4)} · k={replay.persistence_k}</div>
-        </div>
-        <div className="card">
-          <div className="kpi-label">Reservoirs / Motor</div>
-          <div className="kpi-value">
-            {cur.Reservoirs_mean.toFixed(2)} bar · {cur.Motor_current_mean.toFixed(2)} A
-          </div>
-          <div className="kpi-sub">Samples in window: {cur.n_samples} · Continuity #{cur.continuity_id}</div>
-        </div>
-        <div className="card">
-          <div className="kpi-label">Recovery Rate (Act / Exp)</div>
-          <div className="kpi-value">
-            {cur.actual_rate !== null ? cur.actual_rate.toFixed(3) : "Unknown"} /{" "}
-            {cur.expected_rate !== null ? cur.expected_rate.toFixed(3) : "Unknown"}
+          <div className="kpi-label">Model Score ({spec?.short_label ?? fallback.short})</div>
+          <div className="kpi-value" style={{ color: modelColor }}>
+            {formatNum(cur.score, 4, "Unknown")}
           </div>
           <div className="kpi-sub">
-            Supported pairs: {cur.supported_pairs} · Deficit: {cur.recovery_score.toFixed(3)} bar/min
+            Threshold: {formatNum(replay.threshold, 4)} · k={replay.persistence_k} · Streak:{" "}
+            {cur.streak ?? 0}/{replay.persistence_k}
           </div>
         </div>
+
         <div className="card">
-          <div className="kpi-label">Raw vs Persistent Alarm</div>
-          <div className="kpi-value" style={{ color: cur.alarm ? TOKENS.status.anomaly : cur.raw_alarm ? TOKENS.status.warning : TOKENS.status.normal }}>
-            {cur.alarm ? "PERSISTENT ALARM" : cur.raw_alarm ? "RAW HIT ONLY" : "NO ALARM"}
+          <div className="kpi-label">Reservoirs / Motor Current</div>
+          <div className="kpi-value">
+            {formatNum(cur.Reservoirs_mean, 2)} bar · {formatNum(cur.Motor_current_mean, 2)} A
           </div>
-          <div className="kpi-sub">Strictly causal: future windows after cursor hidden</div>
+          <div className="kpi-sub">
+            Samples: {cur.n_samples} · Continuity #{cur.continuity_id}
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="kpi-label">{recoveryLabel}</div>
+          <div className="kpi-value">
+            {spec.recovery_family === "none"
+              ? "Not Applicable"
+              : `${formatNum(cur.active_actual_rate, 3, "Unknown")} / ${formatNum(
+                  cur.active_expected_rate,
+                  3,
+                  "Unknown"
+                )}`}
+          </div>
+          <div className="kpi-sub">
+            {spec.recovery_family === "none"
+              ? "Model uses multivariate/rule score only"
+              : `Supported pairs: ${cur.active_supported_pairs ?? 0} · Deficit: ${formatNum(
+                  cur.active_recovery_deficit,
+                  3,
+                  "Unknown"
+                )} bar/min`}
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="kpi-label">Window Exposure &amp; Gaps</div>
+          <div className="kpi-value">{replay.observed_windows_in_slice} obs</div>
+          <div className="kpi-sub">
+            Calendar span: {formatNum(replay.calendar_span_minutes, 0)}m · Gaps: {replay.continuity_gaps_in_slice}
+          </div>
         </div>
       </div>
+
+      {/* AI Decision Inspector */}
+      <AIDecisionInspector
+        context={replay.decision_context}
+        modelSpec={spec}
+        viewMode={viewMode}
+        continuityId={cur.continuity_id}
+      />
 
       {/* Multi-Track Synchronized Plotly Charts */}
       <div className="grid-2">
         <div className="card">
           <div className="card-title">
-            <span>Reservoir Pressure & Recovery Rate (No Gap Interpolation)</span>
+            <span>
+              Reservoir Pressure &amp; {spec.recovery_family === "none" ? "Observation" : `${spec.recovery_family} Recovery Rate`} (No Gap Interpolation)
+            </span>
             <span className="font-mono-num" style={{ fontSize: 11, color: "#9FB3C8" }}>
-              {gapRows.length} continuity breaks in slice
+              {gapRows.length} continuity breaks
             </span>
           </div>
           <PlotlyChart
@@ -161,26 +217,30 @@ export function ReplayView({
                 connectgaps: false,
                 line: { color: TOKENS.brand.telemetry_cyan, width: 2 },
               },
-              {
-                x: actRateSeries.x,
-                y: actRateSeries.y,
-                name: "Actual rate (bar/m)",
-                yaxis: "y2",
-                type: "scatter",
-                mode: "lines",
-                connectgaps: false,
-                line: { color: "#94A3B8", width: 1.3 },
-              },
-              {
-                x: expRateSeries.x,
-                y: expRateSeries.y,
-                name: "Expected rate (bar/m)",
-                yaxis: "y2",
-                type: "scatter",
-                mode: "lines",
-                connectgaps: false,
-                line: { color: TOKENS.brand.metro_yellow, width: 1.5, dash: "dot" },
-              },
+              ...(spec.recovery_family !== "none"
+                ? [
+                    {
+                      x: actRateSeries.x,
+                      y: actRateSeries.y,
+                      name: "Actual rate (bar/m)",
+                      yaxis: "y2",
+                      type: "scatter" as const,
+                      mode: "lines" as const,
+                      connectgaps: false,
+                      line: { color: "#94A3B8", width: 1.3 },
+                    },
+                    {
+                      x: expRateSeries.x,
+                      y: expRateSeries.y,
+                      name: `Expected ${spec.recovery_family} (bar/m)`,
+                      yaxis: "y2",
+                      type: "scatter" as const,
+                      mode: "lines" as const,
+                      connectgaps: false,
+                      line: { color: TOKENS.brand.metro_yellow, width: 1.5, dash: "dot" as const },
+                    },
+                  ]
+                : []),
             ]}
             layout={{
               shapes,
@@ -197,7 +257,7 @@ export function ReplayView({
 
         <div className="card">
           <div className="card-title">
-            <span>{meta.label} Score & Alarms (Up to Cursor)</span>
+            <span>{spec?.display_name ?? fallback.label} — Score &amp; Alarms (Up to Cursor)</span>
             <span className="font-mono-num" style={{ fontSize: 11, color: "#9FB3C8" }}>
               Raw: {rawAlarmRows.length} · Final: {finalAlarmRows.length}
             </span>
@@ -212,7 +272,7 @@ export function ReplayView({
                 type: "scatter",
                 mode: "lines",
                 connectgaps: false,
-                line: { color: meta.color, width: 2 },
+                line: { color: modelColor, width: 2 },
               },
               {
                 x: rows.length ? [rows[0].window_end, rows[rows.length - 1].window_end] : [],
@@ -224,7 +284,7 @@ export function ReplayView({
               },
               {
                 x: rawAlarmRows.map((r) => r.window_end),
-                y: rawAlarmRows.map((r) => r.score ?? 0),
+                y: rawAlarmRows.map((r) => r.score ?? null),
                 name: "Raw Hit",
                 type: "scatter",
                 mode: "markers",
@@ -232,7 +292,7 @@ export function ReplayView({
               },
               {
                 x: finalAlarmRows.map((r) => r.window_end),
-                y: finalAlarmRows.map((r) => r.score ?? 0),
+                y: finalAlarmRows.map((r) => r.score ?? null),
                 name: "Persistent Alarm",
                 type: "scatter",
                 mode: "markers",
@@ -241,7 +301,7 @@ export function ReplayView({
             ]}
             layout={{
               shapes,
-              yaxis: { title: "Anomaly Score", gridcolor: "rgba(220,228,234,0.1)" },
+              yaxis: { title: "Anomaly Score (Not Probability)", gridcolor: "rgba(220,228,234,0.1)" },
             }}
           />
         </div>

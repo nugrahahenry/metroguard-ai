@@ -4,6 +4,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RotateCcw, Box, Layers } from "lucide-react";
 import { APU_COMPONENTS, ApuComponentId, TOKENS } from "../tokens";
 import { ReplayWindowRow } from "../types";
+import { formatNum } from "../utils";
 import { DetectionBadge, OperatingStateBadge } from "./StatusBadges";
 
 interface AssetInspector3DProps {
@@ -388,10 +389,10 @@ export function AssetInspector3D({
   }, [viewMode, webglAvailable, onSelectComponent]);
 
   const formatMetric = (key: string, decimals: number): string => {
-    if (!current) return "—";
+    if (!current) return "Unavailable";
     const val = (current as unknown as Record<string, unknown>)[key];
-    if (typeof val !== "number" || !Number.isFinite(val)) return "Unknown";
-    return val.toFixed(decimals);
+    if (typeof val !== "number" || !Number.isFinite(val)) return "Unavailable";
+    return formatNum(val, decimals, "Unavailable");
   };
 
   return (

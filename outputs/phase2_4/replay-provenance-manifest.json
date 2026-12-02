@@ -1,0 +1,37 @@
+{
+  "phase": "2.4A",
+  "generated_at_utc": "2026-12-02T20:45:55.721015+00:00",
+  "selected_demonstration_candidate": "M01_R2_residual_k3",
+  "scientific_position": "Selected demonstration candidate from retrospective exploratory Phase 1.6 evaluation; NOT an independently validated final production model.",
+  "raw_sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+  "phase1_6_trace_path": "C:\\HenryDev\\1HenryDev\\KecerdasanBuatan\\UAS_MetroPT3\\outputs\\phase1_6\\retrospective_exploratory_001\\window-scores.csv",
+  "phase1_6_trace_sha256": "e2ae8406354c98ad624bcd3c8d15a1fe393e4ed56f0658087ef9b0140697da82",
+  "reconstruction_method": {
+    "source_model": "M01_R2_residual",
+    "threshold_mode": "global",
+    "threshold_quantile": 0.995,
+    "threshold_value": 0.961340000000002,
+    "persistence_k": 3,
+    "persistence_function": "src.phase1_6.persistence_with_unknown",
+    "unknown_policy": "preserve NaN as unknown; reset persistence streak on continuity break or unknown",
+    "retrained": false,
+    "retuned": false
+  },
+  "r2_trace_verification": "exact_match_within_1e-12_vs_M01_R2_residual_scores",
+  "sqlite_migration": {
+    "model_counts": {
+      "E00_rule": 158852,
+      "E01_IF": 158852,
+      "E02_LOF": 158852,
+      "E03_residual": 158852,
+      "E04_IF_LOF": 158852,
+      "E05_IF_LOF_residual": 158852,
+      "E06_STRL": 158852,
+      "M01_R2_residual_k3": 158852,
+      "M04_IF_R2_k3": 158852,
+      "M07_M06_k3": 158852
+    },
+    "recovery_r2_rows": 158852,
+    "db_path": "C:\\HenryDev\\1HenryDev\\KecerdasanBuatan\\UAS_MetroPT3\\outputs\\phase2_cache\\metroguard_replay.sqlite"
+  }
+}

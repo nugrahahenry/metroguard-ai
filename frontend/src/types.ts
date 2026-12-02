@@ -1,3 +1,35 @@
+export interface ModelSpec {
+  model_id: string;
+  short_label: string;
+  display_name: string;
+  descriptive_name: string;
+  experiment_id: string;
+  scope: "reviewed_benchmark" | "retrospective_exploratory";
+  scope_label: string;
+  role: string;
+  recovery_family: "none" | "R0" | "R2";
+  persistence_k: number;
+  color: string;
+  summary_description: string;
+  threshold: number | null;
+}
+
+export interface DecisionContext {
+  operating_state: string;
+  motor_current_mean: number | null;
+  compressor_activity: string;
+  pressure_behavior: string;
+  recovery_family: "none" | "R0" | "R2";
+  score: number | null;
+  threshold: number;
+  threshold_exceeded: boolean;
+  streak: number;
+  persistence_k: number;
+  status: "no_alarm" | "warning" | "anomaly" | "unknown";
+  decision_reason_simple: string;
+  decision_reason_engineering: string;
+}
+
 export interface ReplayWindowRow {
   idx: number;
   window_start: string;
@@ -8,45 +40,59 @@ export interface ReplayWindowRow {
   operating_state?: string;
   detection_status?: "no_alarm" | "warning" | "anomaly" | "unknown";
   gap_before?: boolean;
-  Reservoirs_mean: number;
-  Motor_current_mean: number;
-  TP2_mean: number;
-  TP3_mean: number;
-  H1_mean: number;
-  DV_pressure_mean: number;
-  Oil_temperature_mean: number;
-  COMP_mean: number;
-  DV_eletric_mean: number;
-  Towers_mean: number;
-  MPG_mean: number;
-  LPS_max: number;
-  LPS_mean: number;
-  Pressure_switch_mean: number;
-  Oil_level_mean: number;
-  Caudal_impulses_mean: number;
-  recovery_score: number;
+  Reservoirs_mean: number | null;
+  Motor_current_mean: number | null;
+  TP2_mean: number | null;
+  TP3_mean: number | null;
+  H1_mean: number | null;
+  DV_pressure_mean: number | null;
+  Oil_temperature_mean: number | null;
+  COMP_mean: number | null;
+  DV_eletric_mean: number | null;
+  Towers_mean: number | null;
+  MPG_mean: number | null;
+  LPS_max: number | null;
+  LPS_mean: number | null;
+  Pressure_switch_mean: number | null;
+  Oil_level_mean: number | null;
+  Caudal_impulses_mean: number | null;
+  recovery_score: number | null;
   actual_rate: number | null;
   expected_rate: number | null;
   supported_pairs: number;
-  score?: number;
+  active_recovery_family?: "none" | "R0" | "R2";
+  active_supported_pairs?: number | null;
+  active_actual_rate?: number | null;
+  active_expected_rate?: number | null;
+  active_recovery_deficit?: number | null;
+  score?: number | null;
   threshold?: number;
+  known?: boolean;
   raw_alarm?: boolean;
   alarm?: boolean;
+  streak?: number;
 }
 
 export interface ReplaySliceResponse {
   provenance: {
     mode: string;
-    benchmark_id: string;
+    experiment_id: string;
+    scope: string;
+    scope_label: string;
     causal_constraint: string;
   };
   model: string;
+  model_spec: ModelSpec;
   threshold: number;
   persistence_k: number;
   cursor_idx: number;
   max_idx: number;
   cursor_window_end: string;
+  observed_windows_in_slice: number;
+  calendar_span_minutes: number;
+  continuity_gaps_in_slice: number;
   active_reported_events: string[];
+  decision_context: DecisionContext;
   current: ReplayWindowRow;
   series: ReplayWindowRow[];
 }
@@ -59,20 +105,14 @@ export interface EventSummary {
   end_idx: number;
   preview_start_idx: number;
   n_windows: number;
-  per_model: Array<{
-    model: string;
-    event_id: string;
-    event_windows: number;
-    alarm_windows: number;
-    event_coverage: number;
-    detected: boolean;
-    first_alarm: string | null;
-    detection_delay_minutes: number | null;
-    max_score: number;
-  }>;
+  per_model: Array<Record<string, unknown>>;
+  per_model_phase1_6: Array<Record<string, unknown>>;
 }
 
 export interface OverviewResponse {
+  default_model: string;
+  registry: ModelSpec[];
+  phase24_provenance: Record<string, unknown> | null;
   provenance: {
     benchmark_id: string;
     benchmark_note: string;
@@ -94,6 +134,8 @@ export interface OverviewResponse {
   validation: Record<string, unknown>;
   ablation: Array<Record<string, unknown>>;
   event_results: Array<Record<string, unknown>>;
+  phase1_6_retro_comparison: Array<Record<string, unknown>>;
+  phase1_6_retro_events: Array<Record<string, unknown>>;
   state_counts: Array<{ state: string; rows: number }>;
   recovery_reference: Array<{ state: string; count: number; median: number; supported: boolean }>;
   sensor_describe: Array<Record<string, unknown>>;
