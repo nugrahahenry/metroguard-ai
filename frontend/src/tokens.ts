@@ -15,6 +15,9 @@ export const TOKENS = {
     unknown: "#94A3B8",
   },
   algorithm: {
+    M01: "#00A9D6",
+    M04: "#5367A3",
+    M07: "#F28C28",
     E00: "#64748B",
     E01: "#2563EB",
     E02: "#9333EA",
@@ -31,15 +34,32 @@ export const TOKENS = {
   } as Record<string, string>,
 };
 
-export const MODEL_META: Record<string, { label: string; color: string; short: string }> = {
-  E00_rule: { label: "E00 · Rule (<7 bar / LPS)", color: TOKENS.algorithm.E00, short: "E00" },
-  E01_IF: { label: "E01 · Isolation Forest", color: TOKENS.algorithm.E01, short: "E01" },
-  E02_LOF: { label: "E02 · Local Outlier Factor", color: TOKENS.algorithm.E02, short: "E02" },
-  E03_residual: { label: "E03 · R0 Recovery Residual", color: TOKENS.algorithm.E03, short: "E03" },
-  E04_IF_LOF: { label: "E04 · IF + LOF Fusion", color: TOKENS.algorithm.E04, short: "E04" },
-  E05_IF_LOF_residual: { label: "E05 · Hybrid + Residual (k=1)", color: TOKENS.algorithm.E05, short: "E05" },
-  E06_STRL: { label: "E06 · STRL Candidate (k=3)", color: TOKENS.algorithm.E06, short: "E06" },
+export const FALLBACK_MODEL_META: Record<string, { label: string; color: string; short: string }> = {
+  M01_R2_residual_k3: {
+    label: "M01 · Contextual Pressure Recovery + Persistence (k=3)",
+    color: "#00A9D6",
+    short: "M01+k3",
+  },
+  M04_IF_R2_k3: {
+    label: "M04 · IF + R2 Recovery + Persistence (k=3)",
+    color: "#5367A3",
+    short: "M04+k3",
+  },
+  M07_M06_k3: {
+    label: "M07 · Hybrid IF + LOF + R2 + Persistence (k=3)",
+    color: "#F28C28",
+    short: "M07",
+  },
+  E06_STRL: { label: "E06 · Frozen STRL Legacy (R0, k=3)", color: "#D9A600", short: "E06" },
+  E05_IF_LOF_residual: { label: "E05 · Hybrid + R0 Residual (k=1)", color: "#007CA8", short: "E05" },
+  E04_IF_LOF: { label: "E04 · IF + LOF Fusion (k=1)", color: "#5367A3", short: "E04" },
+  E03_residual: { label: "E03 · R0 State-Only Residual (k=1)", color: "#007C82", short: "E03" },
+  E02_LOF: { label: "E02 · Local Outlier Factor (k=1)", color: "#9333EA", short: "E02" },
+  E01_IF: { label: "E01 · Isolation Forest (k=1)", color: "#2563EB", short: "E01" },
+  E00_rule: { label: "E00 · Rule-Based Detection (<7 bar / LPS)", color: "#64748B", short: "E00" },
 };
+
+export type ViewDetailMode = "simple" | "engineering";
 
 export type ApuComponentId =
   | "train_body"
@@ -66,7 +86,7 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
     name: "Metro Trainset Overview",
     subsystem: "Porto Silver-Yellow Consist",
     description:
-      "Illustrative metro rolling-stock housing with underfloor Air Production Unit (APU) bay. Click any APU module to inspect synchronized MetroPT-3 sensor readings.",
+      "Illustrative metro rolling-stock housing with underfloor Air Production Unit (APU) bay. Select any module to inspect synchronized MetroPT-3 sensor readings.",
     sensors: [
       { key: "Reservoirs_mean", label: "Reservoirs", unit: "bar", decimals: 2 },
       { key: "Motor_current_mean", label: "Motor Current", unit: "A", decimals: 2 },
@@ -136,12 +156,12 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
     name: "Downstream Air Reservoirs",
     subsystem: "Pneumatic Storage (Recovery Target)",
     description:
-      "Stores pressurized air feeding brakes and doors. Pressure recovery rate (dReservoirs/dt) is the core physical residual signal for air-leak detection.",
+      "Stores pressurized air feeding brakes and doors. Recovery rate (dReservoirs/dt) compared to the active model reference (R2 or R0) is the core physical indicator.",
     sensors: [
       { key: "Reservoirs_mean", label: "Reservoirs", unit: "bar", decimals: 3 },
-      { key: "actual_rate", label: "Actual Recovery", unit: "bar/min", decimals: 3 },
-      { key: "expected_rate", label: "Expected Recovery", unit: "bar/min", decimals: 3 },
-      { key: "recovery_score", label: "Deficit Residual", unit: "bar/min", decimals: 3 },
+      { key: "active_actual_rate", label: "Actual Recovery", unit: "bar/min", decimals: 3 },
+      { key: "active_expected_rate", label: "Expected Recovery", unit: "bar/min", decimals: 3 },
+      { key: "active_recovery_deficit", label: "Deficit Residual", unit: "bar/min", decimals: 3 },
     ],
     cameraPos: [2.7, 1.45, 3.3],
     cameraTarget: [1.95, 0.28, 0.1],

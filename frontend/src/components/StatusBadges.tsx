@@ -1,29 +1,42 @@
+import { AlertCircle, AlertTriangle, CheckCircle2, HelpCircle, Zap } from "lucide-react";
 import { TOKENS } from "../tokens";
 
-export function DetectionBadge({ status }: { status?: string }) {
-  const map: Record<string, { label: string; color: string; bg: string }> = {
+export function DetectionBadge({ status, simple = false }: { status?: string; simple?: boolean }) {
+  const map: Record<
+    string,
+    { label: string; simpleLabel: string; color: string; bg: string; Icon: typeof CheckCircle2 }
+  > = {
     no_alarm: {
-      label: "No Alarm (Not Verified Healthy)",
+      label: "No Active Alarm (Not Verified Healthy)",
+      simpleLabel: "No Active Alarm (Not Guaranteed Healthy)",
       color: TOKENS.status.normal,
       bg: "rgba(22, 168, 121, 0.16)",
+      Icon: CheckCircle2,
     },
     warning: {
-      label: "Warning (Raw > Threshold, Persistence < k)",
+      label: "Threshold Exceeded (Pending Persistence)",
+      simpleLabel: "Threshold Exceeded (Waiting Confirmation)",
       color: TOKENS.status.warning,
       bg: "rgba(242, 140, 40, 0.18)",
+      Icon: AlertTriangle,
     },
     anomaly: {
-      label: "Anomaly Alarm (Persistent)",
+      label: "Active Anomaly Alarm (Persistent)",
+      simpleLabel: "Active Anomaly Alarm",
       color: TOKENS.status.anomaly,
       bg: "rgba(229, 72, 77, 0.22)",
+      Icon: AlertCircle,
     },
     unknown: {
-      label: "Unknown (No Recovery Support)",
+      label: "Unknown (Unsupported Recovery Window)",
+      simpleLabel: "Unknown (Insufficient Data)",
       color: TOKENS.status.unknown,
       bg: "rgba(148, 163, 184, 0.20)",
+      Icon: HelpCircle,
     },
   };
   const cfg = map[status ?? "unknown"] ?? map.unknown;
+  const Icon = cfg.Icon;
   return (
     <span
       className="badge"
@@ -34,8 +47,8 @@ export function DetectionBadge({ status }: { status?: string }) {
         border: `1px solid ${cfg.color}66`,
       }}
     >
-      <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: cfg.color }} />
-      {cfg.label}
+      <Icon size={13} />
+      {simple ? cfg.simpleLabel : cfg.label}
     </span>
   );
 }
@@ -53,6 +66,7 @@ export function OperatingStateBadge({ state }: { state?: string }) {
         border: `1px solid ${color}66`,
       }}
     >
+      <Zap size={12} />
       STATE: {st.toUpperCase()}
     </span>
   );

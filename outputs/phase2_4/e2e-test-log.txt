@@ -1,0 +1,8 @@
+PASS [1440x900]: Overview, Simple/Eng View, 3D viewport
+PASS [1440x900]: Component invariance + 2D fallback
+PASS [1440x900]: Replay, playback & E/M model switching
+PASS [1440x900]: Delayed API race guard + Unknown R2/R0 + Negative gauge checks
+PASS [1920x1080]: Overview, Simple/Eng View, 3D viewport
+PASS [1920x1080]: Component invariance + 2D fallback
+PASS [1920x1080]: Replay, playback & E/M model switching
+ALL PHASE 2.4 PORTABLE E2E CHECKS PASSED AT 1440x900 AND 1920x1080 WITH 0 ERRORS!

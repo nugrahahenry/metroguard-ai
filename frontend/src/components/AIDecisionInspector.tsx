@@ -1,0 +1,370 @@
+import {
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  BrainCircuit,
+  CheckCircle2,
+  Gauge,
+  HelpCircle,
+  Zap,
+} from "lucide-react";
+import { TOKENS, ViewDetailMode } from "../tokens";
+import { DecisionContext, ModelSpec } from "../types";
+import { formatNum } from "../utils";
+
+interface AIDecisionInspectorProps {
+  context?: DecisionContext;
+  modelSpec?: ModelSpec;
+  viewMode: ViewDetailMode;
+  continuityId?: number;
+  syncing?: boolean;
+}
+
+function ScoreThresholdGauge({
+  context,
+  statusColor,
+}: {
+  context: DecisionContext;
+  statusColor: string;
+}) {
+  const isUnknown = context.status === "unknown" || context.score === null || !Number.isFinite(context.score);
+  if (isUnknown) {
+    return (
+      <div data-testid="score-threshold-gauge" data-gauge-mode="unknown" style={{ marginTop: 4 }}>
+        <div
+          style={{
+            position: "relative",
+            height: 20,
+            borderRadius: 6,
+            overflow: "hidden",
+            border: "1px dashed rgba(148,163,184,0.55)",
+            background:
+              "repeating-linear-gradient(135deg, rgba(148,163,184,0.16), rgba(148,163,184,0.16) 6px, rgba(23,48,70,0.9) 6px, rgba(23,48,70,0.9) 12px)",
+            display: "grid",
+            placeItems: "center",
+          }}
+        >
+          <span style={{ fontSize: 10.5, fontWeight: 700, color: "#E2E8F0", letterSpacing: 0.2 }}>
+            UNKNOWN / NOT EVALUATED (NO ZERO-FILL)
+          </span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "#94A3B8", marginTop: 3 }}>
+          <span>Data status: {context.data_status ?? "unknown"}</span>
+          <span>Threshold ({formatNum(context.threshold, 4)}) not compared</span>
+        </div>
+      </div>
+    );
+  }
+
+  const score = context.score as number;
+  const threshold = Math.max(context.threshold, 1e-6);
+
+  if (score < 0) {
+    // Signed diverging track: [negMin .. 0] mapped to [0% .. 28%], [0 .. posMax] mapped to [28% .. 100%]
+    const zeroAnchor = 28;
+    const negMin = -Math.max(1.0, Math.ceil(Math.abs(score) * 1.25 * 10) / 10);
+    const posMax = Math.max(threshold * 1.5, threshold + 0.1);
+    const negWidth = Math.min(zeroAnchor, (Math.abs(score) / Math.abs(negMin)) * zeroAnchor);
+    const negLeft = zeroAnchor - negWidth;
+    const thPos = zeroAnchor + (threshold / posMax) * (100 - zeroAnchor);
+
+    return (
+      <div data-testid="score-threshold-gauge" data-gauge-mode="negative" style={{ marginTop: 4 }}>
+        <div
+          style={{
+            position: "relative",
+            height: 20,
+            background: "#173046",
+            borderRadius: 6,
+            overflow: "hidden",
+            border: "1px solid rgba(56,189,248,0.28)",
+          }}
+        >
+          {/* Leftward fill from 0 baseline into negative zone */}
+          <div
+            style={{
+              position: "absolute",
+              left: `${negLeft}%`,
+              width: `${negWidth}%`,
+              top: 0,
+              bottom: 0,
+              backgroundColor: "#38BDF8",
+              opacity: 0.85,
+            }}
+          />
+          {/* Zero median baseline line */}
+          <div
+            title="Zero / Calibration Median Baseline (0)"
+            style={{
+              position: "absolute",
+              left: `${zeroAnchor}%`,
+              top: 0,
+              bottom: 0,
+              width: 2,
+              backgroundColor: "#94A3B8",
+            }}
+          />
+          {/* Threshold marker */}
+          <div
+            title={`Threshold ${formatNum(threshold, 4)}`}
+            style={{
+              position: "absolute",
+              left: `${Math.min(97, thPos)}%`,
+              top: 0,
+              bottom: 0,
+              width: 2,
+              backgroundColor: "#FFFFFF",
+            }}
+          />
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "#8BA1B6", marginTop: 3 }}>
+          <span>{formatNum(negMin, 1)}</span>
+          <span style={{ color: "#38BDF8" }}>0 (Median)</span>
+          <span>Thr ({formatNum(threshold, 2)})</span>
+          <span>{formatNum(posMax, 1)}</span>
+        </div>
+        <div style={{ fontSize: 10, color: "#7DD3FC", marginTop: 2 }}>
+          Negative z-score ({formatNum(score, 4)}): quieter than calibration median 0; {formatNum(threshold - score, 4)} below threshold.
+        </div>
+      </div>
+    );
+  }
+
+  const posMax = Math.max(threshold * 1.5, score * 1.12, 1e-4);
+  const fillPct = Math.min(100, Math.max(0, (score / posMax) * 100));
+  const thresholdPct = Math.min(96, Math.max(4, (threshold / posMax) * 100));
+
+  return (
+    <div data-testid="score-threshold-gauge" data-gauge-mode="nonnegative" style={{ marginTop: 4 }}>
+      <div style={{ position: "relative", height: 18, background: "#173046", borderRadius: 6, overflow: "hidden" }}>
+        <div
+          style={{
+            width: `${fillPct}%`,
+            height: "100%",
+            backgroundColor: statusColor,
+            transition: "width 0.2s ease",
+          }}
+        />
+        <div
+          title={`Threshold ${formatNum(threshold, 4)}`}
+          style={{
+            position: "absolute",
+            left: `${thresholdPct}%`,
+            top: 0,
+            bottom: 0,
+            width: 2,
+            backgroundColor: "#FFFFFF",
+          }}
+        />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "#8BA1B6", marginTop: 3 }}>
+        <span>0</span>
+        <span>Threshold ({formatNum(threshold, 2)})</span>
+        <span>{formatNum(posMax, 2)}</span>
+      </div>
+    </div>
+  );
+}
+
+export function AIDecisionInspector({
+  context,
+  modelSpec,
+  viewMode,
+  continuityId,
+  syncing = false,
+}: AIDecisionInspectorProps) {
+  if (!context || syncing) {
+    return (
+      <div className="card" data-testid="ai-decision-inspector" data-sync-state="syncing">
+        <div className="card-title">
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <BrainCircuit size={16} color={TOKENS.brand.metro_yellow} />
+            AI Decision Inspector
+          </span>
+        </div>
+        <div style={{ fontSize: 12, color: "#9FB3C8" }}>
+          Synchronizing confirmed replay snapshot for {modelSpec?.model_id ?? "selected model"}...
+        </div>
+      </div>
+    );
+  }
+
+  const thresholdDisplayLabel =
+    context.threshold_label ??
+    (context.threshold_type === "fixed_rule" ? "Fixed Rule Threshold" : "P99.5 Threshold");
+
+  const statusConfig = {
+    anomaly: { color: TOKENS.status.anomaly, Icon: AlertCircle, title: "Active Anomaly Alarm" },
+    warning: { color: TOKENS.status.warning, Icon: AlertTriangle, title: "Threshold Exceeded (Pending)" },
+    no_alarm: { color: TOKENS.status.normal, Icon: CheckCircle2, title: "No Active Alarm" },
+    unknown: { color: TOKENS.status.unknown, Icon: HelpCircle, title: "Unknown / Unsupported" },
+  }[context.status];
+  const StatusIcon = statusConfig.Icon;
+
+  return (
+    <div className="card" data-testid="ai-decision-inspector" data-sync-state="confirmed">
+      <div className="card-title">
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <BrainCircuit size={16} color={TOKENS.brand.metro_yellow} />
+          AI Decision Inspector — {viewMode === "simple" ? "Plain-Language Explanation" : "Engineering Evidence"}
+        </span>
+        <span
+          className="badge"
+          style={{
+            color: statusConfig.color,
+            backgroundColor: `${statusConfig.color}22`,
+            border: `1px solid ${statusConfig.color}66`,
+          }}
+        >
+          <StatusIcon size={13} />
+          {statusConfig.title}
+        </span>
+      </div>
+
+      <div className="grid-3" style={{ gap: 12 }}>
+        {/* 1 & 2: Compressor Activity & Pressure Behavior */}
+        <div
+          style={{
+            background: "#0D1E2D",
+            borderRadius: 8,
+            padding: 12,
+            border: "1px solid rgba(220,228,234,0.1)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: TOKENS.brand.metro_yellow }}>
+            <Zap size={14} /> 1. Compressor State &amp; Current
+          </div>
+          <div style={{ fontSize: 12, color: "#E2E8F0", lineHeight: 1.45 }}>
+            {context.compressor_activity}
+          </div>
+          <div className="font-mono-num" style={{ fontSize: 11, color: "#9FB3C8" }}>
+            State: <strong>{context.operating_state.toUpperCase()}</strong> · Motor:{" "}
+            <strong>{formatNum(context.motor_current_mean, 2)} A</strong>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: TOKENS.brand.telemetry_cyan, marginTop: 4 }}>
+            <Gauge size={14} /> 2. Pressure &amp; Reference ({context.recovery_family})
+          </div>
+          <div style={{ fontSize: 12, color: "#E2E8F0", lineHeight: 1.45 }}>
+            {context.pressure_behavior}
+          </div>
+        </div>
+
+        {/* 3 & 4: Deviation & Score vs Threshold Bar */}
+        <div
+          style={{
+            background: "#0D1E2D",
+            borderRadius: 8,
+            padding: 12,
+            border: "1px solid rgba(220,228,234,0.1)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: TOKENS.brand.telemetry_cyan }}>
+            <Activity size={14} /> 3–4. Score vs Reference Threshold
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+            <span style={{ color: "#9FB3C8" }}>
+              {context.threshold_type === "fixed_rule" ? "Rule Output (0/1):" : "Current Score (not a probability):"}
+            </span>
+            <span className="font-mono-num" style={{ fontWeight: 700, color: statusConfig.color }}>
+              {context.status === "unknown"
+                ? "Unknown"
+                : formatNum(context.score, context.threshold_type === "fixed_rule" ? 1 : 4, "Unknown")}
+            </span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+            <span style={{ color: "#9FB3C8" }}>{thresholdDisplayLabel}:</span>
+            <span className="font-mono-num" style={{ fontWeight: 600 }}>
+              {formatNum(context.threshold, context.threshold_type === "fixed_rule" ? 1 : 4)}
+            </span>
+          </div>
+
+          <ScoreThresholdGauge context={context} statusColor={statusConfig.color} />
+
+          <div style={{ fontSize: 11, color: "#9FB3C8", marginTop: "auto" }}>
+            Exceeds threshold now?{" "}
+            <strong
+              style={{
+                color:
+                  context.status === "unknown"
+                    ? TOKENS.status.unknown
+                    : context.threshold_exceeded
+                    ? TOKENS.status.warning
+                    : TOKENS.status.normal,
+              }}
+            >
+              {context.status === "unknown" ? "Unknown" : context.threshold_exceeded ? "YES" : "NO"}
+            </strong>
+          </div>
+        </div>
+
+        {/* 5 & 6: Temporal Persistence Sequence & Decision Reason */}
+        <div
+          style={{
+            background: "#0D1E2D",
+            borderRadius: 8,
+            padding: 12,
+            border: "1px solid rgba(220,228,234,0.1)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: TOKENS.brand.metro_yellow }}>
+            <StatusIcon size={14} color={statusConfig.color} /> 5–6. Persistence &amp; Decision Logic
+          </div>
+
+          {/* Persistence streak visual blocks */}
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            {Array.from({ length: context.persistence_k }).map((_, idx) => {
+              const filled = context.streak >= idx + 1;
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    flex: 1,
+                    height: 22,
+                    borderRadius: 5,
+                    display: "grid",
+                    placeItems: "center",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    backgroundColor: filled
+                      ? context.streak >= context.persistence_k
+                        ? TOKENS.status.anomaly
+                        : TOKENS.status.warning
+                      : "#173046",
+                    color: filled ? "#102537" : "#8BA1B6",
+                    border: "1px solid rgba(220,228,234,0.15)",
+                  }}
+                >
+                  W{idx + 1}
+                </div>
+              );
+            })}
+            <span className="font-mono-num" style={{ fontSize: 11, color: "#DCE4EA", minWidth: 52, textAlign: "right" }}>
+              {context.streak} / {context.persistence_k}
+            </span>
+          </div>
+
+          <div style={{ fontSize: 12, color: "#E2E8F0", lineHeight: 1.45 }} data-testid="decision-reason-text">
+            {viewMode === "simple" ? context.decision_reason_simple : context.decision_reason_engineering}
+          </div>
+
+          {viewMode === "engineering" && (
+            <div className="font-mono-num" style={{ fontSize: 10.5, color: "#9FB3C8", marginTop: "auto" }}>
+              Model: {modelSpec?.model_id} · Exp: {modelSpec?.experiment_id} · Continuity #{continuityId ?? "—"}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

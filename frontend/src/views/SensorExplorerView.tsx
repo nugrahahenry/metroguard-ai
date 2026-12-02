@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { ReplayWindowRow } from "../types";
 import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
 import { TOKENS } from "../tokens";
+import { formatNum } from "../utils";
 
 const SENSOR_OPTIONS = [
   { key: "Reservoirs_mean", label: "Reservoirs (bar)" },
@@ -25,25 +26,50 @@ const SENSOR_OPTIONS = [
 export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
   const [sensorA, setSensorA] = useState("Reservoirs_mean");
   const [sensorB, setSensorB] = useState("Motor_current_mean");
-  const [series, setSeries] = useState<ReplayWindowRow[]>([]);
-  const [describe, setDescribe] = useState<Array<Record<string, unknown>>>([]);
-  const [corr, setCorr] = useState<Array<Record<string, unknown>>>([]);
+  const [confirmedPayload, setConfirmedPayload] = useState<{
+    cursorIdx: number;
+    series: ReplayWindowRow[];
+    describe: Array<Record<string, unknown>>;
+    corr: Array<Record<string, unknown>>;
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const seqRef = useRef<number>(0);
 
   useEffect(() => {
-    let alive = true;
-    api.sensorsSlice(cursorIdx, 360).then((res) => {
-      if (!alive) return;
-      setSeries(res.series);
-      setDescribe(res.sensor_describe);
-      setCorr(res.sensor_correlation);
-    });
-    return () => {
-      alive = false;
-    };
+    const controller = new AbortController();
+    const mySeq = ++seqRef.current;
+    setLoading(true);
+    api
+      .sensorsSlice(cursorIdx, 360, controller.signal)
+      .then((res) => {
+        if (mySeq !== seqRef.current) return;
+        setConfirmedPayload({
+          cursorIdx: res.cursor_idx,
+          series: res.series,
+          describe: res.sensor_describe,
+          corr: res.sensor_correlation,
+        });
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (err?.name === "AbortError") return;
+        if (mySeq === seqRef.current) setLoading(false);
+      });
+    return () => controller.abort();
   }, [cursorIdx]);
 
-  const sA = buildGapAwareSeries(series, (r) => Number((r as unknown as Record<string, unknown>)[sensorA]));
-  const sB = buildGapAwareSeries(series, (r) => Number((r as unknown as Record<string, unknown>)[sensorB]));
+  const isSynced = Boolean(confirmedPayload && confirmedPayload.cursorIdx === cursorIdx);
+  const series = isSynced && confirmedPayload ? confirmedPayload.series : [];
+  const describe = confirmedPayload?.describe ?? [];
+  const corr = confirmedPayload?.corr ?? [];
+
+  const extractSensor = (r: ReplayWindowRow, key: string): number | null => {
+    const v = (r as unknown as Record<string, unknown>)[key];
+    return typeof v === "number" && Number.isFinite(v) ? v : null;
+  };
+
+  const sA = buildGapAwareSeries(series, (r) => extractSensor(r, sensorA));
+  const sB = buildGapAwareSeries(series, (r) => extractSensor(r, sensorB));
 
   const corrNames = corr.map((r) => String(r.sensor));
   const corrZ = corr.map((r) => corrNames.map((col) => Number(r[col] ?? 0)));
@@ -52,7 +78,10 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div className="card">
         <div className="card-title">
-          <span>Causal Sensor Explorer (Trailing 360 min up to Replay Cursor)</span>
+          <span>
+            Causal Sensor Explorer (Trailing 360 obs windows up to Replay Cursor){" "}
+            {loading ? "· Syncing..." : ""}
+          </span>
           <div style={{ display: "flex", gap: 8 }}>
             <select className="ctrl-select" value={sensorA} onChange={(e) => setSensorA(e.target.value)}>
               {SENSOR_OPTIONS.map((o) => (
@@ -149,7 +178,7 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
                   <td style={{ fontWeight: 600 }}>{String(r.stat)}</td>
                   {["TP2", "TP3", "H1", "DV_pressure", "Reservoirs", "Oil_temperature", "Motor_current"].map((col) => (
                     <td key={col} className="font-mono-num">
-                      {Number(r[col]).toFixed(2)}
+                      {formatNum(r[col] as number | null, 2)}
                     </td>
                   ))}
                 </tr>
