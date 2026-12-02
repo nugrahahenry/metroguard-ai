@@ -1,9 +1,11 @@
 {
   "phase": "2.4A",
-  "generated_at_utc": "2026-12-02T20:45:55.721015+00:00",
+  "generated_at_utc": "2026-12-02T22:31:42.264771+00:00",
   "selected_demonstration_candidate": "M01_R2_residual_k3",
   "scientific_position": "Selected demonstration candidate from retrospective exploratory Phase 1.6 evaluation; NOT an independently validated final production model.",
+  "raw_csv_path": "C:\\HenryDev\\1HenryDev\\KecerdasanBuatan\\UAS_MetroPT3\\data\\raw\\MetroPT3(AirCompressor).csv",
   "raw_sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+  "raw_csv_sha256_verified": true,
   "phase1_6_trace_path": "C:\\HenryDev\\1HenryDev\\KecerdasanBuatan\\UAS_MetroPT3\\outputs\\phase1_6\\retrospective_exploratory_001\\window-scores.csv",
   "phase1_6_trace_sha256": "e2ae8406354c98ad624bcd3c8d15a1fe393e4ed56f0658087ef9b0140697da82",
   "reconstruction_method": {
@@ -14,6 +16,7 @@
     "persistence_k": 3,
     "persistence_function": "src.phase1_6.persistence_with_unknown",
     "unknown_policy": "preserve NaN as unknown; reset persistence streak on continuity break or unknown",
+    "e_series_r0_policy": "Preserve frozen Phase 1.4 scores/raw_alarm/alarm unchanged; mark R0-dependent E03/E05/E06 windows with supported_pairs==0 as known=0 (data_status=unsupported_r0) so they never regress into no_alarm.",
     "retrained": false,
     "retuned": false
   },
@@ -32,6 +35,67 @@
       "M07_M06_k3": 158852
     },
     "recovery_r2_rows": 158852,
-    "db_path": "C:\\HenryDev\\1HenryDev\\KecerdasanBuatan\\UAS_MetroPT3\\outputs\\phase2_cache\\metroguard_replay.sqlite"
+    "db_path": "C:\\HenryDev\\1HenryDev\\KecerdasanBuatan\\UAS_MetroPT3\\outputs\\phase2_cache\\metroguard_replay.sqlite",
+    "pre_migration_alignment": {
+      "rows_verified": 158852,
+      "idx_contiguous": true,
+      "timestamps_and_continuity_aligned": true,
+      "windows_indexes": [
+        "idx_windows_end",
+        "idx_windows_idx"
+      ],
+      "r0_unsupported_windows": 44
+    },
+    "e_series_audit": {
+      "E00_rule": {
+        "recovery_family": "none",
+        "frozen_raw_alarms_preserved": 770,
+        "frozen_alarms_preserved": 770,
+        "known_supported_rows": 158852,
+        "known_unsupported_rows": 0
+      },
+      "E01_IF": {
+        "recovery_family": "none",
+        "frozen_raw_alarms_preserved": 1755,
+        "frozen_alarms_preserved": 1755,
+        "known_supported_rows": 158852,
+        "known_unsupported_rows": 0
+      },
+      "E02_LOF": {
+        "recovery_family": "none",
+        "frozen_raw_alarms_preserved": 1049,
+        "frozen_alarms_preserved": 1049,
+        "known_supported_rows": 158852,
+        "known_unsupported_rows": 0
+      },
+      "E03_residual": {
+        "recovery_family": "R0",
+        "frozen_raw_alarms_preserved": 310,
+        "frozen_alarms_preserved": 310,
+        "known_supported_rows": 158808,
+        "known_unsupported_rows": 44
+      },
+      "E04_IF_LOF": {
+        "recovery_family": "none",
+        "frozen_raw_alarms_preserved": 1054,
+        "frozen_alarms_preserved": 1054,
+        "known_supported_rows": 158852,
+        "known_unsupported_rows": 0
+      },
+      "E05_IF_LOF_residual": {
+        "recovery_family": "R0",
+        "frozen_raw_alarms_preserved": 2153,
+        "frozen_alarms_preserved": 2153,
+        "known_supported_rows": 158808,
+        "known_unsupported_rows": 44
+      },
+      "E06_STRL": {
+        "recovery_family": "R0",
+        "frozen_raw_alarms_preserved": 2153,
+        "frozen_alarms_preserved": 569,
+        "known_supported_rows": 158808,
+        "known_unsupported_rows": 44
+      }
+    }
   }
 }

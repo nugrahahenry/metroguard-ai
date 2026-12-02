@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { ReplayWindowRow } from "../types";
 import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
@@ -26,27 +26,42 @@ const SENSOR_OPTIONS = [
 export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
   const [sensorA, setSensorA] = useState("Reservoirs_mean");
   const [sensorB, setSensorB] = useState("Motor_current_mean");
-  const [series, setSeries] = useState<ReplayWindowRow[]>([]);
-  const [describe, setDescribe] = useState<Array<Record<string, unknown>>>([]);
-  const [corr, setCorr] = useState<Array<Record<string, unknown>>>([]);
+  const [confirmedPayload, setConfirmedPayload] = useState<{
+    cursorIdx: number;
+    series: ReplayWindowRow[];
+    describe: Array<Record<string, unknown>>;
+    corr: Array<Record<string, unknown>>;
+  } | null>(null);
   const [loading, setLoading] = useState(false);
+  const seqRef = useRef<number>(0);
 
   useEffect(() => {
     const controller = new AbortController();
+    const mySeq = ++seqRef.current;
     setLoading(true);
     api
       .sensorsSlice(cursorIdx, 360, controller.signal)
       .then((res) => {
-        setSeries(res.series);
-        setDescribe(res.sensor_describe);
-        setCorr(res.sensor_correlation);
+        if (mySeq !== seqRef.current) return;
+        setConfirmedPayload({
+          cursorIdx: res.cursor_idx,
+          series: res.series,
+          describe: res.sensor_describe,
+          corr: res.sensor_correlation,
+        });
         setLoading(false);
       })
       .catch((err) => {
-        if (err?.name !== "AbortError") setLoading(false);
+        if (err?.name === "AbortError") return;
+        if (mySeq === seqRef.current) setLoading(false);
       });
     return () => controller.abort();
   }, [cursorIdx]);
+
+  const isSynced = Boolean(confirmedPayload && confirmedPayload.cursorIdx === cursorIdx);
+  const series = isSynced && confirmedPayload ? confirmedPayload.series : [];
+  const describe = confirmedPayload?.describe ?? [];
+  const corr = confirmedPayload?.corr ?? [];
 
   const extractSensor = (r: ReplayWindowRow, key: string): number | null => {
     const v = (r as unknown as Record<string, unknown>)[key];

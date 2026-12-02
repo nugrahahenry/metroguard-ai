@@ -90,19 +90,103 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   const tsPlayed = await page.locator('[data-testid="clock-timestamp"]').innerText();
   assert.notEqual(tsPlayed, tsStepped, "Play/Pause must advance shared clock");
 
-  // Model switching between Phase 1.6 (M01+k3) and Phase 1.4 (E06, E01)
+  // Model switching between Phase 1.6 (M01+k3) and Phase 1.4 (E06, E01, E00)
   await page.selectOption('[data-testid="model-select"]', "E06_STRL");
-  await page.waitForTimeout(450);
+  await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="E06_STRL"]');
   assert((await page.locator('[data-testid="active-provenance-pill"]').innerText()).includes("phase1_4/run_001"));
   await page.selectOption('[data-testid="model-select"]', "E01_IF");
-  await page.waitForTimeout(350);
+  await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="E01_IF"]');
   assert((await page.locator(".content-body").innerText()).includes("Not Applicable"));
+
+  // Check Rule-Based Detection consistent naming & fixed rule threshold label (NOT P99.5)
+  await page.selectOption('[data-testid="model-select"]', "E00_rule");
+  await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="E00_rule"]');
+  const e00InspectorText = await page.locator('[data-testid="ai-decision-inspector"]').innerText();
+  assert(e00InspectorText.includes("Fixed Rule Threshold"), "E00_rule must show Fixed Rule Threshold, not P99.5");
+  assert(!e00InspectorText.includes("P99.5 Threshold"), "E00_rule must NOT label threshold as P99.5");
+
   await page.selectOption('[data-testid="model-select"]', "M01_R2_residual_k3");
-  await page.waitForTimeout(550);
+  await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="M01_R2_residual_k3"]');
   assert((await page.locator('[data-testid="active-provenance-pill"]').innerText()).includes("phase1_6/retrospective_exploratory_001"));
 
   if (takeAllShots) await saveShot(page, "03_historical_replay.png", true);
   console.log(`PASS [${viewport.width}x${viewport.height}]: Replay, playback & E/M model switching`);
+
+  // 4b. Delayed API response & rapid model/cursor switching regression check
+  if (takeAllShots) {
+    let delayedHits = 0;
+    await page.route("**/api/replay/slice*", async (route) => {
+      const url = route.request().url();
+      if (url.includes("model=E06_STRL")) {
+        delayedHits += 1;
+        await new Promise((r) => setTimeout(r, 900));
+      }
+      await route.continue();
+    });
+
+    await page.selectOption('[data-testid="model-select"]', "E06_STRL");
+    // While E06 response is delayed, confirmed provenance pill must explicitly be in syncing state (NOT old M01 data labeled as E06)
+    await page.waitForTimeout(80);
+    const pillWhileSyncing = await page.locator('[data-testid="active-provenance-pill"]').getAttribute("data-sync-state");
+    assert.equal(pillWhileSyncing, "syncing", "Must show syncing state rather than stale snapshot under new model");
+
+    // Rapidly switch cursor + model before delayed E06 resolves
+    await page.click('[data-testid="step-forward-btn"]');
+    await page.selectOption('[data-testid="model-select"]', "E01_IF");
+    await page.click('[data-testid="step-forward-btn"]');
+    await page.selectOption('[data-testid="model-select"]', "M01_R2_residual_k3");
+
+    await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="M01_R2_residual_k3"]');
+    // Wait long enough for delayed E06 response to arrive out-of-order
+    await page.waitForTimeout(1100);
+    const confirmedAfterDelay = await page.locator('[data-testid="active-provenance-pill"]').getAttribute("data-confirmed-model");
+    assert.equal(confirmedAfterDelay, "M01_R2_residual_k3", "Stale delayed E06 response must NOT overwrite newer M01_R2_residual_k3");
+    assert(delayedHits >= 1, "Delayed E06_STRL route must have executed");
+    await page.unroute("**/api/replay/slice*");
+
+    // 4c. Unknown R2, unsupported R0 (E06 -> Unknown, never no_alarm), and Negative Score gauge check
+    const unkSeek = await page.evaluate(async () => {
+      const r = await fetch("/api/replay/seek?timestamp=2020-05-12%2017:49:00");
+      return r.json();
+    });
+    // Scrub to exact unknown R0/R2 window via scrubber input
+    await page.locator('[data-testid="timeline-scrubber"]').evaluate((el, val) => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+      setter.call(el, String(val));
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    }, unkSeek.cursor_idx);
+    await page.waitForSelector(`[data-testid="active-provenance-pill"][data-confirmed-cursor="${unkSeek.cursor_idx}"]`);
+    const gaugeModeUnk = await page.locator('[data-testid="score-threshold-gauge"]').getAttribute("data-gauge-mode");
+    assert.equal(gaugeModeUnk, "unknown", "Unknown R2 window must render explicit unknown gauge");
+
+    // Check E06_STRL on the same supported_pairs==0 window -> MUST be Unknown, NEVER no_alarm
+    await page.selectOption('[data-testid="model-select"]', "E06_STRL");
+    await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="E06_STRL"]');
+    const e06UnkBadge = await page.locator('[data-testid="detection-status-badge"]').first().innerText();
+    assert(e06UnkBadge.toLowerCase().includes("unknown"), `Unsupported R0 in E06_STRL must be unknown, got: ${e06UnkBadge}`);
+
+    // Check negative score gauge explicitly (M04_IF_R2_k3 @ 2020-04-19 04:16:00 has negative z-score)
+    const negSeek = await page.evaluate(async () => {
+      const r = await fetch("/api/replay/seek?timestamp=2020-04-19%2004:16:00");
+      return r.json();
+    });
+    await page.locator('[data-testid="timeline-scrubber"]').evaluate((el, val) => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+      setter.call(el, String(val));
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    }, negSeek.cursor_idx);
+    await page.selectOption('[data-testid="model-select"]', "M04_IF_R2_k3");
+    await page.waitForSelector(`[data-testid="active-provenance-pill"][data-confirmed-model="M04_IF_R2_k3"][data-confirmed-cursor="${negSeek.cursor_idx}"]`);
+    const gaugeModeNeg = await page.locator('[data-testid="score-threshold-gauge"]').getAttribute("data-gauge-mode");
+    assert.equal(gaugeModeNeg, "negative", "Negative score window must render signed negative gauge");
+
+    // Restore M01+k3 on event_4
+    await page.selectOption('[data-testid="model-select"]', "M01_R2_residual_k3");
+    await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="M01_R2_residual_k3"]');
+    console.log(`PASS [${viewport.width}x${viewport.height}]: Delayed API race guard + Unknown R2/R0 + Negative gauge checks`);
+  }
 
   // 5. Remaining 5 Views
   await page.click('[data-testid="nav-sensors"]');

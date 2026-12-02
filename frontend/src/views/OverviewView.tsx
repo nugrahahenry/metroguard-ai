@@ -10,6 +10,7 @@ interface OverviewViewProps {
   overview: OverviewResponse;
   events: EventSummary[];
   replay?: ReplaySliceResponse;
+  syncing?: boolean;
   activeModel: string;
   activeSpec?: ModelSpec;
   viewMode: ViewDetailMode;
@@ -22,6 +23,7 @@ export function OverviewView({
   overview,
   events,
   replay,
+  syncing = false,
   activeModel,
   activeSpec,
   viewMode,
@@ -60,7 +62,11 @@ export function OverviewView({
     : m14
     ? String(m14.non_event_alarm_episodes ?? "Unavailable")
     : "Unavailable";
-  const unknownWin = m16 ? String(m16.unknown_windows ?? 0) : "0";
+  const unknownWin = m16
+    ? String(m16.unknown_windows ?? 0)
+    : activeSpec?.recovery_family === "R0"
+    ? "44 R0 unsupported (frozen legacy 0-fill)"
+    : "0";
 
   // Chart series matching active model's scope
   const chartRows = activeSpec?.scope === "retrospective_exploratory" ? retro16 : ablation;
@@ -122,6 +128,7 @@ export function OverviewView({
         modelSpec={replay?.model_spec ?? activeSpec}
         viewMode={viewMode}
         continuityId={replay?.current.continuity_id}
+        syncing={syncing || !replay}
       />
 
       {/* Interactive 3D APU Asset Inspection synced to Replay Clock */}
@@ -129,6 +136,7 @@ export function OverviewView({
         current={replay?.current}
         selectedId={selectedComponent}
         onSelectComponent={onSelectComponent}
+        syncing={syncing || !replay}
       />
 
       {/* Event Quick Jump + Scope-Matched Benchmark Scatter */}

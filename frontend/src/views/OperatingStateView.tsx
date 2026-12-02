@@ -7,10 +7,14 @@ import { formatNum } from "../utils";
 export function OperatingStateView({
   overview,
   replay,
+  syncing = false,
+  requestedCursorIdx,
   viewMode,
 }: {
   overview: OverviewResponse;
   replay?: ReplaySliceResponse;
+  syncing?: boolean;
+  requestedCursorIdx?: number;
   viewMode: ViewDetailMode;
 }) {
   const counts = overview.state_counts;
@@ -27,13 +31,13 @@ export function OperatingStateView({
         <code>Motor_current</code> heuristics (1.0 / 5.5 / 8.5 A), not ground-truth PLC failure labels.
       </div>
 
-      {replay && (
+      {replay && !syncing ? (
         <div
           className="card"
           style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}
         >
           <div>
-            <div className="kpi-label">Current Replay Window ({replay.cursor_window_end})</div>
+            <div className="kpi-label">Confirmed Replay Window ({replay.cursor_window_end} · obs {replay.cursor_idx})</div>
             <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
               <OperatingStateBadge state={replay.current.operating_state ?? replay.current.window_state} />
               <DetectionBadge status={replay.current.detection_status} simple={viewMode === "simple"} />
@@ -42,6 +46,10 @@ export function OperatingStateView({
           <div className="font-mono-num" style={{ fontSize: 13 }}>
             Motor_current_mean: <strong>{formatNum(replay.current.Motor_current_mean, 3)} A</strong>
           </div>
+        </div>
+      ) : (
+        <div className="card" style={{ color: "#9FB3C8", fontSize: 12 }}>
+          Synchronizing confirmed operating-state snapshot for obs {requestedCursorIdx ?? "..."}...
         </div>
       )}
 

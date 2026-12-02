@@ -19,6 +19,8 @@ class ModelSpec:
     role: str
     recovery_family: str  # "none" | "R0" | "R2"
     persistence_k: int
+    threshold_type: str  # "quantile_p99_5" | "fixed_rule"
+    threshold_label: str
     color: str
     summary_description: str
 
@@ -38,6 +40,8 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         role="selected_demonstration_candidate",
         recovery_family="R2",
         persistence_k=3,
+        threshold_type="quantile_p99_5",
+        threshold_label="Global P99.5 Threshold",
         color="#00A9D6",
         summary_description=(
             "Selected demonstration candidate from Phase 1.6 exploratory review: compares actual reservoir "
@@ -56,6 +60,8 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         role="ablation_control",
         recovery_family="R2",
         persistence_k=3,
+        threshold_type="quantile_p99_5",
+        threshold_label="Global P99.5 Threshold",
         color="#5367A3",
         summary_description=(
             "Ablation control combining Isolation Forest with R2 recovery residual under equal-weight "
@@ -73,6 +79,8 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         role="hybrid_comparison",
         recovery_family="R2",
         persistence_k=3,
+        threshold_type="quantile_p99_5",
+        threshold_label="Global P99.5 Threshold",
         color="#F28C28",
         summary_description=(
             "Hybrid comparison fusing IF, LOF, and R2 residual with k=3 persistence. Note: z_LOF contributes "
@@ -90,6 +98,8 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         role="legacy_frozen_candidate",
         recovery_family="R0",
         persistence_k=3,
+        threshold_type="quantile_p99_5",
+        threshold_label="Shared P99.5 Threshold",
         color="#D9A600",
         summary_description=(
             "Frozen Phase 1.4 STRL candidate (IF + LOF + R0 state-only recovery, k=3). Preserved unchanged; "
@@ -107,6 +117,8 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         role="ablation_baseline",
         recovery_family="R0",
         persistence_k=1,
+        threshold_type="quantile_p99_5",
+        threshold_label="Shared P99.5 Threshold",
         color="#007CA8",
         summary_description="Identical score and threshold to E06_STRL without temporal persistence (k=1).",
     ),
@@ -121,6 +133,8 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         role="ablation_baseline",
         recovery_family="none",
         persistence_k=1,
+        threshold_type="quantile_p99_5",
+        threshold_label="Shared P99.5 Threshold",
         color="#5367A3",
         summary_description="Equal-weight fusion of Isolation Forest and Local Outlier Factor without recovery residual.",
     ),
@@ -135,6 +149,8 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         role="ablation_baseline",
         recovery_family="R0",
         persistence_k=1,
+        threshold_type="quantile_p99_5",
+        threshold_label="Shared P99.5 Threshold",
         color="#007C82",
         summary_description="State-only (R0) reservoir pressure recovery deficit without IF/LOF or persistence.",
     ),
@@ -149,6 +165,8 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         role="research_baseline",
         recovery_family="none",
         persistence_k=1,
+        threshold_type="quantile_p99_5",
+        threshold_label="Shared P99.5 Threshold",
         color="#9333EA",
         summary_description="Density-based LOF (35 neighbors, novelty=True) trained on 15,000 shared windows.",
     ),
@@ -163,22 +181,26 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         role="research_baseline",
         recovery_family="none",
         persistence_k=1,
+        threshold_type="quantile_p99_5",
+        threshold_label="Shared P99.5 Threshold",
         color="#2563EB",
         summary_description="Tree-based Isolation Forest (100 estimators, seed 42) trained on 15,000 shared windows.",
     ),
     "E00_rule": ModelSpec(
         model_id="E00_rule",
         short_label="E00",
-        display_name="E00 · Rule-Based (<7 bar / LPS)",
-        descriptive_name="Physical Low-Pressure Rule Comparator",
+        display_name="E00 · Rule-Based Detection (<7 bar / LPS)",
+        descriptive_name="Rule-Based Detection (<7 bar / LPS)",
         experiment_id="phase1_4/run_001",
         scope="reviewed_benchmark",
         scope_label="Frozen Phase 1.4 Reviewed Benchmark",
         role="research_baseline",
         recovery_family="none",
         persistence_k=1,
+        threshold_type="fixed_rule",
+        threshold_label="Fixed Rule Threshold (0.5; <7 bar or LPS=1)",
         color="#64748B",
-        summary_description="Untrained physical rule flagging Reservoirs_min < 7.0 bar or active LPS switch.",
+        summary_description="Rule-Based Detection baseline (untrained) flagging Reservoirs_min < 7.0 bar or active LPS switch.",
     ),
 }
 

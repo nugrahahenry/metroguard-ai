@@ -9,7 +9,16 @@ from pathlib import Path
 import numpy as np
 
 from src.model_registry import DEFAULT_DEMO_MODEL, MODEL_REGISTRY
-from src.phase2_4 import DB_DEFAULT, OUT_DIR_DEFAULT, compute_streaks
+from src.phase2_4 import (
+    DB_DEFAULT,
+    FROZEN_14_DIR,
+    OUT_DIR_DEFAULT,
+    RAW_CSV_DEFAULT,
+    RETRO_16_DIR,
+    check_provenance,
+    compute_streaks,
+    validate_windows_table_alignment,
+)
 
 
 class Phase24ValidationTests(unittest.TestCase):
@@ -19,6 +28,21 @@ class Phase24ValidationTests(unittest.TestCase):
         known = np.array([True, True, False, True, True, True, True, True])
         streaks = compute_streaks(cont, raw, known)
         np.testing.assert_array_equal(streaks, np.array([1, 2, 0, 1, 2, 1, 2, 3]))
+
+    def test_raw_csv_sha256_and_registry_threshold_labels(self):
+        prov = check_provenance(RAW_CSV_DEFAULT, FROZEN_14_DIR, RETRO_16_DIR)
+        self.assertTrue(prov["raw_csv_sha256_verified"])
+        self.assertEqual(prov["raw_sha256"], prov["phase1_6_protocol"]["raw_sha256"])
+
+        e00 = MODEL_REGISTRY["E00_rule"]
+        self.assertIn("Rule-Based Detection", e00.display_name)
+        self.assertIn("Rule-Based Detection", e00.descriptive_name)
+        self.assertEqual(e00.threshold_type, "fixed_rule")
+        self.assertNotIn("P99.5", e00.threshold_label)
+
+        m01 = MODEL_REGISTRY["M01_R2_residual_k3"]
+        self.assertEqual(m01.threshold_type, "quantile_p99_5")
+        self.assertIn("P99.5", m01.threshold_label)
 
     def test_provenance_manifest_and_m01_parity(self):
         manifest_path = OUT_DIR_DEFAULT / "replay-provenance-manifest.json"
@@ -59,6 +83,50 @@ class Phase24ValidationTests(unittest.TestCase):
                 "SELECT COUNT(*) FROM scores WHERE model = 'M01_R2_residual_k3' AND known = 0"
             ).fetchone()[0]
             self.assertEqual(unk, 44)
+
+            # Audit E-series R0 unsupported windows: frozen raw_alarm/alarm preserved, known=0 for R0 models
+            for r0_model in ("E03_residual", "E05_IF_LOF_residual", "E06_STRL"):
+                r0_unk = con.execute(
+                    "SELECT COUNT(*) FROM scores s JOIN windows w ON w.idx = s.window_idx "
+                    "WHERE s.model = ? AND w.supported_pairs = 0 AND s.known = 0",
+                    (r0_model,),
+                ).fetchone()[0]
+                self.assertEqual(r0_unk, 44, f"{r0_model} must mark 44 unsupported R0 windows known=0")
+
+            for non_rec_model in ("E00_rule", "E01_IF", "E02_LOF", "E04_IF_LOF"):
+                k0 = con.execute(
+                    "SELECT COUNT(*) FROM scores WHERE model = ? AND known = 0",
+                    (non_rec_model,),
+                ).fetchone()[0]
+                self.assertEqual(k0, 0, f"{non_rec_model} does not use recovery reference")
+
+            # Verify E06_STRL frozen alarm sum (569) and raw_alarm sum (2153) remain preserved
+            raw_sum, alm_sum = con.execute(
+                "SELECT SUM(raw_alarm), SUM(alarm) FROM scores WHERE model = 'E06_STRL'"
+            ).fetchone()
+            self.assertEqual(int(raw_sum), 2153)
+            self.assertEqual(int(alm_sum), 569)
+        finally:
+            con.close()
+
+    def test_windows_alignment_guard_rejects_mismatch(self):
+        import pandas as pd
+
+        con = sqlite3.connect(":memory:")
+        try:
+            con.execute(
+                "CREATE TABLE windows (idx INTEGER, window_start TEXT, window_end TEXT, continuity_id INTEGER, supported_pairs INTEGER)"
+            )
+            con.execute("INSERT INTO windows VALUES (0, '2020-04-18 00:00:00', '2020-04-18 00:01:00', 1, 5)")
+            bad_ref = pd.DataFrame(
+                {
+                    "window_start": ["2020-04-18 00:05:00"],
+                    "window_end": ["2020-04-18 00:06:00"],
+                    "continuity_id": [1],
+                }
+            )
+            with self.assertRaises(RuntimeError):
+                validate_windows_table_alignment(con, bad_ref, bad_ref)
         finally:
             con.close()
 

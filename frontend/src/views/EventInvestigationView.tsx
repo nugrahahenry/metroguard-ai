@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { api } from "../api";
 import { EventSummary, ReplayWindowRow } from "../types";
@@ -16,28 +16,36 @@ export function EventInvestigationView({
   const [selectedEvent, setSelectedEvent] = useState("event_4");
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
   const [compareMode, setCompareMode] = useState<"m01" | "e05_e06">("m01");
+  const seqRef = useRef<number>(0);
 
   useEffect(() => {
     const controller = new AbortController();
+    const mySeq = ++seqRef.current;
     api
       .eventDetail(selectedEvent, controller.signal)
-      .then((d) => setDetail(d))
+      .then((d) => {
+        if (mySeq !== seqRef.current) return;
+        setDetail(d);
+      })
       .catch((err) => {
-        if (err?.name !== "AbortError") setDetail(null);
+        if (err?.name === "AbortError") return;
+        if (mySeq === seqRef.current) setDetail(null);
       });
     return () => controller.abort();
   }, [selectedEvent]);
 
-  const evObj = detail?.event as { id: string; start: string; end: string } | undefined;
-  const windows = (detail?.windows as ReplayWindowRow[]) ?? [];
+  const rawEvObj = detail?.event as { id: string; start: string; end: string } | undefined;
+  const confirmedDetail = rawEvObj?.id === selectedEvent ? detail : null;
+  const evObj = confirmedDetail?.event as { id: string; start: string; end: string } | undefined;
+  const windows = (confirmedDetail?.windows as ReplayWindowRow[]) ?? [];
   const modelScores =
-    (detail?.model_scores as Record<
+    (confirmedDetail?.model_scores as Record<
       string,
       Array<{ score: number | null; raw_alarm: boolean; alarm: boolean; known: boolean }>
     >) ?? {};
-  const frozenRows = (detail?.frozen_per_model as Array<Record<string, unknown>>) ?? [];
-  const retro16Rows = (detail?.phase1_6_retrospective_per_model as Array<Record<string, unknown>>) ?? [];
-  const thresholds = (detail?.thresholds as Record<string, number>) ?? {};
+  const frozenRows = (confirmedDetail?.frozen_per_model as Array<Record<string, unknown>>) ?? [];
+  const retro16Rows = (confirmedDetail?.phase1_6_retrospective_per_model as Array<Record<string, unknown>>) ?? [];
+  const thresholds = (confirmedDetail?.thresholds as Record<string, number>) ?? {};
 
   const resSeries = buildGapAwareSeries(windows, (r) => r.Reservoirs_mean);
   const m01 = modelScores["M01_R2_residual_k3"] ?? [];
@@ -264,18 +272,21 @@ export function EventInvestigationView({
               </tr>
             </thead>
             <tbody>
-              {frozenRows.map((r) => (
-                <tr key={String(r.model)}>
-                  <td style={{ fontWeight: 600, color: FALLBACK_MODEL_META[String(r.model)]?.color }}>
-                    {String(r.model)}
-                  </td>
-                  <td>{r.detected ? "Yes" : "No"}</td>
-                  <td className="font-mono-num">{String(r.alarm_windows)}</td>
-                  <td className="font-mono-num">{formatPct(r.event_coverage as number | null)}</td>
-                  <td className="font-mono-num">{formatNum(r.detection_delay_minutes as number | null, 1, "—")}</td>
-                  <td className="font-mono-num">{formatNum(r.max_score as number | null, 4)}</td>
-                </tr>
-              ))}
+              {frozenRows.map((r) => {
+                const mId = String(r.model);
+                return (
+                  <tr key={mId}>
+                    <td style={{ fontWeight: 600, color: FALLBACK_MODEL_META[mId]?.color }}>
+                      {mId === "E00_rule" ? "E00_rule (Rule-Based Detection)" : mId}
+                    </td>
+                    <td>{r.detected ? "Yes" : "No"}</td>
+                    <td className="font-mono-num">{String(r.alarm_windows)}</td>
+                    <td className="font-mono-num">{formatPct(r.event_coverage as number | null)}</td>
+                    <td className="font-mono-num">{formatNum(r.detection_delay_minutes as number | null, 1, "—")}</td>
+                    <td className="font-mono-num">{formatNum(r.max_score as number | null, 4)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

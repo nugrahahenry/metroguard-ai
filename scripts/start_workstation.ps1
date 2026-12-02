@@ -11,5 +11,7 @@ if (-not $Py) {
 }
 Set-Location $RepoRoot
 Write-Host "[MetroGuard AI] Starting Workstation at http://127.0.0.1:8000" -ForegroundColor Cyan
-Start-Process "http://127.0.0.1:8000"
+if ($env:METROGUARD_NO_BROWSER -ne "1") {
+    Start-Process "http://127.0.0.1:8000"
+}
 & $Py -m uvicorn src.api_server:app --host 127.0.0.1 --port 8000

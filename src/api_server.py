@@ -122,6 +122,24 @@ def _detection_status(known: bool, raw_alarm: bool, alarm: bool) -> str:
     return "no_alarm"
 
 
+def _data_status(recovery_family: str, known: bool, score: Any) -> str:
+    if known and score is not None:
+        return "supported"
+    if recovery_family == "R0":
+        return "unsupported_r0"
+    if recovery_family == "R2":
+        return "unsupported_r2"
+    return "missing_score"
+
+
+def _historical_decision(raw_alarm: bool, alarm: bool) -> str:
+    if alarm:
+        return "alarm"
+    if raw_alarm:
+        return "raw_hit_only"
+    return "no_alarm"
+
+
 def _annotate_gaps(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     prev_cont = None
     prev_end = None
@@ -143,12 +161,17 @@ def _annotate_gaps(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _build_decision_context(
     cur: dict[str, Any],
-    model_id: str,
+    spec: Any,
     threshold: float,
-    persistence_k: int,
-    recovery_family: str,
 ) -> dict[str, Any]:
     """Build factual plain-language and engineering explanations strictly from current cursor data."""
+    model_id = spec.model_id
+    persistence_k = spec.persistence_k
+    recovery_family = spec.recovery_family
+    threshold_type = spec.threshold_type
+    threshold_label = spec.threshold_label
+    threshold_short_ref = "fixed rule threshold" if threshold_type == "fixed_rule" else "P99.5 threshold"
+
     st = str(cur.get("operating_state") or "unknown")
     motor = cur.get("Motor_current_mean")
     res = cur.get("Reservoirs_mean")
@@ -161,6 +184,8 @@ def _build_decision_context(
     alarm = bool(cur.get("alarm", False))
     streak = int(cur.get("streak") or 0)
     status = str(cur.get("detection_status") or "unknown")
+    data_status = str(cur.get("data_status") or _data_status(recovery_family, known, score))
+    hist_decision = str(cur.get("historical_decision") or _historical_decision(raw_alarm, alarm))
 
     state_descriptions = {
         "off": "Compressor motor is idle / off (< 1.0 A); reservoir pressure normally holds steady or bleeds slowly.",
@@ -178,8 +203,13 @@ def _build_decision_context(
             else "Pressure rate available."
         )
     elif recovery_family == "none":
+        rule_suffix = (
+            " Uses physical rule Reservoirs_min < 7.0 bar or active LPS switch."
+            if model_id == "E00_rule"
+            else f" Model {model_id} does not use pressure recovery reference."
+        )
         pressure_behavior = (
-            f"Reservoirs at {res:.2f} bar. Model {model_id} does not use pressure recovery reference."
+            f"Reservoirs at {res:.2f} bar.{rule_suffix}"
             if res is not None
             else f"Model {model_id} does not use pressure recovery reference."
         )
@@ -190,32 +220,55 @@ def _build_decision_context(
             else "Recovery reference unavailable for this window."
         )
 
-    if not known or score is None:
-        simple_reason = (
-            "Cannot evaluate anomaly status because this 60 s window lacks supported pressure-recovery pairs "
-            "(explicit Unknown state; persistence streak reset)."
-        )
-        eng_reason = (
-            f"known=False (supported_pairs={cur.get('active_supported_pairs', 0)}). "
-            f"Score preserved as NaN/null (never zero-filled); streak reset to 0."
-        )
+    if not known or (score is None):
+        if data_status == "unsupported_r0":
+            frozen_score_txt = f"{score:.4f}" if isinstance(score, (int, float)) else "null"
+            simple_reason = (
+                "Status is Unknown: the Phase 1.4 R0 state recovery baseline lacks sufficient training pairs "
+                "for this 60 s window (unsupported R0 is never treated as a healthy no-alarm status)."
+            )
+            eng_reason = (
+                f"data_status=unsupported_r0 (known=False, supported_pairs={cur.get('active_supported_pairs', 0)}). "
+                f"Preserved frozen Phase 1.4 benchmark: historical_decision={hist_decision} "
+                f"(raw_alarm={raw_alarm}, alarm={alarm}, frozen_score={frozen_score_txt}); live status enforced as 'unknown'."
+            )
+        else:
+            simple_reason = (
+                "Cannot evaluate anomaly status because this 60 s window lacks supported pressure-recovery pairs "
+                "(explicit Unknown state; persistence streak reset)."
+            )
+            eng_reason = (
+                f"data_status={data_status} (known=False, supported_pairs={cur.get('active_supported_pairs', 0)}). "
+                f"Score preserved as NaN/null (never zero-filled); streak reset to 0."
+            )
     elif alarm:
-        simple_reason = (
-            f"Active anomaly alarm: system behavior deviated above the reference threshold for {streak} "
-            f"consecutive valid minutes (required k={persistence_k}). This flags abnormal system telemetry, "
-            f"not a localized component failure diagnosis or probability."
-        )
-        eng_reason = (
-            f"score ({score:.4f}) > P99.5 threshold ({threshold:.4f}) for streak={streak} >= k={persistence_k} "
-            f"within continuity_id={cur.get('continuity_id')}."
-        )
+        if threshold_type == "fixed_rule":
+            simple_reason = (
+                "Rule-Based Detection triggered: reservoir pressure dropped below 7.0 bar or the Low Pressure Switch "
+                "(LPS) activated in this 60 s window. Flags physical threshold breach, not component diagnosis."
+            )
+            eng_reason = (
+                f"Rule-Based Detection triggered: binary score ({score:.1f}) > {threshold_short_ref} "
+                f"({threshold:.1f}); data_status={data_status}, historical_decision={hist_decision}."
+            )
+        else:
+            simple_reason = (
+                f"Active anomaly alarm: system behavior deviated above the reference threshold for {streak} "
+                f"consecutive valid minutes (required k={persistence_k}). This flags abnormal system telemetry, "
+                f"not a localized component failure diagnosis or probability."
+            )
+            eng_reason = (
+                f"score ({score:.4f}) > {threshold_short_ref} ({threshold:.4f}) for streak={streak} >= k={persistence_k} "
+                f"within continuity_id={cur.get('continuity_id')}; data_status={data_status}."
+            )
     elif raw_alarm:
         simple_reason = (
             f"Threshold exceeded ({streak} of {persistence_k} required consecutive minutes), so persistent alarm "
             f"is NOT active yet. Single-minute spikes are filtered until sustained."
         )
         eng_reason = (
-            f"raw_alarm=True (score {score:.4f} > {threshold:.4f}), but streak={streak} < persistence_k={persistence_k}."
+            f"raw_alarm=True (score {score:.4f} > {threshold_short_ref} {threshold:.4f}), "
+            f"but streak={streak} < persistence_k={persistence_k}."
         )
     else:
         simple_reason = (
@@ -223,7 +276,8 @@ def _build_decision_context(
             "compressor is fault-free."
         )
         eng_reason = (
-            f"score ({score:.4f}) <= P99.5 threshold ({threshold:.4f}); raw_alarm=False, streak=0."
+            f"score ({score:.4f}) <= {threshold_short_ref} ({threshold:.4f}); "
+            f"raw_alarm=False, streak=0; data_status={data_status}."
         )
 
     return {
@@ -232,12 +286,17 @@ def _build_decision_context(
         "compressor_activity": comp_activity,
         "pressure_behavior": pressure_behavior,
         "recovery_family": recovery_family,
-        "score": score,
+        "score": score if known else None,
+        "raw_frozen_score": score,
         "threshold": threshold,
+        "threshold_type": threshold_type,
+        "threshold_label": threshold_label,
         "threshold_exceeded": bool(known and raw_alarm),
         "streak": streak,
         "persistence_k": persistence_k,
         "status": status,
+        "data_status": data_status,
+        "historical_decision": hist_decision,
         "decision_reason_simple": simple_reason,
         "decision_reason_engineering": eng_reason,
     }
@@ -472,14 +531,26 @@ def replay_slice(
         for r in annotated:
             if r["gap_before"]:
                 gap_count += 1
-            known_b = bool(r["known"]) and (r["score"] is not None)
             raw_b = bool(r["raw_alarm"])
             alm_b = bool(r["alarm"])
+            raw_score = r["score"]
+            known_b = bool(r["known"]) and (raw_score is not None)
+            d_status = _data_status(spec.recovery_family, known_b, raw_score)
+            hist_dec = _historical_decision(raw_b, alm_b)
+
             r["threshold"] = th
+            r["threshold_type"] = spec.threshold_type
+            r["threshold_label"] = spec.threshold_label
             r["known"] = known_b
+            r["raw_frozen_score"] = raw_score
+            if not known_b:
+                # Never expose legacy 0-filled score as an active live evaluation score
+                r["score"] = None
             r["raw_alarm"] = raw_b
             r["alarm"] = alm_b
             r["streak"] = int(r["streak"])
+            r["data_status"] = d_status
+            r["historical_decision"] = hist_dec
             r["detection_status"] = _detection_status(known_b, raw_b, alm_b)
             r["operating_state"] = r["window_state"]
 
@@ -515,7 +586,11 @@ def replay_slice(
             if pd.Timestamp(ev["start"]) <= cur_ts <= pd.Timestamp(ev["end"])
         ]
 
-        decision_ctx = _build_decision_context(cur, model, th, k, spec.recovery_family)
+        # Ensure cur passes raw_frozen_score while keeping known semantics intact
+        cur_for_ctx = dict(cur)
+        if not cur["known"] and cur.get("raw_frozen_score") is not None:
+            cur_for_ctx["score"] = cur["raw_frozen_score"]
+        decision_ctx = _build_decision_context(cur_for_ctx, spec, th)
 
         return {
             "provenance": {
@@ -528,6 +603,8 @@ def replay_slice(
             "model": model,
             "model_spec": spec.to_dict(),
             "threshold": th,
+            "threshold_type": spec.threshold_type,
+            "threshold_label": spec.threshold_label,
             "persistence_k": k,
             "cursor_idx": clamped_cursor,
             "max_idx": max_idx,

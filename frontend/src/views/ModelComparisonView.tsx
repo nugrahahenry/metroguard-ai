@@ -132,6 +132,7 @@ export function ModelComparisonView() {
               <thead>
                 <tr>
                   <th>Model</th>
+                  <th>Threshold Rule</th>
                   <th>Detected</th>
                   <th>Macro Cov (%)</th>
                   <th>Median Delay (m)</th>
@@ -141,23 +142,29 @@ export function ModelComparisonView() {
                 </tr>
               </thead>
               <tbody>
-                {frozenAblation.map((r) => (
-                  <tr key={String(r.model)}>
-                    <td style={{ fontWeight: 600, color: FALLBACK_MODEL_META[String(r.model)]?.color }}>
-                      {String(r.model)}
-                    </td>
-                    <td className="font-mono-num">
-                      {String(r.detected_events)}/{String(r.observable_events)}
-                    </td>
-                    <td className="font-mono-num">{formatPct(r.mean_event_coverage as number | null)}</td>
-                    <td className="font-mono-num">{formatNum(r.median_detection_delay_minutes as number | null, 1)}</td>
-                    <td className="font-mono-num">{String(r.non_event_alarm_episodes)}</td>
-                    <td className="font-mono-num">
-                      {formatNum(r.non_event_alarm_episodes_per_observed_day as number | null, 4)}
-                    </td>
-                    <td className="font-mono-num">{formatNum(r.alarm_window_minutes as number | null, 0)}</td>
-                  </tr>
-                ))}
+                {frozenAblation.map((r) => {
+                  const mId = String(r.model);
+                  return (
+                    <tr key={mId}>
+                      <td style={{ fontWeight: 600, color: FALLBACK_MODEL_META[mId]?.color }}>
+                        {mId === "E00_rule" ? "E00_rule (Rule-Based Detection)" : mId}
+                      </td>
+                      <td className="font-mono-num" style={{ fontSize: 11 }}>
+                        {mId === "E00_rule" ? "Fixed Rule (<7 bar / LPS)" : "Shared P99.5"}
+                      </td>
+                      <td className="font-mono-num">
+                        {String(r.detected_events)}/{String(r.observable_events)}
+                      </td>
+                      <td className="font-mono-num">{formatPct(r.mean_event_coverage as number | null)}</td>
+                      <td className="font-mono-num">{formatNum(r.median_detection_delay_minutes as number | null, 1)}</td>
+                      <td className="font-mono-num">{String(r.non_event_alarm_episodes)}</td>
+                      <td className="font-mono-num">
+                        {formatNum(r.non_event_alarm_episodes_per_observed_day as number | null, 4)}
+                      </td>
+                      <td className="font-mono-num">{formatNum(r.alarm_window_minutes as number | null, 0)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

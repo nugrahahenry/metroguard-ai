@@ -16,7 +16,7 @@ All model selectors and metadata are synchronized from `src/model_registry.py` a
 | `E03_residual` | `phase1_4/run_001` | `reviewed_benchmark` | `R0` | `k=1` | State-Only Residual Baseline |
 | `E02_LOF` | `phase1_4/run_001` | `reviewed_benchmark` | `none` | `k=1` | Research Baseline (`LOF`) |
 | `E01_IF` | `phase1_4/run_001` | `reviewed_benchmark` | `none` | `k=1` | Research Baseline (`IF`) |
-| `E00_rule` | `phase1_4/run_001` | `reviewed_benchmark` | `none` | `k=1` | Physical Rule Comparator |
+| `E00_rule` | `phase1_4/run_001` | `reviewed_benchmark` | `none` | `k=1` | Rule-Based Detection (`<7 bar` / `LPS`, Fixed Rule Threshold) |
 
 ## Endpoints
 
@@ -41,8 +41,9 @@ Returns downsampled timeline bins across all `158,852` review windows for the se
   - For `R2` models (`M01_R2_residual_k3`, `M04_IF_R2_k3`, `M07_M06_k3`), returns `active_actual_rate`, `active_expected_rate`, `active_recovery_deficit`, and `active_supported_pairs` from `recovery_r2`.
   - For `R0` models (`E03_residual`, `E05_IF_LOF_residual`, `E06_STRL`), returns `R0` values from `windows`.
   - For `none` models (`E00_rule`, `E01_IF`, `E02_LOF`, `E04_IF_LOF`), returns `null` for recovery fields (`active_recovery_family = "none"`).
-- **Explicit Unknown & Gap Annotation**: `known = false` (`score = null`) sets `detection_status = "unknown"` and resets `streak = 0`. `gap_before = true` marks continuity breaks.
-- **AI Decision Context (`decision_context`)**: Plain-language and engineering explanations derived strictly from the cursor window (`compressor_activity`, `pressure_behavior`, `score`, `threshold`, `streak`, `persistence_k`, `decision_reason_simple`, `decision_reason_engineering`).
+- **Explicit Unknown, R0 Audit & Gap Annotation**: `known = false` (`score = null`) sets `detection_status = "unknown"` and resets `streak = 0`. `data_status` (`"supported" | "unsupported_r0" | "unsupported_r2" | "missing_score"`) is explicitly separated from `historical_decision` (`"alarm" | "raw_hit_only" | "no_alarm"`), ensuring unsupported `R0` windows in legacy Phase 1.4 (`E03_residual`, `E05_IF_LOF_residual`, `E06_STRL`) never regress into `"no_alarm"`. `gap_before = true` marks continuity breaks.
+- **Threshold Distinction**: `threshold_type` (`"fixed_rule"` vs `"quantile_p99_5"`) and `threshold_label` distinguish Rule-Based Detection (`0.5` fixed rule) from P99.5 quantile-calibrated models.
+- **AI Decision Context (`decision_context`)**: Plain-language and engineering explanations derived strictly from the cursor window (`compressor_activity`, `pressure_behavior`, `score`, `threshold`, `threshold_type`, `threshold_label`, `data_status`, `historical_decision`, `streak`, `persistence_k`, `decision_reason_simple`, `decision_reason_engineering`).
 
 ### `GET /api/sensors/slice?cursor_idx=60440&lookback_windows=360`
 Returns trailing observed sensor windows up to `cursor_idx` with `gap_before` markers, plus training-only `sensor_describe` and `sensor_correlation`.

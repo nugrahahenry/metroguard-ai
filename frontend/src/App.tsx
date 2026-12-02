@@ -127,8 +127,12 @@ export function App() {
     setSelectedComponent(id);
   }, []);
 
+  // Strict confirmed snapshot synchronization: never expose a stale replay payload under a newer model or cursor
+  const isReplayConfirmed = Boolean(replay && replay.model === model && replay.cursor_idx === cursorIdx);
+  const confirmedReplay = isReplayConfirmed ? replay : undefined;
   const registry: ModelSpec[] = overview?.registry ?? [];
-  const activeSpec = registry.find((m) => m.model_id === model) ?? replay?.model_spec;
+  const requestedSpec = registry.find((m) => m.model_id === model);
+  const confirmedSpec = confirmedReplay?.model_spec;
   const phase16Models = registry.filter((m) => m.scope === "retrospective_exploratory");
   const phase14Models = registry.filter((m) => m.scope === "reviewed_benchmark");
 
@@ -172,9 +176,9 @@ export function App() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 6, color: TOKENS.brand.telemetry_cyan, fontWeight: 600 }}>
-            <Radar size={13} /> {activeSpec?.short_label ?? model}
+            <Radar size={13} /> {confirmedSpec ? confirmedSpec.short_label : `${requestedSpec?.short_label ?? model} (syncing)`}
           </div>
-          <div style={{ marginTop: 4 }}>Exp: {activeSpec?.experiment_id ?? "loading"}</div>
+          <div style={{ marginTop: 4 }}>Exp: {confirmedSpec?.experiment_id ?? "syncing..."}</div>
           <div>UCI MetroPT-3 · 158,852 windows</div>
         </div>
       </aside>
@@ -220,9 +224,17 @@ export function App() {
               </button>
             </div>
 
-            <div className="provenance-pill" data-testid="active-provenance-pill">
+            <div
+              className="provenance-pill"
+              data-testid="active-provenance-pill"
+              data-sync-state={confirmedReplay ? "confirmed" : "syncing"}
+              data-confirmed-model={confirmedReplay?.model ?? ""}
+              data-confirmed-cursor={confirmedReplay?.cursor_idx ?? ""}
+            >
               <BarChart3 size={13} />
-              HISTORICAL REPLAY · {activeSpec?.experiment_id ?? "loading"} · NOT LIVE TELEMETRY
+              {confirmedReplay
+                ? `HISTORICAL REPLAY · ${confirmedReplay.model_spec.experiment_id} · NOT LIVE TELEMETRY`
+                : `HISTORICAL REPLAY · SYNCING (${requestedSpec?.short_label ?? model} @ obs ${cursorIdx}) · NOT LIVE TELEMETRY`}
             </div>
           </div>
         </header>
@@ -269,8 +281,14 @@ export function App() {
             />
           </div>
 
-          <div className="font-mono-num" style={{ fontSize: 12, color: TOKENS.brand.metro_yellow }} data-testid="clock-timestamp">
-            {replay?.cursor_window_end ?? "Syncing..."} (obs {cursorIdx})
+          <div
+            className="font-mono-num"
+            style={{ fontSize: 12, color: confirmedReplay ? TOKENS.brand.metro_yellow : "#9FB3C8" }}
+            data-testid="clock-timestamp"
+          >
+            {confirmedReplay
+              ? `${confirmedReplay.cursor_window_end} (obs ${confirmedReplay.cursor_idx})`
+              : `Syncing snapshot (obs ${cursorIdx})...`}
           </div>
 
           <select
@@ -327,9 +345,10 @@ export function App() {
                 <OverviewView
                   overview={overview}
                   events={events}
-                  replay={replay}
+                  replay={confirmedReplay}
+                  syncing={!isReplayConfirmed || syncing}
                   activeModel={model}
-                  activeSpec={activeSpec}
+                  activeSpec={requestedSpec}
                   viewMode={viewMode}
                   selectedComponent={selectedComponent}
                   onSelectComponent={handleSelectComponent}
@@ -338,8 +357,10 @@ export function App() {
               )}
               {page === "replay" && (
                 <ReplayView
-                  replay={replay}
-                  syncing={syncing}
+                  replay={confirmedReplay}
+                  syncing={!isReplayConfirmed || syncing}
+                  requestedModel={model}
+                  requestedCursorIdx={cursorIdx}
                   events={events}
                   lookback={lookback}
                   viewMode={viewMode}
@@ -351,7 +372,13 @@ export function App() {
               )}
               {page === "sensors" && <SensorExplorerView cursorIdx={cursorIdx} />}
               {page === "state" && (
-                <OperatingStateView overview={overview} replay={replay} viewMode={viewMode} />
+                <OperatingStateView
+                  overview={overview}
+                  replay={confirmedReplay}
+                  syncing={!isReplayConfirmed || syncing}
+                  requestedCursorIdx={cursorIdx}
+                  viewMode={viewMode}
+                />
               )}
               {page === "recovery" && <RecoveryAnalysisView />}
               {page === "comparison" && <ModelComparisonView />}

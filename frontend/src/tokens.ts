@@ -56,7 +56,7 @@ export const FALLBACK_MODEL_META: Record<string, { label: string; color: string;
   E03_residual: { label: "E03 · R0 State-Only Residual (k=1)", color: "#007C82", short: "E03" },
   E02_LOF: { label: "E02 · Local Outlier Factor (k=1)", color: "#9333EA", short: "E02" },
   E01_IF: { label: "E01 · Isolation Forest (k=1)", color: "#2563EB", short: "E01" },
-  E00_rule: { label: "E00 · Rule (<7 bar / LPS)", color: "#64748B", short: "E00" },
+  E00_rule: { label: "E00 · Rule-Based Detection (<7 bar / LPS)", color: "#64748B", short: "E00" },
 };
 
 export type ViewDetailMode = "simple" | "engineering";

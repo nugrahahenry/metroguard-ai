@@ -8,6 +8,6 @@ echo [MetroGuard AI] Starting Workstation on http://127.0.0.1:8000
 echo [MetroGuard AI] Python: "%MG_PYTHON%"
 echo Press CTRL+C to stop the server.
 echo.
-start "" "http://127.0.0.1:8000"
+if not "%METROGUARD_NO_BROWSER%"=="1" start "" "http://127.0.0.1:8000"
 "%MG_PYTHON%" -m uvicorn src.api_server:app --host 127.0.0.1 --port 8000
 endlocal

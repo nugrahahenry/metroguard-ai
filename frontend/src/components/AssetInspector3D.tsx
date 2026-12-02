@@ -12,6 +12,7 @@ interface AssetInspector3DProps {
   selectedId: ApuComponentId;
   onSelectComponent: (id: ApuComponentId) => void;
   compact?: boolean;
+  syncing?: boolean;
 }
 
 function isWebGLSupported(): boolean {
@@ -31,6 +32,7 @@ export function AssetInspector3D({
   selectedId,
   onSelectComponent,
   compact = false,
+  syncing = false,
 }: AssetInspector3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [webglAvailable] = useState<boolean>(() => isWebGLSupported());
@@ -550,10 +552,22 @@ export function AssetInspector3D({
               </div>
               <div style={{ fontSize: 15, fontWeight: 700, color: "#F5F8FA" }}>{selectedSpec.name}</div>
             </div>
-            <OperatingStateBadge state={current?.operating_state ?? current?.window_state} />
+            {syncing || !current ? (
+              <span className="badge" style={{ color: "#9FB3C8", backgroundColor: "rgba(53,70,84,0.55)" }}>
+                SYNCING...
+              </span>
+            ) : (
+              <OperatingStateBadge state={current.operating_state ?? current.window_state} />
+            )}
           </div>
 
-          <DetectionBadge status={current?.detection_status} />
+          {syncing || !current ? (
+            <span className="badge" data-testid="detection-status-badge" data-sync-state="syncing" style={{ color: "#00A9D6", backgroundColor: "rgba(0,169,214,0.14)" }}>
+              Synchronizing confirmed snapshot...
+            </span>
+          ) : (
+            <DetectionBadge status={current.detection_status} />
+          )}
 
           <div style={{ fontSize: 12, color: "#B8C7D6", lineHeight: 1.45 }}>{selectedSpec.description}</div>
 
@@ -581,7 +595,7 @@ export function AssetInspector3D({
           <div style={{ fontSize: 11, color: "#8BA1B6", marginTop: "auto" }}>
             Replay Window End:{" "}
             <span className="font-mono-num" data-testid="inspector-window-end">
-              {current?.window_end ?? "—"}
+              {current?.window_end ?? "Syncing..."}
             </span>
           </div>
         </div>

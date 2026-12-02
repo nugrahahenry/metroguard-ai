@@ -83,8 +83,56 @@ class ApiServerTests(unittest.TestCase):
         self.assertFalse(cur["known"])
         self.assertIsNone(cur["score"])
         self.assertEqual(cur["detection_status"], "unknown")
+        self.assertEqual(cur["data_status"], "unsupported_r2")
         self.assertEqual(cur["streak"], 0)
         self.assertEqual(rep["decision_context"]["status"], "unknown")
+        self.assertEqual(rep["decision_context"]["data_status"], "unsupported_r2")
+
+    def test_e_series_unsupported_r0_does_not_regress_to_no_alarm(self):
+        con = sqlite3.connect(DB_PATH)
+        try:
+            row = con.execute(
+                "SELECT idx FROM windows WHERE supported_pairs = 0 LIMIT 1"
+            ).fetchone()
+            neg_row = con.execute(
+                "SELECT window_idx FROM scores WHERE model = 'M04_IF_R2_k3' AND known = 1 AND score < 0 LIMIT 1"
+            ).fetchone()
+        finally:
+            con.close()
+        self.assertIsNotNone(row)
+        self.assertIsNotNone(neg_row)
+        r0_unk_idx = int(row[0])
+
+        for r0_model in ("E03_residual", "E05_IF_LOF_residual", "E06_STRL"):
+            rep = self.client.get(
+                f"/api/replay/slice?model={r0_model}&cursor_idx={r0_unk_idx}&lookback_windows=12"
+            ).json()
+            cur = rep["current"]
+            self.assertFalse(cur["known"])
+            self.assertIsNone(cur["score"])
+            self.assertEqual(cur["detection_status"], "unknown")
+            self.assertEqual(cur["data_status"], "unsupported_r0")
+            self.assertEqual(cur["historical_decision"], "no_alarm")
+            self.assertEqual(rep["decision_context"]["status"], "unknown")
+            self.assertEqual(rep["decision_context"]["data_status"], "unsupported_r0")
+            self.assertEqual(rep["decision_context"]["historical_decision"], "no_alarm")
+
+        # Negative score window returns negative float cleanly (never clamped)
+        neg_idx = int(neg_row[0])
+        rep_neg = self.client.get(
+            f"/api/replay/slice?model=M04_IF_R2_k3&cursor_idx={neg_idx}&lookback_windows=12"
+        ).json()
+        self.assertLess(rep_neg["current"]["score"], 0.0)
+        self.assertLess(rep_neg["decision_context"]["score"], 0.0)
+
+        # Rule-Based Detection distinguishes fixed rule threshold from P99.5
+        rep_e00 = self.client.get(
+            f"/api/replay/slice?model=E00_rule&cursor_idx={r0_unk_idx}&lookback_windows=12"
+        ).json()
+        self.assertEqual(rep_e00["threshold_type"], "fixed_rule")
+        self.assertIn("Rule-Based Detection", rep_e00["model_spec"]["display_name"])
+        self.assertNotIn("P99.5", rep_e00["threshold_label"])
+        self.assertNotIn("P99.5", rep_e00["decision_context"]["decision_reason_engineering"])
 
     def test_events_recovery_and_comparison(self):
         evs = self.client.get("/api/events").json()["events"]

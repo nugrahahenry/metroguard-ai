@@ -1,5 +1,14 @@
 # Changelog — MetroGuard AI
 
+## [Phase 2.4 Final Review Gate Hotfix] — 2026-12-03 (Branch `feat/phase-2-4`)
+### Fixed & Verified
+- **Confirmed Snapshot Synchronization (`App.tsx` + Views)**: Enforced strict `(model, cursorIdx)` confirmation (`confirmedReplay`) so topbar provenance, clock timestamp, `AIDecisionInspector`, `AssetInspector3D`, `ReplayView`, `OperatingStateView`, `SensorExplorerView`, and `EventInvestigationView` never display stale snapshots under a newer model or cursor while syncing.
+- **E-Series R0 Migration Audit (`src/phase2_4.py` & `src/api_server.py`)**: Preserved frozen Phase 1.4 `score`, `raw_alarm`, and `alarm` untouched (`E06_STRL`: 2,153 raw / 569 final), while marking the 44 `supported_pairs == 0` windows on `R0`-dependent models (`E03_residual`, `E05_IF_LOF_residual`, `E06_STRL`) as `known = 0` (`data_status = "unsupported_r0"`) so live replay never regresses to `"no_alarm"`. Separated `data_status` from `historical_decision`.
+- **Pre-Migration DB & Trace Alignment + Raw CSV SHA-256 (`src/phase2_4.py`)**: Added `validate_windows_table_alignment()` before mutating SQLite `scores`, computed actual SHA-256 of `data/raw/MetroPT3(AirCompressor).csv` (`db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24`), and matched against `protocol.json`.
+- **Rule-Based Detection Naming & Fixed Threshold Distinction**: Unified `Rule-Based Detection` naming and explicit `threshold_type = "fixed_rule"` (`threshold_label = "Fixed Rule Threshold (0.5; <7 bar or LPS=1)"`) across `src/model_registry.py`, API, UI, and docs instead of `P99.5 Threshold`.
+- **Unknown & Negative Score Gauge (`AIDecisionInspector.tsx`)**: Replaced `0%` clamping with explicit hatched `unknown` gauge track and diverging signed negative z-score gauge (anchor `0` baseline, negative region in cyan).
+- **Regression & Launcher Tests**: Added `tests/test_phase2_4.py` (41 Python unit tests OK), delayed API response + rapid switching + unknown/negative gauge E2E tests (`e2e_workstation.mjs` PASS at `1440x900` & `1920x1080`), and verified `validate_phase2_4.bat`, `start_workstation.bat` (CMD), and `start_workstation.ps1` (PowerShell).
+
 ## [Phase 2.4] — 2026-12-03 (Branch `feat/phase-2-4`)
 ### Added
 - `src/model_registry.py`: Authoritative backend registry covering `M01_R2_residual_k3` (selected demonstration candidate), `M04_IF_R2_k3` (ablation control), `M07_M06_k3` (hybrid comparison), and frozen `E00_rule`–`E06_STRL`.

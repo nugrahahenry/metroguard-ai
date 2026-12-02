@@ -64,9 +64,10 @@ cmd /c "scripts\resolve_python.bat && echo RESOLVED_OK"
 & "C:\HenryDev\1HenryDev\KecerdasanBuatan\App\TIF16_PythonEnv\Scripts\python.exe" -m unittest discover -s tests -v
 cd frontend; npm run build; node tests/e2e_workstation.mjs
 ```
-- **Unit Test Python**: **38/38 OK** (`16.077s` — `outputs/phase2_4/unit-test-log.txt`), meliputi `test_phase1_2`, `test_phase1_3`, `test_phase1_5`, `test_phase1_6`, `test_phase2_4`, dan `test_api_server` (causal replay tanpa future leak, unknown window explicit status, pemisahan recovery `R2` vs `R0` vs `none`, streak reset pada gap/unknown).
-- **Frontend Build**: `tsc -b && vite build` lulus (`0` TypeScript errors, `19.06s`).
-- **Playwright E2E (`outputs/phase2_4/e2e-test-log.txt`)**: **PASS** pada resolusi **`1440x900`** dan **`1920x1080`** dengan **0 console/page errors** (menguji `Simple View` vs `Engineering View`, default `M01_R2_residual_k3`, 3D viewport & 2D schematic fallback, timestamp invariance saat klik modul APU, Play/Pause & `+15 obs`, perpindahan model `E06_STRL` / `E01_IF` / `M01_R2_residual_k3`, serta pemisahan tab Phase 1.4 vs Phase 1.6).
+- **Unit Test Python**: **41/41 OK** (`16.673s` via `scripts\validate_phase2_4.bat` — log `outputs/phase2_4/unit-test-log.txt`), meliputi `test_phase1_2`, `test_phase1_3`, `test_phase1_5`, `test_phase1_6`, `test_phase2_4`, dan `test_api_server` (termasuk audit R0 unsupported E-series vs `historical_decision`, validasi alignment DB pre-migrasi, verifikasi SHA-256 raw CSV, dan distingsi `Rule-Based Detection` vs `P99.5`).
+- **Frontend Build**: `tsc -b && vite build` lulus (`0` TypeScript errors, `29.58s`).
+- **Playwright E2E (`outputs/phase2_4/e2e-test-log.txt`)**: **PASS** pada resolusi **`1440x900`** dan **`1920x1080`** dengan **0 console/page errors** (termasuk regression test delayed API response + rapid switching, unknown R2/R0 gauge, negative score gauge, dan label Fixed Rule Threshold untuk `E00_rule`).
+- **Launcher CMD & PowerShell**: Terverifikasi lulus via `cmd /c scripts\validate_phase2_4.bat`, `cmd /c scripts\start_workstation.bat` (`HTTP 200 OK`), dan `powershell -File scripts\start_workstation.ps1` (`HTTP 200 OK`) menggunakan `METROGUARD_NO_BROWSER=1` selama test otomatis.
 
 ---
 
@@ -76,6 +77,9 @@ cd frontend; npm run build; node tests/e2e_workstation.mjs
   - `M01_R2_residual_k3` dijadikan default demonstration candidate dengan provenance eksplisit `phase1_6/retrospective_exploratory_001`, sedangkan `E06_STRL` tetap utuh sebagai frozen legacy benchmark (`phase1_4/run_001`).
   - Ekspektasi pemulihan tekanan `R2_phase` disimpan di tabel `recovery_r2` dan **tidak pernah** dicampur dengan `R0_state`.
   - Nilai `Unknown` (`44` window) disimpan sebagai `NULL`/`known=0`, tidak pernah diisi nol.
+  - Untuk model `R0` legacy Phase 1.4 (`E03_residual`, `E05_IF_LOF_residual`, `E06_STRL`), 44 window `supported_pairs == 0` mempertahankan `score`/`raw_alarm`/`alarm` frozen, tetapi ditandai `known = 0` (`data_status = "unsupported_r0"`) agar replay live menampilkan status `unknown` (bukan regresi ke `no_alarm`), terpisah eksplisit dari `historical_decision`.
+  - `E00_rule` menggunakan penamaan konsisten `Rule-Based Detection` dengan `threshold_type = "fixed_rule"` (bukan `P99.5 Threshold`).
+  - `App.tsx` menerapkan strict confirmed snapshot (`confirmedReplay`) dan `AIDecisionInspector.tsx` menampilkan gauge diverging bertanda untuk skor negatif serta track neutral `unknown` saat data tidak tersedia.
 - **Catatan / Masalah Tersisa**:
   - `M01_R2_residual_k3` tetap berstatus *selected demonstration candidate* dari evaluasi retrospektif eksploratif, bukan model final yang tervalidasi pada data out-of-sample independen.
   - Pada scatter Overview skala kecil (`Phase 1.6 Retrospective`), label titik `M01_R2_residual_k3` dan `M04_IF_R2_k3` berdekatan karena nilai coverage/burden keduanya hampir identik (`34.95%` vs `34.97%` di `0.477/day`); hal ini akurat secara data dan dapat diinspeksi lebih jelas di `Model Comparison`.

@@ -9,6 +9,8 @@ export interface ModelSpec {
   role: string;
   recovery_family: "none" | "R0" | "R2";
   persistence_k: number;
+  threshold_type?: "quantile_p99_5" | "fixed_rule";
+  threshold_label?: string;
   color: string;
   summary_description: string;
   threshold: number | null;
@@ -21,11 +23,16 @@ export interface DecisionContext {
   pressure_behavior: string;
   recovery_family: "none" | "R0" | "R2";
   score: number | null;
+  raw_frozen_score?: number | null;
   threshold: number;
+  threshold_type?: "quantile_p99_5" | "fixed_rule";
+  threshold_label?: string;
   threshold_exceeded: boolean;
   streak: number;
   persistence_k: number;
   status: "no_alarm" | "warning" | "anomaly" | "unknown";
+  data_status?: "supported" | "unsupported_r0" | "unsupported_r2" | "missing_score";
+  historical_decision?: "alarm" | "raw_hit_only" | "no_alarm";
   decision_reason_simple: string;
   decision_reason_engineering: string;
 }
@@ -66,11 +73,16 @@ export interface ReplayWindowRow {
   active_expected_rate?: number | null;
   active_recovery_deficit?: number | null;
   score?: number | null;
+  raw_frozen_score?: number | null;
   threshold?: number;
+  threshold_type?: "quantile_p99_5" | "fixed_rule";
+  threshold_label?: string;
   known?: boolean;
   raw_alarm?: boolean;
   alarm?: boolean;
   streak?: number;
+  data_status?: "supported" | "unsupported_r0" | "unsupported_r2" | "missing_score";
+  historical_decision?: "alarm" | "raw_hit_only" | "no_alarm";
 }
 
 export interface ReplaySliceResponse {
@@ -84,6 +96,8 @@ export interface ReplaySliceResponse {
   model: string;
   model_spec: ModelSpec;
   threshold: number;
+  threshold_type?: "quantile_p99_5" | "fixed_rule";
+  threshold_label?: string;
   persistence_k: number;
   cursor_idx: number;
   max_idx: number;

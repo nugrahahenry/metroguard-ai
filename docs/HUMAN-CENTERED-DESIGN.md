@@ -15,14 +15,14 @@ Phase 2.4C extends **Porto Rail Intelligence V1.0** without replacing its core v
 2. **Progressive Disclosure (`Simple View` vs `Engineering View`)**:
    - Global toggle in the top header switches explanation depth while reading the **exact same backend snapshot**:
      - **Simple View**: Plain-language explanation of compressor activity, pressure recovery behavior, persistence confirmation (`W1 / W2 / W3`), and why an alarm is active or silent.
-     - **Engineering View**: Surfaces exact `model_id`, `experiment_id`, `scope`, raw `score` vs `P99.5` threshold, `streak / persistence_k`, `continuity_id`, and explicit `eligible` / `supported` / `unknown` denominators.
+     - **Engineering View**: Surfaces exact `model_id`, `experiment_id`, `scope`, raw `score` vs reference threshold (`P99.5` or `Fixed Rule` for Rule-Based Detection), `data_status` vs `historical_decision`, `streak / persistence_k`, `continuity_id`, and explicit `eligible` / `supported` / `unknown` denominators.
 
 3. **AI Decision Inspector (`frontend/src/components/AIDecisionInspector.tsx`)**:
    - Directly answers six operator questions at the active replay cursor:
      1. What the compressor is doing (`operating_state` + `Motor_current_mean`).
      2. How reservoir pressure is changing vs active reference (`R2`, `R0`, or `none`).
      3. How large the deviation / recovery deficit is.
-     4. Whether the score exceeds the P99.5 threshold (visual gauge bar with `1.0x` threshold line).
+     4. Whether the score exceeds the reference threshold (signed gauge supporting negative z-scores below median `0`, positive score vs threshold line, and hatched neutral `Unknown / Not Evaluated` track).
      5. How many consecutive valid minutes have exceeded the threshold (`W1`, `W2`, `W3` sequence blocks).
      6. Why the final alarm is active, pending persistence, inactive, or unknown.
 

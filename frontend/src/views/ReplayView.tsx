@@ -9,6 +9,8 @@ import { formatNum } from "../utils";
 interface ReplayViewProps {
   replay?: ReplaySliceResponse;
   syncing?: boolean;
+  requestedModel?: string;
+  requestedCursorIdx?: number;
   events: EventSummary[];
   lookback: number;
   viewMode: ViewDetailMode;
@@ -21,6 +23,8 @@ interface ReplayViewProps {
 export function ReplayView({
   replay,
   syncing = false,
+  requestedModel,
+  requestedCursorIdx,
   events,
   lookback,
   viewMode,
@@ -30,7 +34,12 @@ export function ReplayView({
   onJumpToEvent,
 }: ReplayViewProps) {
   if (!replay) {
-    return <div className="card">Loading synchronized historical replay slice...</div>;
+    return (
+      <div className="card" data-testid="replay-syncing-state">
+        Synchronizing confirmed historical replay slice for {requestedModel ?? "selected model"} (obs{" "}
+        {requestedCursorIdx ?? "..."})...
+      </div>
+    );
   }
 
   const rows = replay.series;
@@ -135,12 +144,17 @@ export function ReplayView({
       {/* Synchronized Telemetry Readout Cards */}
       <div className="grid-4">
         <div className="card">
-          <div className="kpi-label">Model Score ({spec?.short_label ?? fallback.short})</div>
+          <div className="kpi-label">
+            {spec?.threshold_type === "fixed_rule" ? "Rule Output" : "Model Score"} ({spec?.short_label ?? fallback.short})
+          </div>
           <div className="kpi-value" style={{ color: modelColor }}>
-            {formatNum(cur.score, 4, "Unknown")}
+            {cur.detection_status === "unknown"
+              ? "Unknown"
+              : formatNum(cur.score, spec?.threshold_type === "fixed_rule" ? 1 : 4, "Unknown")}
           </div>
           <div className="kpi-sub">
-            Threshold: {formatNum(replay.threshold, 4)} · k={replay.persistence_k} · Streak:{" "}
+            {spec?.threshold_type === "fixed_rule" ? "Fixed Rule Threshold" : "Threshold"}:{" "}
+            {formatNum(replay.threshold, spec?.threshold_type === "fixed_rule" ? 1 : 4)} · k={replay.persistence_k} · Streak:{" "}
             {cur.streak ?? 0}/{replay.persistence_k}
           </div>
         </div>
@@ -186,13 +200,13 @@ export function ReplayView({
         </div>
       </div>
 
-      {/* AI Decision Inspector */}
-      <AIDecisionInspector
-        context={replay.decision_context}
-        modelSpec={spec}
-        viewMode={viewMode}
-        continuityId={cur.continuity_id}
-      />
+          <AIDecisionInspector
+            context={replay.decision_context}
+            modelSpec={spec}
+            viewMode={viewMode}
+            continuityId={cur.continuity_id}
+            syncing={syncing}
+          />
 
       {/* Multi-Track Synchronized Plotly Charts */}
       <div className="grid-2">
@@ -277,7 +291,7 @@ export function ReplayView({
               {
                 x: rows.length ? [rows[0].window_end, rows[rows.length - 1].window_end] : [],
                 y: [replay.threshold, replay.threshold],
-                name: "P99.5 Threshold",
+                name: spec?.threshold_label ?? replay.threshold_label ?? "P99.5 Threshold",
                 type: "scatter",
                 mode: "lines",
                 line: { color: TOKENS.status.anomaly, width: 1.3, dash: "dash" },
@@ -313,6 +327,7 @@ export function ReplayView({
         selectedId={selectedComponent}
         onSelectComponent={onSelectComponent}
         compact
+        syncing={syncing}
       />
     </div>
   );

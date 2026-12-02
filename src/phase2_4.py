@@ -142,8 +142,12 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def check_provenance(frozen14_dir: Path, retro16_dir: Path) -> dict[str, Any]:
-    """Step 1: Verify dataset SHA-256 and protocol compatibility across Phase 1.4 and 1.6."""
+def check_provenance(raw_csv: Path, frozen14_dir: Path, retro16_dir: Path) -> dict[str, Any]:
+    """Step 1: Compute actual raw CSV SHA-256 and verify protocol compatibility across Phase 1.4 and 1.6."""
+    if not raw_csv.is_file():
+        raise FileNotFoundError(
+            f"Raw dataset CSV missing: {raw_csv}. Place MetroPT3(AirCompressor).csv at data/raw/."
+        )
     p14_proto_path = frozen14_dir / "protocol.json"
     p16_proto_path = retro16_dir / "protocol.json"
     trace_path = retro16_dir / "window-scores.csv"
@@ -159,9 +163,14 @@ def check_provenance(frozen14_dir: Path, retro16_dir: Path) -> dict[str, Any]:
 
     p14 = json.loads(p14_proto_path.read_text(encoding="utf-8"))
     p16_proto = json.loads(p16_proto_path.read_text(encoding="utf-8"))
+    actual_raw_sha256 = _sha256_file(raw_csv)
     if p14["raw_sha256"] != p16_proto["raw_sha256"]:
         raise ValueError(
             f"SHA-256 mismatch between Phase 1.4 ({p14['raw_sha256']}) and Phase 1.6 ({p16_proto['raw_sha256']})."
+        )
+    if actual_raw_sha256 != p16_proto["raw_sha256"]:
+        raise ValueError(
+            f"Actual raw CSV SHA-256 ({actual_raw_sha256}) does not match protocol SHA-256 ({p16_proto['raw_sha256']})."
         )
     if p16_proto.get("scope") != "retrospective_exploratory":
         raise ValueError(f"Unexpected Phase 1.6 scope: {p16_proto.get('scope')}")
@@ -169,7 +178,9 @@ def check_provenance(frozen14_dir: Path, retro16_dir: Path) -> dict[str, Any]:
         raise ValueError("Phase 1.6 persistence_k must be 3.")
 
     return {
-        "raw_sha256": p16_proto["raw_sha256"],
+        "raw_csv_path": str(raw_csv),
+        "raw_sha256": actual_raw_sha256,
+        "raw_csv_sha256_verified": True,
         "phase1_4_protocol": p14,
         "phase1_6_protocol": p16_proto,
         "trace_path": str(trace_path),
@@ -249,9 +260,20 @@ def reconstruct_and_validate(
     comp_csv = pd.read_csv(retro16_dir / "retrospective-model-comparison.csv")
     ev_csv = pd.read_csv(retro16_dir / "retrospective-event-results.csv")
 
-    # Reconstruct exact R2 trace and verify parity with M01_R2_residual scores
+    # Reconstruct exact R2 trace and verify alignment + parity with M01_R2_residual scores
     r2_trace = compute_actual_r2_trace(raw_csv, retro16_dir)
     m01_df = loaded["M01_R2_residual"]
+    if len(r2_trace) != len(m01_df):
+        raise AssertionError(f"R2 trace row count {len(r2_trace)} != M01 trace {len(m01_df)}")
+    if not np.array_equal(r2_trace["window_start"].to_numpy(), m01_df["window_start"].to_numpy()):
+        raise AssertionError("R2 trace window_start alignment mismatch vs M01 trace")
+    if not np.array_equal(r2_trace["window_end"].to_numpy(), m01_df["window_end"].to_numpy()):
+        raise AssertionError("R2 trace window_end alignment mismatch vs M01 trace")
+    if "continuity_id" in r2_trace.columns and not np.array_equal(
+        r2_trace["continuity_id"].to_numpy(dtype=np.int64),
+        m01_df["continuity_id"].to_numpy(dtype=np.int64),
+    ):
+        raise AssertionError("R2 trace continuity_id alignment mismatch vs M01 trace")
     known_m01 = m01_df["known"].to_numpy(dtype=bool)
     m01_scores = m01_df["score"].to_numpy(dtype=float)
     r2_scores = r2_trace["score"].to_numpy(dtype=float)
@@ -377,6 +399,52 @@ def reconstruct_and_validate(
     }
 
 
+def validate_windows_table_alignment(
+    con: sqlite3.Connection,
+    ref_df: pd.DataFrame,
+    r2_trace: pd.DataFrame,
+) -> dict[str, Any]:
+    """Validate SQLite windows index, timestamps, and continuity alignment against trace BEFORE migration."""
+    win_rows = con.execute(
+        "SELECT idx, window_start, window_end, continuity_id, supported_pairs FROM windows ORDER BY idx ASC"
+    ).fetchall()
+    n_expected = len(ref_df)
+    if len(win_rows) != n_expected:
+        raise RuntimeError(f"SQLite windows row count {len(win_rows)} != expected trace {n_expected}")
+
+    idx_arr = np.array([int(r[0]) for r in win_rows], dtype=np.int64)
+    if not np.array_equal(idx_arr, np.arange(n_expected, dtype=np.int64)):
+        raise RuntimeError("SQLite windows idx is not a contiguous 0..N-1 sequence")
+
+    db_starts = np.array([str(r[1]) for r in win_rows], dtype=object)
+    db_ends = np.array([str(r[2]) for r in win_rows], dtype=object)
+    db_cont = np.array([int(r[3]) for r in win_rows], dtype=np.int64)
+    db_sup = np.array([int(r[4] or 0) for r in win_rows], dtype=np.int64)
+
+    if not np.array_equal(db_starts, ref_df["window_start"].to_numpy(dtype=object)):
+        raise RuntimeError("SQLite windows.window_start does not align with trace window_start")
+    if not np.array_equal(db_ends, ref_df["window_end"].to_numpy(dtype=object)):
+        raise RuntimeError("SQLite windows.window_end does not align with trace window_end")
+    if not np.array_equal(db_cont, ref_df["continuity_id"].to_numpy(dtype=np.int64)):
+        raise RuntimeError("SQLite windows.continuity_id does not align with trace continuity_id")
+
+    if not np.array_equal(db_starts, r2_trace["window_start"].to_numpy(dtype=object)):
+        raise RuntimeError("SQLite windows.window_start does not align with R2 trace")
+    if not np.array_equal(db_ends, r2_trace["window_end"].to_numpy(dtype=object)):
+        raise RuntimeError("SQLite windows.window_end does not align with R2 trace")
+
+    idx_names = {r[1] for r in con.execute("PRAGMA index_list('windows')").fetchall()}
+    return {
+        "rows_verified": n_expected,
+        "idx_contiguous": True,
+        "timestamps_and_continuity_aligned": True,
+        "windows_indexes": sorted(idx_names),
+        "r0_unsupported_windows": int(np.sum(db_sup == 0)),
+        "continuity_arr": db_cont,
+        "supported_pairs_arr": db_sup,
+    }
+
+
 def migrate_replay_sqlite(
     db_path: Path,
     reconstructed: dict[str, pd.DataFrame],
@@ -384,7 +452,7 @@ def migrate_replay_sqlite(
     frozen14_dir: Path,
     retro16_dir: Path,
 ) -> dict[str, Any]:
-    """Step 5: Safely migrate SQLite cache with atomic replacement (Windows-safe)."""
+    """Step 5: Validate DB alignment, audit E-series R0 support, and atomically migrate SQLite (Windows-safe)."""
     if not db_path.is_file():
         raise FileNotFoundError(
             f"Base SQLite replay cache missing at {db_path}. Run python -m src.build_replay_cache first."
@@ -392,6 +460,7 @@ def migrate_replay_sqlite(
 
     ablation14 = pd.read_csv(frozen14_dir / "ablation-comparison.csv").set_index("model")
     thresh16 = pd.read_csv(retro16_dir / "thresholds.csv").set_index("model")
+    ref_df = reconstructed["M01_R2_residual_k3"]
 
     tmp_path = db_path.with_suffix(".sqlite.tmp")
     if tmp_path.exists():
@@ -404,10 +473,40 @@ def migrate_replay_sqlite(
         con.execute("PRAGMA journal_mode=OFF")
         con.execute("PRAGMA synchronous=OFF")
 
-        win_cont = con.execute("SELECT idx, continuity_id FROM windows ORDER BY idx ASC").fetchall()
-        cont_arr = np.array([r[1] for r in win_cont], dtype=np.int64)
+        # Mandatory pre-migration validation of windows idx, timestamps, continuity & indexes
+        pre_align = validate_windows_table_alignment(con, ref_df, r2_trace)
+        cont_arr = pre_align["continuity_arr"]
+        sup_pairs_arr = pre_align["supported_pairs_arr"]
+        expected_idx = np.arange(len(ref_df), dtype=np.int64)
 
-        # Rebuild scores table cleanly in bulk (orders of magnitude faster than 1.1M UPDATEs)
+        # Verify existing E-series index alignment before touching scores table
+        e_models = [
+            "E00_rule",
+            "E01_IF",
+            "E02_LOF",
+            "E03_residual",
+            "E04_IF_LOF",
+            "E05_IF_LOF_residual",
+            "E06_STRL",
+        ]
+        e_cached: dict[str, list[tuple[Any, ...]]] = {}
+        for m_id in e_models:
+            s_rows = con.execute(
+                "SELECT window_idx, score, raw_alarm, alarm FROM scores WHERE model = ? ORDER BY window_idx ASC",
+                (m_id,),
+            ).fetchall()
+            if len(s_rows) != len(ref_df):
+                raise RuntimeError(f"Existing E-series model {m_id} row count {len(s_rows)} != {len(ref_df)}")
+            s_idx = np.array([int(r[0]) for r in s_rows], dtype=np.int64)
+            if not np.array_equal(s_idx, expected_idx):
+                raise RuntimeError(f"Existing E-series model {m_id} window_idx misaligned vs windows.idx")
+            e_cached[m_id] = s_rows
+
+        # Ensure windows indexes exist for fast lookup
+        con.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_windows_idx ON windows(idx)")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_windows_end ON windows(window_end)")
+
+        # Rebuild scores table cleanly in bulk (preserves frozen E-series scores & alarms; audits R0 support)
         con.execute("DROP TABLE IF EXISTS scores_new")
         con.execute(
             "CREATE TABLE scores_new ("
@@ -420,21 +519,47 @@ def migrate_replay_sqlite(
             "streak INTEGER NOT NULL DEFAULT 0)"
         )
 
-        e_models = ["E00_rule", "E01_IF", "E02_LOF", "E03_residual", "E04_IF_LOF", "E05_IF_LOF_residual", "E06_STRL"]
+        e_series_audit: dict[str, dict[str, Any]] = {}
         for m_id in e_models:
-            s_rows = con.execute(
-                "SELECT window_idx, score, raw_alarm, alarm FROM scores WHERE model = ? ORDER BY window_idx ASC",
-                (m_id,),
-            ).fetchall()
-            if s_rows:
-                raw_arr = np.array([bool(r[2]) for r in s_rows], dtype=bool)
-                known_arr = np.ones(len(raw_arr), dtype=bool)
-                st_arr = compute_streaks(cont_arr, raw_arr, known_arr)
-                con.executemany(
-                    "INSERT INTO scores_new (window_idx, model, score, raw_alarm, alarm, known, streak) "
-                    "VALUES (?, ?, ?, ?, ?, 1, ?)",
-                    [(int(s_rows[i][0]), m_id, s_rows[i][1], int(s_rows[i][2]), int(s_rows[i][3]), int(st_arr[i])) for i in range(len(s_rows))],
-                )
+            s_rows = e_cached[m_id]
+            spec = MODEL_REGISTRY[m_id]
+            score_arr = np.array(
+                [float(r[1]) if r[1] is not None else np.nan for r in s_rows], dtype=float
+            )
+            raw_arr = np.array([bool(r[2]) for r in s_rows], dtype=bool)
+            alm_arr = np.array([bool(r[3]) for r in s_rows], dtype=bool)
+            # R0-dependent E-series (E03, E05, E06) had 44 unsupported windows legacy 0-filled in Phase 1.4.
+            # Preserve frozen scores/raw_alarm/alarm intact, while marking known=0 on unsupported R0 so
+            # live replay never regresses unsupported R0 windows into 'no_alarm'.
+            if spec.recovery_family == "R0":
+                known_arr = (sup_pairs_arr > 0) & np.isfinite(score_arr)
+            else:
+                known_arr = np.isfinite(score_arr)
+
+            st_arr = compute_streaks(cont_arr, raw_arr, known_arr)
+            con.executemany(
+                "INSERT INTO scores_new (window_idx, model, score, raw_alarm, alarm, known, streak) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                [
+                    (
+                        int(s_rows[i][0]),
+                        m_id,
+                        s_rows[i][1],
+                        int(bool(raw_arr[i])),
+                        int(bool(alm_arr[i])),
+                        int(bool(known_arr[i])),
+                        int(st_arr[i]),
+                    )
+                    for i in range(len(s_rows))
+                ],
+            )
+            e_series_audit[m_id] = {
+                "recovery_family": spec.recovery_family,
+                "frozen_raw_alarms_preserved": int(np.sum(raw_arr)),
+                "frozen_alarms_preserved": int(np.sum(alm_arr)),
+                "known_supported_rows": int(np.sum(known_arr)),
+                "known_unsupported_rows": int(np.sum(~known_arr)),
+            }
 
         # Insert reconstructed Phase 1.6 k=3 models
         for target_model, df in reconstructed.items():
@@ -500,7 +625,15 @@ def migrate_replay_sqlite(
 
     # Ensure all handles are closed before atomic replace on Windows
     os.replace(tmp_path, db_path)
-    return {"model_counts": counts, "recovery_r2_rows": r2_count, "db_path": str(db_path)}
+    return {
+        "model_counts": counts,
+        "recovery_r2_rows": r2_count,
+        "db_path": str(db_path),
+        "pre_migration_alignment": {
+            k: v for k, v in pre_align.items() if k not in ("continuity_arr", "supported_pairs_arr")
+        },
+        "e_series_audit": e_series_audit,
+    }
 
 
 def write_outputs(
@@ -520,7 +653,9 @@ def write_outputs(
             "Selected demonstration candidate from retrospective exploratory Phase 1.6 evaluation; "
             "NOT an independently validated final production model."
         ),
+        "raw_csv_path": prov["raw_csv_path"],
         "raw_sha256": prov["raw_sha256"],
+        "raw_csv_sha256_verified": prov["raw_csv_sha256_verified"],
         "phase1_6_trace_path": prov["trace_path"],
         "phase1_6_trace_sha256": prov["trace_sha256"],
         "reconstruction_method": {
@@ -531,6 +666,11 @@ def write_outputs(
             "persistence_k": 3,
             "persistence_function": "src.phase1_6.persistence_with_unknown",
             "unknown_policy": "preserve NaN as unknown; reset persistence streak on continuity break or unknown",
+            "e_series_r0_policy": (
+                "Preserve frozen Phase 1.4 scores/raw_alarm/alarm unchanged; mark R0-dependent E03/E05/E06 "
+                "windows with supported_pairs==0 as known=0 (data_status=unsupported_r0) so they never "
+                "regress into no_alarm."
+            ),
             "retrained": False,
             "retuned": False,
         },
@@ -586,8 +726,14 @@ def run_phase24(
     t0 = time.perf_counter()
 
     try:
-        prov = check_provenance(frozen14_dir, retro16_dir)
-        rep.step(1, 5, "Checking experiment provenance", "OK", f"SHA256 {prov['raw_sha256'][:12]}...")
+        prov = check_provenance(raw_csv, frozen14_dir, retro16_dir)
+        rep.step(
+            1,
+            5,
+            "Checking experiment provenance",
+            "OK",
+            f"Raw CSV SHA256 verified: {prov['raw_sha256'][:12]}...",
+        )
     except Exception as exc:
         rep.step(1, 5, "Checking experiment provenance", "ERROR", str(exc))
         raise
