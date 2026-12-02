@@ -1,0 +1,76 @@
+{
+  "pack": "MetroGuard AI \u2014 Presentation Evidence Pack",
+  "design_system": "Porto Rail Intelligence V1.0",
+  "raw_sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+  "strict_rules": [
+    "Illustrative diagram in diagrams/ is strictly separated from experimental data plots.",
+    "Phase 1.4 frozen benchmark (E00-E06) and Phase 1.6 retrospective exploratory (M00-M07) are previously inspected 4-event benchmarks, NOT untouched tests.",
+    "Phase 1.5 and Phase 1.6 dev_run_001 are development-only (pre-2020-04-18) and alarms are NOT verified false positives."
+  ],
+  "groups": {
+    "figures_rm1_actual": [
+      "compressor-operating-cycle",
+      "gap-availability-timeline"
+    ],
+    "figures_phase1_4": [
+      "ablation-summary",
+      "audit-split",
+      "audit-window",
+      "event-coverage",
+      "event-delay",
+      "event_1-replay",
+      "event_2-replay",
+      "event_3-replay",
+      "event_4-replay",
+      "persistence-effect",
+      "tradeoff-coverage",
+      "train-correlation",
+      "train-recovery",
+      "train-state"
+    ],
+    "figures_phase1_5": [
+      "calibration-drift",
+      "loaded-recovery-profile",
+      "recovery-fold-errors",
+      "recovery-state-errors"
+    ],
+    "figures_phase1_6": [
+      "dev-effective-contribution",
+      "dev-recovery-isolation",
+      "dev-threshold-comparison",
+      "retro-persistence-controls",
+      "retro-tradeoff-global-vs-state"
+    ],
+    "diagrams_illustrative": [
+      "method-formulation-diagram"
+    ],
+    "tables": [
+      "phase1_4_ablation-comparison.csv",
+      "phase1_4_actual-run-validation.json",
+      "phase1_4_event-results.csv",
+      "phase1_4_recovery-reference.csv",
+      "phase1_4_train-sensor-describe.csv",
+      "phase1_4_train-state-counts.csv",
+      "phase1_5_calibration-daily.csv",
+      "phase1_5_fold-metrics.csv",
+      "phase1_5_state-metrics.csv",
+      "phase1_6_dev_alarm-overlap.csv",
+      "phase1_6_dev_component-correlation.csv",
+      "phase1_6_dev_development-model-comparison.csv",
+      "phase1_6_dev_effective-score-contribution.csv",
+      "phase1_6_dev_fold-splits.csv",
+      "phase1_6_dev_recovery-isolation-metrics.csv",
+      "phase1_6_dev_recovery-isolation-state-metrics.csv",
+      "phase1_6_dev_thresholds.csv",
+      "phase1_6_retro_alarm-overlap.csv",
+      "phase1_6_retro_component-correlation.csv",
+      "phase1_6_retro_effective-score-contribution.csv",
+      "phase1_6_retro_recovery-isolation-metrics.csv",
+      "phase1_6_retro_recovery-isolation-state-metrics.csv",
+      "phase1_6_retro_retrospective-event-results.csv",
+      "phase1_6_retro_retrospective-model-comparison.csv",
+      "phase1_6_retro_thresholds.csv",
+      "phase1_6_retro_window-scores.csv"
+    ]
+  }
+}

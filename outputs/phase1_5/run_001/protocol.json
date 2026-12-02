@@ -1,0 +1,53 @@
+{
+  "status": "completed",
+  "scope": "development only; CAL already used in Phase 1.4; not independent anomaly validation",
+  "raw_sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+  "cutoff_exclusive": "2020-04-18 00:00:00",
+  "development_windows": 92995,
+  "training_windows": 74396,
+  "calibration_windows": 18599,
+  "config": {
+    "pressure_bin_bar": 1.0,
+    "state_age_cutoff_seconds": 60,
+    "minimum_pairs": 30,
+    "fold_train_fractions": [
+      0.4,
+      0.6,
+      0.8
+    ],
+    "fold_validation_fraction": 0.2,
+    "threshold_quantile": 0.995
+  },
+  "base_config": {
+    "window_seconds": 60,
+    "max_gap_seconds": 15,
+    "min_samples": 5,
+    "calibration_fraction": 0.2,
+    "training_cap": 15000,
+    "threshold_quantile": 0.995,
+    "persistence_windows": 1,
+    "if_estimators": 100,
+    "if_seed": 42,
+    "lof_neighbors": 35,
+    "score_batch_size": 4096,
+    "rule_pressure_bar": 7.0,
+    "minimum_state_pairs": 30,
+    "strl_persistence": 3,
+    "fusion_weights": [
+      1,
+      1,
+      1
+    ]
+  },
+  "audit_before_cutoff": {
+    "nonempty_windows": 93205,
+    "usable_windows": 92996,
+    "rejected_nonempty_windows": 209,
+    "empty_calendar_windows": 17675
+  },
+  "python": "3.13.5",
+  "pandas": "2.2.3",
+  "numpy": "2.3.5",
+  "benchmark_scored": false,
+  "candidate_selected": false
+}

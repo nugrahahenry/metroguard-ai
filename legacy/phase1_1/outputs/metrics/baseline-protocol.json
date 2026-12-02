@@ -1,0 +1,10 @@
+{
+  "training_window_end": "2020-04-02 15:26:00",
+  "calibration_window_start": "2020-04-02 15:27:00",
+  "evaluation_start": "2020-04-17 23:59:00",
+  "threshold_rule": "99.5th percentile of scores on chronological calibration windows before event_1",
+  "models": [
+    "isolation_forest",
+    "local_outlier_factor"
+  ]
+}

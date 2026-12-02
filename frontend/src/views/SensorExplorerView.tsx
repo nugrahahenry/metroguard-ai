@@ -1,0 +1,163 @@
+import { useEffect, useState } from "react";
+import { api } from "../api";
+import { ReplayWindowRow } from "../types";
+import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
+import { TOKENS } from "../tokens";
+
+const SENSOR_OPTIONS = [
+  { key: "Reservoirs_mean", label: "Reservoirs (bar)" },
+  { key: "TP2_mean", label: "TP2 Compressor Pressure (bar)" },
+  { key: "TP3_mean", label: "TP3 Panel Pressure (bar)" },
+  { key: "H1_mean", label: "H1 Separator Drop (bar)" },
+  { key: "DV_pressure_mean", label: "DV_pressure (bar)" },
+  { key: "Oil_temperature_mean", label: "Oil_temperature (°C)" },
+  { key: "Motor_current_mean", label: "Motor_current (A)" },
+  { key: "COMP_mean", label: "COMP (digital mean)" },
+  { key: "DV_eletric_mean", label: "DV_eletric (digital mean)" },
+  { key: "Towers_mean", label: "Towers (digital mean)" },
+  { key: "MPG_mean", label: "MPG (digital mean)" },
+  { key: "LPS_max", label: "LPS_max (<7 bar)" },
+  { key: "Pressure_switch_mean", label: "Pressure_switch (digital mean)" },
+  { key: "Oil_level_mean", label: "Oil_level (digital mean)" },
+  { key: "Caudal_impulses_mean", label: "Caudal_impulses (digital mean)" },
+];
+
+export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
+  const [sensorA, setSensorA] = useState("Reservoirs_mean");
+  const [sensorB, setSensorB] = useState("Motor_current_mean");
+  const [series, setSeries] = useState<ReplayWindowRow[]>([]);
+  const [describe, setDescribe] = useState<Array<Record<string, unknown>>>([]);
+  const [corr, setCorr] = useState<Array<Record<string, unknown>>>([]);
+
+  useEffect(() => {
+    let alive = true;
+    api.sensorsSlice(cursorIdx, 360).then((res) => {
+      if (!alive) return;
+      setSeries(res.series);
+      setDescribe(res.sensor_describe);
+      setCorr(res.sensor_correlation);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [cursorIdx]);
+
+  const sA = buildGapAwareSeries(series, (r) => Number((r as unknown as Record<string, unknown>)[sensorA]));
+  const sB = buildGapAwareSeries(series, (r) => Number((r as unknown as Record<string, unknown>)[sensorB]));
+
+  const corrNames = corr.map((r) => String(r.sensor));
+  const corrZ = corr.map((r) => corrNames.map((col) => Number(r[col] ?? 0)));
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div className="card">
+        <div className="card-title">
+          <span>Causal Sensor Explorer (Trailing 360 min up to Replay Cursor)</span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <select className="ctrl-select" value={sensorA} onChange={(e) => setSensorA(e.target.value)}>
+              {SENSOR_OPTIONS.map((o) => (
+                <option key={o.key} value={o.key}>
+                  Primary: {o.label}
+                </option>
+              ))}
+            </select>
+            <select className="ctrl-select" value={sensorB} onChange={(e) => setSensorB(e.target.value)}>
+              {SENSOR_OPTIONS.map((o) => (
+                <option key={o.key} value={o.key}>
+                  Secondary: {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <PlotlyChart
+          height={330}
+          data={[
+            {
+              x: sA.x,
+              y: sA.y,
+              name: sensorA,
+              type: "scatter",
+              mode: "lines",
+              connectgaps: false,
+              line: { color: TOKENS.brand.telemetry_cyan, width: 2 },
+            },
+            {
+              x: sB.x,
+              y: sB.y,
+              name: sensorB,
+              yaxis: "y2",
+              type: "scatter",
+              mode: "lines",
+              connectgaps: false,
+              line: { color: TOKENS.brand.metro_yellow, width: 1.6 },
+            },
+          ]}
+          layout={{
+            yaxis: { title: sensorA },
+            yaxis2: { title: sensorB, overlaying: "y", side: "right", gridcolor: "rgba(0,0,0,0)" },
+          }}
+        />
+      </div>
+
+      <div className="grid-2">
+        <div className="card">
+          <div className="card-title">
+            <span>Training-Only 15-Sensor Pearson Correlation (Phase 1.4)</span>
+          </div>
+          <PlotlyChart
+            height={380}
+            data={[
+              {
+                z: corrZ,
+                x: corrNames,
+                y: corrNames,
+                type: "heatmap",
+                zmin: -1,
+                zmax: 1,
+                colorscale: [
+                  [0, "#2166AC"],
+                  [0.5, "#173046"],
+                  [1, "#E5484D"],
+                ],
+              },
+            ]}
+            layout={{ margin: { t: 16, r: 16, b: 90, l: 100 } }}
+          />
+        </div>
+
+        <div className="card" style={{ overflowX: "auto" }}>
+          <div className="card-title">
+            <span>Training-Only Sensor Summary (450,279 Raw Readings)</span>
+          </div>
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Stat</th>
+                <th>TP2</th>
+                <th>TP3</th>
+                <th>H1</th>
+                <th>DV_pres</th>
+                <th>Reservoirs</th>
+                <th>Oil_temp</th>
+                <th>Motor_I</th>
+              </tr>
+            </thead>
+            <tbody>
+              {describe.map((r, i) => (
+                <tr key={i}>
+                  <td style={{ fontWeight: 600 }}>{String(r.stat)}</td>
+                  {["TP2", "TP3", "H1", "DV_pressure", "Reservoirs", "Oil_temperature", "Motor_current"].map((col) => (
+                    <td key={col} className="font-mono-num">
+                      {Number(r[col]).toFixed(2)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

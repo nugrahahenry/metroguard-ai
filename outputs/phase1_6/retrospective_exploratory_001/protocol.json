@@ -1,0 +1,131 @@
+{
+  "status": "completed",
+  "scope": "retrospective_exploratory",
+  "disclaimer": "Predeclared single-shot retrospective exploratory benchmark on previously inspected 4-event MetroPT-3 dataset. NOT an untouched test set and NOT post-hoc model selection.",
+  "raw_sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+  "config": {
+    "scope": "retrospective_exploratory",
+    "window_seconds": 60,
+    "max_gap_seconds": 15,
+    "min_samples": 5,
+    "calibration_fraction": 0.2,
+    "training_cap": 15000,
+    "if_estimators": 100,
+    "if_seed": 42,
+    "lof_neighbors": 35,
+    "score_batch_size": 4096,
+    "pressure_bin_bar": 1.0,
+    "state_age_cutoff_seconds": 60,
+    "minimum_pairs": 30,
+    "threshold_quantile": 0.995,
+    "min_state_calibration_windows": 1000,
+    "fusion_weights": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "persistence_k": 3,
+    "models": [
+      "M00_R0_residual",
+      "M01_R2_residual",
+      "M02_IF",
+      "M03_LOF",
+      "M04_IF_R2",
+      "M05_LOF_R2",
+      "M06_IF_LOF_R2",
+      "M07_M06_k3"
+    ],
+    "persistence_controls": [
+      "M00_R0_residual_k3",
+      "M01_R2_residual_k3",
+      "M02_IF_k3",
+      "M03_LOF_k3",
+      "M04_IF_R2_k3",
+      "M05_LOF_R2_k3"
+    ],
+    "threshold_modes": [
+      "global",
+      "state_conditioned"
+    ],
+    "support_policy": "unknown_is_nan_reset_persistence_report_native_and_common"
+  },
+  "events": [
+    {
+      "id": "event_1",
+      "start": "2020-04-18 00:00:00",
+      "end": "2020-04-18 23:59:00"
+    },
+    {
+      "id": "event_2",
+      "start": "2020-05-29 23:30:00",
+      "end": "2020-05-30 06:00:00"
+    },
+    {
+      "id": "event_3",
+      "start": "2020-06-05 10:00:00",
+      "end": "2020-06-07 14:30:00"
+    },
+    {
+      "id": "event_4",
+      "start": "2020-07-15 14:30:00",
+      "end": "2020-07-15 19:00:00"
+    }
+  ],
+  "window_audit": {
+    "nonempty_windows": 252720,
+    "usable_windows": 251847,
+    "rejected_nonempty_windows": 873,
+    "empty_calendar_windows": 54240
+  },
+  "split": {
+    "train": {
+      "rows": 74396,
+      "first_start": "2020-02-01 00:00:00",
+      "last_end": "2020-04-02 11:27:00"
+    },
+    "shared": {
+      "rows": 15000,
+      "first_start": "2020-02-01 00:00:00",
+      "last_end": "2020-04-02 11:27:00"
+    },
+    "calibration": {
+      "rows": 18599,
+      "first_start": "2020-04-02 11:27:00",
+      "last_end": "2020-04-17 23:59:00"
+    },
+    "review": {
+      "rows": 158852,
+      "first_start": "2020-04-17 23:59:00",
+      "last_end": "2020-09-01 04:00:00"
+    }
+  },
+  "normalization": {
+    "IF": {
+      "median": 0.39962328515970685,
+      "scale": 0.06853384301411825
+    },
+    "LOF": {
+      "median": 1.0586596315894437,
+      "scale": 0.18059475815466675
+    },
+    "R2": {
+      "median": 0.01306666666666203,
+      "scale": 0.025066666666662723
+    }
+  },
+  "runtime": {
+    "total_seconds": 37.1299596000008,
+    "recovery_seconds": 13.115616999999475,
+    "IF_seconds": 3.955831899998884,
+    "LOF_seconds": 7.132165299999542,
+    "peak_tracemalloc_mib": 435.8097038269043,
+    "rss_start_mib": 571.75390625,
+    "rss_end_mib": 1013.40234375
+  },
+  "versions": {
+    "python": "3.12.5",
+    "pandas": "3.1.0",
+    "numpy": "2.5.4",
+    "sklearn": "1.9.1"
+  }
+}

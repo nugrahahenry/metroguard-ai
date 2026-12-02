@@ -1,0 +1,4 @@
+state,count,median,supported
+off,233787,-0.05999999999999872,True
+offloaded,94093,-0.08400000000000674,True
+loaded,34353,0.9839999999999982,True

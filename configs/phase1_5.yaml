@@ -1,0 +1,7 @@
+# Fixed exploratory specification. No reported-event benchmark scoring in Phase 1.5.
+pressure_bin_bar: 1.0
+state_age_cutoff_seconds: 60
+minimum_pairs: 30
+fold_train_fractions: [0.4, 0.6, 0.8]
+fold_validation_fraction: 0.2
+threshold_quantile: 0.995

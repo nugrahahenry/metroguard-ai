@@ -1,0 +1,40 @@
+# Predeclared single-shot retrospective exploratory evaluation for RM3.
+# Previously inspected 4-event MetroPT-3 benchmark; NOT an untouched test set.
+# Fixed parameters inherited from Phase 1.3 and Phase 1.5; zero tuning on events.
+scope: retrospective_exploratory
+window_seconds: 60
+max_gap_seconds: 15
+min_samples: 5
+calibration_fraction: 0.20
+training_cap: 15000
+if_estimators: 100
+if_seed: 42
+lof_neighbors: 35
+score_batch_size: 4096
+pressure_bin_bar: 1.0
+state_age_cutoff_seconds: 60
+minimum_pairs: 30
+threshold_quantile: 0.995
+min_state_calibration_windows: 1000
+fusion_weights: [1.0, 1.0, 1.0]
+persistence_k: 3
+models:
+  - M00_R0_residual
+  - M01_R2_residual
+  - M02_IF
+  - M03_LOF
+  - M04_IF_R2
+  - M05_LOF_R2
+  - M06_IF_LOF_R2
+  - M07_M06_k3
+persistence_controls:
+  - M00_R0_residual_k3
+  - M01_R2_residual_k3
+  - M02_IF_k3
+  - M03_LOF_k3
+  - M04_IF_R2_k3
+  - M05_LOF_R2_k3
+threshold_modes:
+  - global
+  - state_conditioned
+support_policy: unknown_is_nan_reset_persistence_report_native_and_common

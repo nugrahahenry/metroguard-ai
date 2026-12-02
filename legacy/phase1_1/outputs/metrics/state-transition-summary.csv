@@ -1,0 +1,10 @@
+previous_state,operating_state,transition_count
+loaded,offloaded,25188
+offloaded,loaded,24567
+offloaded,off,10377
+off,offloaded,9596
+off,loaded,577
+off,starting,23
+starting,offloaded,18
+loaded,off,14
+starting,loaded,5

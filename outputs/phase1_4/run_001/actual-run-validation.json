@@ -1,0 +1,13 @@
+{
+  "shared_fusion_scores_identical": true,
+  "shared_raw_alarms_identical": true,
+  "persistence_reproduced": true,
+  "all_7_have_equal_exposure": true,
+  "non_event_episode_reduction_percent": 94.45161290322581,
+  "event_4_E05_raw_hits": 7,
+  "event_4_E06_final_hits": 0,
+  "event_1_max_in_interval_streak": 16,
+  "event_2_max_in_interval_streak": 5,
+  "event_3_max_in_interval_streak": 10,
+  "event_4_max_in_interval_streak": 2
+}

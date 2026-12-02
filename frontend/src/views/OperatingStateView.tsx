@@ -1,0 +1,130 @@
+import { OverviewResponse, ReplaySliceResponse } from "../types";
+import { PlotlyChart } from "../components/PlotlyChart";
+import { TOKENS } from "../tokens";
+import { DetectionBadge, OperatingStateBadge } from "../components/StatusBadges";
+
+export function OperatingStateView({
+  overview,
+  replay,
+}: {
+  overview: OverviewResponse;
+  replay?: ReplaySliceResponse;
+}) {
+  const counts = overview.state_counts;
+  const totalRows = counts.reduce((acc, r) => acc + r.rows, 0);
+  const rows = replay?.series ?? [];
+  const stateMap: Record<string, number> = { off: 0, offloaded: 1, loaded: 2, starting: 3 };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div className="notice-box">
+        <strong>Operating State != Anomaly Status:</strong> Operating states (<code>off</code>,{" "}
+        <code>offloaded</code>, <code>loaded</code>, <code>starting</code>) are derived from{" "}
+        <code>Motor_current</code> heuristics (1.0 / 5.5 / 8.5 A), not ground-truth PLC failure labels.
+      </div>
+
+      {replay && (
+        <div className="card" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <div>
+            <div className="kpi-label">Current Replay Window ({replay.cursor_window_end})</div>
+            <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
+              <OperatingStateBadge state={replay.current.operating_state ?? replay.current.window_state} />
+              <DetectionBadge status={replay.current.detection_status} />
+            </div>
+          </div>
+          <div className="font-mono-num" style={{ fontSize: 13 }}>
+            Motor_current_mean: <strong>{replay.current.Motor_current_mean.toFixed(3)} A</strong>
+          </div>
+        </div>
+      )}
+
+      <div className="grid-2">
+        <div className="card">
+          <div className="card-title">
+            <span>Training-Only Operating State Distribution (450,279 Raw Rows)</span>
+          </div>
+          <PlotlyChart
+            height={280}
+            data={[
+              {
+                x: counts.map((c) => c.state.toUpperCase()),
+                y: counts.map((c) => (c.rows / totalRows) * 100),
+                text: counts.map((c) => `${((c.rows / totalRows) * 100).toFixed(2)}% (${c.rows.toLocaleString()})`),
+                textposition: "outside",
+                type: "bar",
+                marker: { color: counts.map((c) => TOKENS.state[c.state] ?? "#64748B") },
+              },
+            ]}
+            layout={{
+              yaxis: { title: "Share of Training Readings (%)", range: [0, 75] },
+            }}
+          />
+        </div>
+
+        <div className="card">
+          <div className="card-title">
+            <span>Heuristic Definition & State Recovery Reference (R0)</span>
+          </div>
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>State</th>
+                <th>Motor Current Rule</th>
+                <th>Train Rows</th>
+                <th>R0 Median Rate (bar/min)</th>
+                <th>Supported</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                { st: "off", rule: "< 1.0 A" },
+                { st: "offloaded", rule: "1.0 – < 5.5 A" },
+                { st: "loaded", rule: "5.5 – < 8.5 A" },
+                { st: "starting", rule: ">= 8.5 A" },
+              ].map((spec) => {
+                const cnt = counts.find((c) => c.state === spec.st)?.rows ?? 0;
+                const ref = overview.recovery_reference.find((r) => r.state === spec.st);
+                return (
+                  <tr key={spec.st}>
+                    <td style={{ fontWeight: 700, color: TOKENS.state[spec.st] }}>{spec.st.toUpperCase()}</td>
+                    <td className="font-mono-num">{spec.rule}</td>
+                    <td className="font-mono-num">{cnt.toLocaleString()}</td>
+                    <td className="font-mono-num">{ref ? ref.median.toFixed(4) : "Unsupported (<30)"}</td>
+                    <td>{ref ? "Yes" : "No (6 rows)"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-title">
+          <span>Replay Window State Sequence (Up to Cursor)</span>
+        </div>
+        <PlotlyChart
+          height={240}
+          data={[
+            {
+              x: rows.map((r) => r.window_end),
+              y: rows.map((r) => stateMap[r.window_state] ?? 0),
+              mode: "markers",
+              type: "scatter",
+              marker: {
+                size: 6,
+                color: rows.map((r) => TOKENS.state[r.window_state] ?? "#94A3B8"),
+              },
+            },
+          ]}
+          layout={{
+            yaxis: {
+              tickvals: [0, 1, 2, 3],
+              ticktext: ["OFF", "OFFLOADED", "LOADED", "STARTING"],
+            },
+          }}
+        />
+      </div>
+    </div>
+  );
+}

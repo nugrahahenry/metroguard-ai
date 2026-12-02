@@ -1,0 +1,31 @@
+test_chronological_split_and_shared_training (test_phase1_2.ProtocolTests.test_chronological_split_and_shared_training) ... ok
+test_duplicates_rejected (test_phase1_2.ProtocolTests.test_duplicates_rejected) ... ok
+test_event_onset_and_exposure (test_phase1_2.ProtocolTests.test_event_onset_and_exposure) ... ok
+test_gap_at_boundary (test_phase1_2.ProtocolTests.test_gap_at_boundary) ... ok
+test_gap_inside_window (test_phase1_2.ProtocolTests.test_gap_inside_window) ... ok
+test_missing_minute_and_persistence (test_phase1_2.ProtocolTests.test_missing_minute_and_persistence) ... ok
+test_missing_sensor_exclusion (test_phase1_2.ProtocolTests.test_missing_sensor_exclusion) ... ok
+test_persistence_false_resets (test_phase1_2.ProtocolTests.test_persistence_false_resets) ... ok
+test_prefix_invariance (test_phase1_2.ProtocolTests.test_prefix_invariance) ... ok
+test_reference_isolation (test_phase1_2.ProtocolTests.test_reference_isolation) ... ok
+test_rule_fixed (test_phase1_2.ProtocolTests.test_rule_fixed) ... ok
+test_smoke_end_to_end_SYNTHETIC_ONLY (test_phase1_2.ProtocolTests.test_smoke_end_to_end_SYNTHETIC_ONLY) ... ok
+test_threshold_ties (test_phase1_2.ProtocolTests.test_threshold_ties) ... ok
+test_unobservable_event (test_phase1_2.ProtocolTests.test_unobservable_event) ... ok
+test_window_end_and_boundary (test_phase1_2.ProtocolTests.test_window_end_and_boundary) ... ok
+test_deficit_and_unsupported (test_phase1_3.STRLTests.test_deficit_and_unsupported) ... ok
+test_end_to_end_SYNTHETIC_ONLY (test_phase1_3.STRLTests.test_end_to_end_SYNTHETIC_ONLY) ... ok
+test_gap_state_and_boundary_pairs (test_phase1_3.STRLTests.test_gap_state_and_boundary_pairs) ... ok
+test_normalization_and_fusion (test_phase1_3.STRLTests.test_normalization_and_fusion) ... ok
+test_train_reference_no_future (test_phase1_3.STRLTests.test_train_reference_no_future) ... ok
+test_fitting_independent_from_validation (test_phase1_5.RecoveryTests.test_fitting_independent_from_validation) ... ok
+test_fold_order_and_disjoint_validation (test_phase1_5.RecoveryTests.test_fold_order_and_disjoint_validation) ... ok
+test_gap_state_and_boundary (test_phase1_5.RecoveryTests.test_gap_state_and_boundary) ... ok
+test_pair_uses_initial_not_end_pressure (test_phase1_5.RecoveryTests.test_pair_uses_initial_not_end_pressure) ... ok
+test_prefix_invariance (test_phase1_5.RecoveryTests.test_prefix_invariance) ... ok
+test_unknown_is_nan_and_hierarchical_backoff (test_phase1_5.RecoveryTests.test_unknown_is_nan_and_hierarchical_backoff) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 1.739s
+
+OK

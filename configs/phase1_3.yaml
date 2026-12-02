@@ -1,0 +1,16 @@
+# Fixed exploratory protocol; not tuned against the previously inspected benchmark.
+window_seconds: 60
+max_gap_seconds: 15
+min_samples: 5
+calibration_fraction: 0.20
+training_cap: 15000
+threshold_quantile: 0.995
+persistence_windows: 1
+if_estimators: 100
+if_seed: 42
+lof_neighbors: 35
+score_batch_size: 4096
+rule_pressure_bar: 7.0
+minimum_state_pairs: 30
+strl_persistence: 3
+fusion_weights: [1, 1, 1]

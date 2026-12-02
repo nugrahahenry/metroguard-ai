@@ -1,0 +1,23 @@
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.matplotlib/
+
+# Backup archives, raw dataset & heavy reproducible caches
+archives/*.zip
+data/raw/*.csv
+data/raw/*.pdf
+data/raw/*.zip
+outputs/phase2_cache/
+**/window-scores.csv
+**/recovery-trace.csv
+
+# Frontend dependencies & build artifacts
+frontend/node_modules/
+frontend/dist/
+
+# OS / IDE
+.DS_Store
+Thumbs.db

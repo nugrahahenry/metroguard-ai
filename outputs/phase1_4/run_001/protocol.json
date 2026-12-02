@@ -1,0 +1,114 @@
+{
+  "status": "completed",
+  "benchmark": "Previously inspected reported-event benchmark; not an untouched test set.",
+  "raw_sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+  "raw_rows": 1516948,
+  "raw_start": "2020-02-01 00:00:00",
+  "raw_end": "2020-09-01 03:59:50",
+  "raw_duplicate_rows": 0,
+  "excluded_columns": [
+    "Unnamed: 0"
+  ],
+  "missing_sensor_cells": 0,
+  "median_gap_seconds": 10.0,
+  "gaps_over_limit": 363,
+  "gaps_over_hour": 160,
+  "window_audit": {
+    "nonempty_windows": 252720,
+    "usable_windows": 251847,
+    "rejected_nonempty_windows": 873,
+    "empty_calendar_windows": 54240
+  },
+  "config": {
+    "window_seconds": 60,
+    "max_gap_seconds": 15,
+    "min_samples": 5,
+    "calibration_fraction": 0.2,
+    "training_cap": 15000,
+    "threshold_quantile": 0.995,
+    "persistence_windows": 1,
+    "if_estimators": 100,
+    "if_seed": 42,
+    "lof_neighbors": 35,
+    "score_batch_size": 4096,
+    "rule_pressure_bar": 7.0,
+    "minimum_state_pairs": 30,
+    "strl_persistence": 3,
+    "fusion_weights": [
+      1,
+      1,
+      1
+    ]
+  },
+  "events": [
+    {
+      "id": "event_1",
+      "start": "2020-04-18 00:00:00",
+      "end": "2020-04-18 23:59:00"
+    },
+    {
+      "id": "event_2",
+      "start": "2020-05-29 23:30:00",
+      "end": "2020-05-30 06:00:00"
+    },
+    {
+      "id": "event_3",
+      "start": "2020-06-05 10:00:00",
+      "end": "2020-06-07 14:30:00"
+    },
+    {
+      "id": "event_4",
+      "start": "2020-07-15 14:30:00",
+      "end": "2020-07-15 19:00:00"
+    }
+  ],
+  "split": {
+    "train": {
+      "rows": 74396,
+      "first_start": "2020-02-01 00:00:00",
+      "last_end": "2020-04-02 11:27:00"
+    },
+    "shared": {
+      "rows": 15000,
+      "first_start": "2020-02-01 00:00:00",
+      "last_end": "2020-04-02 11:27:00"
+    },
+    "calibration": {
+      "rows": 18599,
+      "first_start": "2020-04-02 11:27:00",
+      "last_end": "2020-04-17 23:59:00"
+    },
+    "review": {
+      "rows": 158852,
+      "first_start": "2020-04-17 23:59:00",
+      "last_end": "2020-09-01 04:00:00"
+    }
+  },
+  "versions": {
+    "python": "3.13.5",
+    "pandas": "2.2.3",
+    "numpy": "2.3.5",
+    "sklearn": "1.8.0"
+  },
+  "normalization": {
+    "IF": {
+      "median": 0.39962328515970685,
+      "scale": 0.06853384301411825
+    },
+    "LOF": {
+      "median": 1.0586596315894437,
+      "scale": 0.18059475815466675
+    },
+    "recovery": {
+      "median": 0.009599999999994679,
+      "scale": 0.024755555555557116
+    }
+  },
+  "component_seconds": {
+    "recovery": 0.5493786969996108,
+    "IF": 0.8685012619998815,
+    "LOF": 8.644092164000085
+  },
+  "review_recovery_supported_share": 0.9997230126155163,
+  "calibration_recovery_supported_share": 0.9998924673369536
+}
