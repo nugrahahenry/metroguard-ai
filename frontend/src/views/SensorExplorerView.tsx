@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { Activity } from "lucide-react";
 import { api } from "../api";
 import { ReplayWindowRow } from "../types";
 import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
 import { TOKENS } from "../tokens";
 import { formatNum } from "../utils";
+import { ViewHeader } from "../components/ViewHeader";
 
 const SENSOR_OPTIONS = [
   { key: "Reservoirs_mean", label: "Reservoirs (bar)" },
@@ -76,6 +78,13 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <ViewHeader
+        icon={Activity}
+        eyebrow="05 / SENSOR EVIDENCE"
+        title="Sensor explorer"
+        description="Compare causal telemetry signals around the active replay cursor without interpolating across observed-data gaps."
+        context="Trailing 360 observed windows · gap-aware plots"
+      />
       <div className="card">
         <div className="card-title">
           <span>

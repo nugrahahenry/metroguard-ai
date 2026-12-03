@@ -1,10 +1,12 @@
 import { EventSummary, ReplaySliceResponse } from "../types";
+import { History } from "lucide-react";
 import { ApuComponentId, FALLBACK_MODEL_META, TOKENS, ViewDetailMode } from "../tokens";
 import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
 import { AssetInspector3D } from "../components/AssetInspector3D";
 import { AIDecisionInspector } from "../components/AIDecisionInspector";
 import { DetectionBadge, OperatingStateBadge } from "../components/StatusBadges";
 import { formatNum } from "../utils";
+import { ViewHeader } from "../components/ViewHeader";
 
 interface ReplayViewProps {
   replay?: ReplaySliceResponse;
@@ -103,6 +105,13 @@ export function ReplayView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <ViewHeader
+        icon={History}
+        eyebrow="04 / TEMPORAL EVIDENCE"
+        title="Historical replay"
+        description="Move through observed windows while the asset view, model decision, and sensor tracks stay synchronized to one confirmed cursor."
+        context={`${spec.short_label} · ${replay.cursor_window_end} · ${replay.observed_windows_in_slice.toLocaleString()} observed windows`}
+      />
       {/* Causal Replay Telemetry Bar */}
       <div
         className="card"

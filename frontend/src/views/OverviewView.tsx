@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Database, HelpCircle, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Database, HelpCircle, ShieldAlert, TrainFront } from "lucide-react";
 import { EventSummary, ModelSpec, OverviewResponse, ReplaySliceResponse } from "../types";
 import { ApuComponentId, FALLBACK_MODEL_META, TOKENS, ViewDetailMode } from "../tokens";
 import { AssetInspector3D } from "../components/AssetInspector3D";
@@ -72,17 +72,75 @@ export function OverviewView({
   const chartRows = activeSpec?.scope === "retrospective_exploratory" ? retro16 : ablation;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="notice-box">
-        <strong>Scientific Provenance ({activeSpec?.scope_label ?? "Verified Benchmark"}):</strong>{" "}
-        {activeSpec?.summary_description ?? provenance.benchmark_note} Non-event alarms are{" "}
-        <strong>not</strong> verified false positives, and no active alarm does{" "}
-        <strong>not</strong> guarantee asset health.
+    <div className="overview-page">
+      <section className="overview-intro">
+        <div>
+          <div className="eyebrow"><TrainFront size={13} /> ASSET INTELLIGENCE / APU CONTROL</div>
+          <h1 className="overview-title">Train condition at a glance</h1>
+          <p className="overview-lede">
+            Follow the selected compressor replay, understand the current decision, and inspect the underlying APU asset from one synchronized view.
+          </p>
+        </div>
+        <div className="overview-intro-meta">
+          <span className="meta-label">ACTIVE MODEL</span>
+          <strong>{activeSpec?.short_label ?? activeModel}</strong>
+          <span>{activeSpec?.scope_label ?? "Synchronizing snapshot"}</span>
+        </div>
+      </section>
+
+      <div className="notice-box provenance-notice">
+        <div className="notice-heading"><ShieldAlert size={14} /> Scientific provenance</div>
+        <div>
+          <strong>{activeSpec?.scope_label ?? "Verified Benchmark"}</strong> · {activeSpec?.summary_description ?? provenance.benchmark_note}
+          <span className="notice-footnote"> Non-event alarms are not verified false positives. No active alarm does not guarantee asset health.</span>
+        </div>
       </div>
 
-      {/* Top KPI Cards (100% API-driven, zero hardcoded numbers) */}
-      <div className="grid-4">
-        <div className="card">
+      <div className="overview-hero-grid">
+        <div className="overview-asset-column">
+          <div className="section-heading">
+            <div>
+              <div className="eyebrow">01 / ASSET VIEW</div>
+              <h2>Air Production Unit inspection</h2>
+            </div>
+            <span className="section-caption">Replay-synchronized visual context</span>
+          </div>
+          <AssetInspector3D
+            current={replay?.current}
+            selectedId={selectedComponent}
+            onSelectComponent={onSelectComponent}
+            syncing={syncing || !replay}
+          />
+        </div>
+
+        <div className="overview-decision-column">
+          <div className="section-heading">
+            <div>
+              <div className="eyebrow">02 / DECISION</div>
+              <h2>What the AI sees now</h2>
+            </div>
+            <span className="section-caption">Same confirmed replay snapshot</span>
+          </div>
+          <AIDecisionInspector
+            context={replay?.decision_context}
+            modelSpec={replay?.model_spec ?? activeSpec}
+            viewMode={viewMode}
+            continuityId={replay?.current.continuity_id}
+            syncing={syncing || !replay}
+          />
+        </div>
+      </div>
+
+      <section className="overview-metrics-section">
+        <div className="section-heading compact-heading">
+          <div>
+            <div className="eyebrow">03 / RESEARCH CONTEXT</div>
+            <h2>Evidence behind the current view</h2>
+          </div>
+          <span className="section-caption">Aggregate benchmark metrics · not live telemetry</span>
+        </div>
+        <div className="grid-4 overview-kpi-grid">
+        <div className="card metric-card metric-card-cyan">
           <div className="kpi-label">Usable 60 s Windows</div>
           <div className="kpi-value">{provenance.window_audit.usable_windows.toLocaleString()}</div>
           <div className="kpi-sub">
@@ -91,7 +149,7 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="card">
+        <div className="card metric-card metric-card-steel">
           <div className="kpi-label">Dataset Continuity</div>
           <div className="kpi-value">{provenance.raw_gaps_over_limit} Gaps</div>
           <div className="kpi-sub">
@@ -99,7 +157,7 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="card">
+        <div className="card metric-card metric-card-yellow">
           <div className="kpi-label">
             {viewMode === "simple" ? "Events Detected" : `${activeSpec?.short_label ?? activeModel} Recall & Delay`}
           </div>
@@ -111,7 +169,7 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="card">
+        <div className="card metric-card metric-card-green">
           <div className="kpi-label">Non-Event Alarm Burden</div>
           <div className="kpi-value" style={{ color: TOKENS.status.normal }}>
             {epPerDay} / day
@@ -120,28 +178,12 @@ export function OverviewView({
             {totalEp} episodes · Unknown windows: {unknownWin}
           </div>
         </div>
-      </div>
-
-      {/* AI Decision Inspector */}
-      <AIDecisionInspector
-        context={replay?.decision_context}
-        modelSpec={replay?.model_spec ?? activeSpec}
-        viewMode={viewMode}
-        continuityId={replay?.current.continuity_id}
-        syncing={syncing || !replay}
-      />
-
-      {/* Interactive 3D APU Asset Inspection synced to Replay Clock */}
-      <AssetInspector3D
-        current={replay?.current}
-        selectedId={selectedComponent}
-        onSelectComponent={onSelectComponent}
-        syncing={syncing || !replay}
-      />
+        </div>
+      </section>
 
       {/* Event Quick Jump + Scope-Matched Benchmark Scatter */}
-      <div className="grid-2">
-        <div className="card">
+      <section className="overview-support-grid grid-2">
+        <div className="card support-card">
           <div className="card-title">
             <span>Reported Failure Intervals ({activeSpec?.short_label ?? activeModel})</span>
             <Database size={15} color={TOKENS.brand.telemetry_cyan} />
@@ -200,7 +242,7 @@ export function OverviewView({
           </table>
         </div>
 
-        <div className="card">
+        <div className="card support-card">
           <div className="card-title">
             <span>
               {activeSpec?.scope === "retrospective_exploratory"
@@ -239,7 +281,7 @@ export function OverviewView({
             }}
           />
         </div>
-      </div>
+      </section>
     </div>
   );
 }

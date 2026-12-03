@@ -14,6 +14,7 @@ import {
   SkipBack,
   SkipForward,
   TrainFront,
+  Wifi,
 } from "lucide-react";
 import { api } from "./api";
 import { ApuComponentId, TOKENS, ViewDetailMode } from "./tokens";
@@ -142,14 +143,15 @@ export function App() {
         <div className="brand-mark">
           <div className="brand-badge">MG</div>
           <div>
-            <div className="font-display" style={{ fontSize: 18, fontWeight: 700, color: TOKENS.brand.station_white }}>
+            <div className="font-display brand-title">
               METROGUARD AI
             </div>
-            <div style={{ fontSize: 10, color: "#9FB3C8" }}>Porto Rail Intelligence V1.0</div>
+            <div className="brand-subtitle">Porto Rail Intelligence V1.0</div>
           </div>
         </div>
 
         <nav className="nav-list">
+          <div className="nav-section-label">WORKSTATION</div>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             return (
@@ -166,50 +168,35 @@ export function App() {
           })}
         </nav>
 
-        <div
-          style={{
-            marginTop: "auto",
-            padding: "10px 8px",
-            borderTop: "1px solid rgba(220,228,234,0.12)",
-            fontSize: 11,
-            color: "#8BA1B6",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 6, color: TOKENS.brand.telemetry_cyan, fontWeight: 600 }}>
+        <div className="sidebar-footer">
+          <div className="sidebar-footer-label"><Wifi size={12} /> HISTORICAL DATA LINK</div>
+          <div className="sidebar-model-line">
             <Radar size={13} /> {confirmedSpec ? confirmedSpec.short_label : `${requestedSpec?.short_label ?? model} (syncing)`}
           </div>
-          <div style={{ marginTop: 4 }}>Exp: {confirmedSpec?.experiment_id ?? "syncing..."}</div>
-          <div>UCI MetroPT-3 · 158,852 windows</div>
+          <div className="sidebar-footer-copy">Exp: {confirmedSpec?.experiment_id ?? "syncing..."}</div>
+          <div className="sidebar-footer-copy">UCI MetroPT-3 · 158,852 windows</div>
         </div>
       </aside>
 
       <div className="main-area">
         <header className="topbar">
-          <div>
-            <div className="font-heading" style={{ fontSize: 16, fontWeight: 700 }}>
+          <div className="topbar-heading">
+            <div className="topbar-kicker">PORTO RAIL INTELLIGENCE / CONTROL ROOM</div>
+            <div className="font-heading topbar-title">
               Railway Condition Monitoring Workstation
             </div>
-            <div style={{ fontSize: 11, color: "#9FB3C8" }}>
+            <div className="topbar-subtitle">
               Air Production Unit (APU) Temporal Anomaly &amp; Pressure Recovery Diagnostics
             </div>
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+          <div className="topbar-actions">
             {/* Simple View vs Engineering View toggle */}
-            <div
-              data-testid="view-mode-toggle"
-              style={{
-                display: "inline-flex",
-                background: "#0B1B29",
-                border: "1px solid rgba(220,228,234,0.18)",
-                borderRadius: 8,
-                padding: 2,
-              }}
-            >
+            <div data-testid="view-mode-toggle" className="view-mode-toggle">
               <button
                 data-testid="btn-simple-view"
                 className={`btn ${viewMode === "simple" ? "btn-primary" : ""}`}
-                style={{ border: "none", padding: "4px 10px" }}
+                style={{ border: "none" }}
                 onClick={() => setViewMode("simple")}
               >
                 <Layers size={13} /> Simple View
@@ -217,7 +204,7 @@ export function App() {
               <button
                 data-testid="btn-engineering-view"
                 className={`btn ${viewMode === "engineering" ? "btn-primary" : ""}`}
-                style={{ border: "none", padding: "4px 10px" }}
+                style={{ border: "none" }}
                 onClick={() => setViewMode("engineering")}
               >
                 <Cpu size={13} /> Engineering View
@@ -241,8 +228,13 @@ export function App() {
 
         {/* Shared Synchronized Playback Clock Bar */}
         <div className="clock-bar" data-testid="shared-clock-bar">
+          <div className="clock-context">
+            <div className="clock-context-label">HISTORICAL REPLAY</div>
+            <div className="clock-context-value">Shared observation clock</div>
+          </div>
+          <div className="clock-controls">
           <button
-            className={`btn ${playing ? "btn-primary" : ""}`}
+            className={`btn clock-btn ${playing ? "btn-primary" : ""}`}
             data-testid="play-pause-btn"
             onClick={() => setPlaying((p) => !p)}
           >
@@ -251,14 +243,14 @@ export function App() {
           </button>
 
           <button
-            className="btn"
+            className="btn clock-btn"
             onClick={() => setCursorIdx((c) => Math.max(0, c - 15))}
             title="Step back 15 observed 60 s windows (may span >15 calendar min across gaps)"
           >
             <SkipBack size={14} /> -15 obs
           </button>
           <button
-            className="btn"
+            className="btn clock-btn"
             data-testid="step-forward-btn"
             onClick={() => setCursorIdx((c) => Math.min(maxIdx, c + 15))}
             title="Step forward 15 observed 60 s windows (may span >15 calendar min across gaps)"
@@ -266,7 +258,7 @@ export function App() {
             +15 obs <SkipForward size={14} />
           </button>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "1 1 240px" }}>
+          <div className="clock-scrubber">
             <input
               data-testid="timeline-scrubber"
               type="range"
@@ -282,8 +274,8 @@ export function App() {
           </div>
 
           <div
-            className="font-mono-num"
-            style={{ fontSize: 12, color: confirmedReplay ? TOKENS.brand.metro_yellow : "#9FB3C8" }}
+            className="font-mono-num clock-readout"
+            style={{ color: confirmedReplay ? TOKENS.brand.metro_yellow : "#9FB3C8" }}
             data-testid="clock-timestamp"
           >
             {confirmedReplay
@@ -292,7 +284,7 @@ export function App() {
           </div>
 
           <select
-            className="ctrl-select"
+            className="ctrl-select clock-select"
             data-testid="speed-select"
             value={speed}
             onChange={(e) => setSpeed(Number(e.target.value))}
@@ -304,7 +296,7 @@ export function App() {
           </select>
 
           <select
-            className="ctrl-select"
+            className="ctrl-select clock-select model-select"
             data-testid="model-select"
             value={model}
             onChange={(e) => setModel(e.target.value)}
@@ -328,6 +320,7 @@ export function App() {
               </optgroup>
             )}
           </select>
+          </div>
         </div>
 
         <main className="content-body">

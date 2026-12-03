@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { Gauge } from "lucide-react";
 import { api } from "../api";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { TOKENS } from "../tokens";
+import { ViewHeader } from "../components/ViewHeader";
 
 export function RecoveryAnalysisView() {
   const [data, setData] = useState<Record<string, Array<Record<string, unknown>>> | null>(null);
@@ -29,6 +31,13 @@ export function RecoveryAnalysisView() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <ViewHeader
+        icon={Gauge}
+        eyebrow="07 / PRESSURE DIAGNOSTICS"
+        title="Recovery analysis"
+        description="Inspect how operating state, pressure bin, and temporal context shape the pressure-recovery reference used by the research pipeline."
+        context="Development-only diagnostics · lower MAE is not automatic failure recall"
+      />
       <div className="notice-box">
         <strong>Development-Only Recovery Analysis:</strong> Evaluates conditional reconstruction error
         (bar/min) strictly prior to <code>2020-04-18</code>. Lower MAE does not automatically guarantee

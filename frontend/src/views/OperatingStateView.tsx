@@ -1,8 +1,10 @@
 import { OverviewResponse, ReplaySliceResponse } from "../types";
+import { Cpu } from "lucide-react";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { TOKENS, ViewDetailMode } from "../tokens";
 import { DetectionBadge, OperatingStateBadge } from "../components/StatusBadges";
 import { formatNum } from "../utils";
+import { ViewHeader } from "../components/ViewHeader";
 
 export function OperatingStateView({
   overview,
@@ -25,6 +27,13 @@ export function OperatingStateView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <ViewHeader
+        icon={Cpu}
+        eyebrow="06 / OPERATING CONTEXT"
+        title="Operating state"
+        description="Read compressor activity as operational context for the anomaly detector, with explicit separation from alarm status."
+        context={replay && !syncing ? `${replay.current.operating_state ?? replay.current.window_state} · obs ${replay.cursor_idx}` : "Awaiting confirmed replay"}
+      />
       <div className="notice-box">
         <strong>Operating State != Anomaly Status:</strong> Operating states (<code>off</code>,{" "}
         <code>offloaded</code>, <code>loaded</code>, <code>starting</code>) are derived from{" "}

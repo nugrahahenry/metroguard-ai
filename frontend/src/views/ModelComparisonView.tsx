@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { GitCompare } from "lucide-react";
 import { api } from "../api";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { FALLBACK_MODEL_META, TOKENS } from "../tokens";
 import { formatNum, formatPct } from "../utils";
+import { ViewHeader } from "../components/ViewHeader";
 
 export function ModelComparisonView() {
   const [data, setData] = useState<Record<string, unknown> | null>(null);
@@ -36,6 +38,13 @@ export function ModelComparisonView() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <ViewHeader
+        icon={GitCompare}
+        eyebrow="08 / RESEARCH COMPARISON"
+        title="Model comparison"
+        description="Compare frozen benchmark evidence, retrospective exploratory results, and development-only diagnostics while keeping provenance scopes separate."
+        context="Scope-separated evidence · no final model claim"
+      />
       <div
         className="card"
         style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}

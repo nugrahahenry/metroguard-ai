@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Play } from "lucide-react";
+import { Play, Search } from "lucide-react";
 import { api } from "../api";
 import { EventSummary, ReplayWindowRow } from "../types";
 import { FALLBACK_MODEL_META, TOKENS } from "../tokens";
 import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
 import { formatNum, formatPct } from "../utils";
+import { ViewHeader } from "../components/ViewHeader";
 
 export function EventInvestigationView({
   events,
@@ -54,6 +55,13 @@ export function EventInvestigationView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <ViewHeader
+        icon={Search}
+        eyebrow="09 / EVENT REVIEW"
+        title="Event investigation"
+        description="Use the documented air-leak intervals to inspect sensor context, model traces, and detection timing for a focused case study."
+        context="Recommended demo path · Event 4"
+      />
       <div
         className="card"
         style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}
