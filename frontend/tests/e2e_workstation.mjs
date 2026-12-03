@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
@@ -6,6 +7,16 @@ import { chromium } from "playwright";
 const BASE_URL = process.env.METROGUARD_URL || "http://127.0.0.1:8000";
 const SHOT_FREEZE_DIR = path.resolve("../outputs/scientific_freeze/screenshots");
 fs.mkdirSync(SHOT_FREEZE_DIR, { recursive: true });
+
+function gitMeta() {
+  try {
+    const sha = execSync("git rev-parse HEAD", { encoding: "utf-8" }).trim();
+    const branch = execSync("git rev-parse --abbrev-ref HEAD", { encoding: "utf-8" }).trim();
+    return { sha, shortSha: sha.slice(0, 7), branch };
+  } catch {
+    return { sha: "unknown", shortSha: "unknown", branch: "unknown" };
+  }
+}
 
 async function saveShot(page, name, fullPage = true) {
   const p1 = path.join(SHOT_FREEZE_DIR, name);
@@ -292,11 +303,20 @@ async function launchPortableBrowser() {
 }
 
 async function main() {
+  const meta = gitMeta();
+  const startedAt = new Date().toISOString();
+  console.log("====================================================================");
+  console.log("METROGUARD AI — SCIENTIFIC FREEZE GATE (PLAYWRIGHT E2E VERIFICATION)");
+  console.log(`Date UTC    : ${startedAt}`);
+  console.log(`Branch      : ${meta.branch}`);
+  console.log(`Commit SHA  : ${meta.sha}`);
+  console.log(`Target URL  : ${BASE_URL}`);
+  console.log("====================================================================");
   const browser = await launchPortableBrowser();
   try {
     await runViewportChecks(browser, { width: 1440, height: 900 }, true);
     await runViewportChecks(browser, { width: 1920, height: 1080 }, false);
-    console.log("ALL PHASE 2.4 PORTABLE E2E CHECKS PASSED AT 1440x900 AND 1920x1080 WITH 0 ERRORS!");
+    console.log(`ALL SCIENTIFIC FREEZE GATE E2E CHECKS PASSED AT 1440x900 AND 1920x1080 WITH 0 ERRORS! (Commit ${meta.shortSha})`);
   } finally {
     await browser.close();
   }

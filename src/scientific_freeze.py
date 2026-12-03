@@ -259,6 +259,11 @@ def export_freeze_artifacts(ver: dict[str, Any]) -> None:
             if m_id in MODEL_REGISTRY
             else "frozen_phase1_4_comparator"
         )
+        ev14_scope = ev14[ev14["model"] == m_id].sort_values("event_id")
+        ev14_win_list = ",".join(str(int(x)) for x in ev14_scope["event_windows"].tolist())
+        non_ev_14_win = int(r["non_event_windows"])
+        non_ev_14_days = float(r["non_event_observed_days"])
+        r0_note = "; legacy Phase 1.4 filled unsupported R0=0.0 (44 windows)" if m_id in ("E03_residual", "E05_IF_LOF_residual", "E06_STRL") else ""
         master_rows.append(
             {
                 "experiment_id": "phase1_4/run_001",
@@ -275,13 +280,17 @@ def export_freeze_artifacts(ver: dict[str, Any]) -> None:
                 "median_detection_delay_minutes": float(r["median_detection_delay_minutes"]),
                 "max_detection_delay_minutes": float(ev14.loc[(ev14["model"] == m_id) & (ev14["detected"] == True), "detection_delay_minutes"].max()),
                 "non_event_alarm_episodes": int(r["non_event_alarm_episodes"]),
-                "non_event_observed_days": float(r["non_event_observed_days"]),
+                "non_event_observed_days": non_ev_14_days,
                 "non_event_alarm_episodes_per_observed_day": float(r["non_event_alarm_episodes_per_observed_day"]),
                 "non_event_alarm_duration_minutes": float(r["non_event_alarm_window_minutes"]),
                 "eligible_windows": int(r["review_windows"]),
                 "supported_windows": int(r["review_windows"]),
                 "unknown_windows": 0,
-                "denominator_definition": "eligible=158852 review windows; non_event_eligible=153897 (106.8729 days); legacy Phase 1.4 filled unsupported R0=0.0 (44 windows)",
+                "denominator_definition": (
+                    f"support_scope={'legacy_0fill_r0' if m_id in ('E03_residual', 'E05_IF_LOF_residual', 'E06_STRL') else 'all_eligible'}; "
+                    f"review_eligible={int(r['review_windows'])}; event_eligible=[{ev14_win_list}]; "
+                    f"non_event_eligible={non_ev_14_win} ({non_ev_14_days:.4f} days){r0_note}"
+                ),
                 "registry_role": role,
             }
         )
@@ -289,16 +298,22 @@ def export_freeze_artifacts(ver: dict[str, Any]) -> None:
     for r in comp16.to_dict("records"):
         m_id = str(r["model"])
         role = MODEL_REGISTRY[m_id].role if m_id in MODEL_REGISTRY else "phase1_6_exploratory_comparator"
-        sub_ev = ev16[
+        ev_scope_all = ev16[
             (ev16["model"] == m_id)
             & (ev16["threshold_mode"] == r["threshold_mode"])
             & (ev16["support_scope"] == r["support_scope"])
-            & (ev16["detected"] == True)
-        ]
+        ].sort_values("event_id")
+        sub_ev = ev_scope_all[ev_scope_all["detected"] == True]
         max_delay = float(sub_ev["detection_delay_minutes"].max()) if not sub_ev.empty else np.nan
         base_name = m_id[:-3] if m_id.endswith("_k3") and m_id != "M07_M06_k3" else m_id
         pers_k = 3 if m_id.endswith("_k3") else 1
         th_val = float(th16.loc[base_name, "global_threshold"]) if (r["threshold_mode"] == "global" and base_name in th16.index) else np.nan
+        ev_elig_list = ",".join(str(int(x)) for x in ev_scope_all["event_windows_eligible"].tolist())
+        ev_sup_list = ",".join(str(int(x)) for x in ev_scope_all["event_windows_supported"].tolist())
+        non_ev_elig_days = float(r["non_event_observed_days_eligible"])
+        non_ev_sup_days = float(r["non_event_observed_days_supported"])
+        non_ev_elig_win = int(round(non_ev_elig_days * 1440.0))
+        non_ev_sup_win = int(round(non_ev_sup_days * 1440.0))
         master_rows.append(
             {
                 "experiment_id": "phase1_6/retrospective_exploratory_001",
@@ -315,13 +330,20 @@ def export_freeze_artifacts(ver: dict[str, Any]) -> None:
                 "median_detection_delay_minutes": float(r["median_detection_delay_minutes"]) if pd.notna(r["median_detection_delay_minutes"]) else np.nan,
                 "max_detection_delay_minutes": max_delay,
                 "non_event_alarm_episodes": int(r["non_event_alarm_episodes"]),
-                "non_event_observed_days": float(r["non_event_observed_days_eligible"]),
+                "non_event_observed_days": non_ev_elig_days if r["support_scope"] == "native" else non_ev_sup_days,
                 "non_event_alarm_episodes_per_observed_day": float(r["non_event_alarm_episodes_per_observed_day"]),
                 "non_event_alarm_duration_minutes": float(r["non_event_alarm_duration_minutes"]),
                 "eligible_windows": int(r["review_windows_eligible"]),
                 "supported_windows": int(r["review_windows_supported"]),
                 "unknown_windows": int(r["unknown_windows"]),
-                "denominator_definition": f"support_scope={r['support_scope']}; event_eligible=1434,391,2859,268; non_event_eligible=153897 (106.8729 days)",
+                "denominator_definition": (
+                    f"support_scope={r['support_scope']}; "
+                    f"review_eligible={int(r['review_windows_eligible'])}; review_supported={int(r['review_windows_supported'])}; "
+                    f"unknown={int(r['unknown_windows'])}; "
+                    f"event_eligible=[{ev_elig_list}]; event_supported=[{ev_sup_list}]; "
+                    f"non_event_eligible={non_ev_elig_win} ({non_ev_elig_days:.4f} days); "
+                    f"non_event_supported={non_ev_sup_win} ({non_ev_sup_days:.4f} days)"
+                ),
                 "registry_role": role,
             }
         )
