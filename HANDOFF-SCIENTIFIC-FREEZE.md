@@ -1,9 +1,9 @@
 # METROGUARD AI — HANDOFF REPORT (SCIENTIFIC & FUNCTIONAL FREEZE GATE)
 
 **Tanggal**: 3 Desember 2026  
-**Baseline `main`**: `860667a2bd4c28c3d50e014f621dd84f3602e682` (`main`, tetap utuh tanpa diubah)  
+**Baseline `main`**: `860667a2bd4c28c3d50e014f621dd84f3602e682`  
 **Branch Koreksi**: `feat/scientific-freeze-gate`  
-**Core Implementation & Freeze Commit SHA**: `83672d94e93c30093b75bde52e7cd6cf77c445e2`  
+**Approved Freeze Implementation Commit SHA**: `7d4751df103e91296b74a35010b721c9a47fabf5` (di atas `83672d94e93c30093b75bde52e7cd6cf77c445e2`)  
 **Target Presentasi**: 4 Desember 2026
 
 ---
@@ -67,11 +67,11 @@ Diverifikasi oleh [src/scientific_freeze.py](src/scientific_freeze.py) terhadap 
 | Gate Check | Perintah | Hasil Aktual | Log / Bukti |
 |---|---|---|---|
 | Independent Scientific Recomputation | `python -m src.scientific_freeze` | **PASS** (0 mismatch) | `outputs/scientific_freeze/SCIENTIFIC-FREEZE.md` |
-| Python Unit & Consistency Suite | `python -m unittest discover -s tests -v` | **42/42 OK** (`12.439s`) | `outputs/scientific_freeze/unit-test-log.txt` |
+| Python Unit & Consistency Suite | `python -m unittest discover -s tests -v` | **42/42 OK** (`29.776s`, commit `7d4751d`) | `outputs/scientific_freeze/unit-test-log.txt` |
 | Phase 2.4 Scientific Validation | `python -m src.phase2_4 --plain` | **PASS** (`46.27s`) | `outputs/scientific_freeze/phase2_4-validation-log.txt` |
 | Executed Presentation Notebook | `jupyter nbconvert --execute --inplace` | **PASS** (exit `0`) | `notebooks/MetroGuard_Phase2_4_Presentation.ipynb` |
 | TypeScript + Vite Build | `npm run build` | **PASS** (`0` TS errors, `16.63s`) | Build exit `0` |
-| Playwright E2E (`1440x900` & `1920x1080`) | `METROGUARD_URL=http://127.0.0.1:8001 node tests/e2e_workstation.mjs` | **PASS** (`0` errors) | `outputs/scientific_freeze/e2e-test-log.txt` & `outputs/scientific_freeze/screenshots/` |
+| Playwright E2E (`1440x900` & `1920x1080`) | `METROGUARD_URL=http://127.0.0.1:8001 node tests/e2e_workstation.mjs` | **PASS** (`0` errors, commit `7d4751d`) | `outputs/scientific_freeze/e2e-test-log.txt` & `outputs/scientific_freeze/screenshots/` |
 
 ---
 
