@@ -130,6 +130,33 @@ class Phase24ValidationTests(unittest.TestCase):
         finally:
             con.close()
 
+    def test_scientific_freeze_artifacts_present_and_reconciled(self):
+        freeze_dir = Path("outputs/scientific_freeze")
+        for req in [
+            "MASTER-METRICS.csv",
+            "EVENT-RESULTS.csv",
+            "MODEL-CONFIGURATION.json",
+            "EVIDENCE-MANIFEST.json",
+            "SCIENTIFIC-FREEZE.md",
+            "PRESENTATION-HANDOFF.md",
+        ]:
+            self.assertTrue((freeze_dir / req).is_file(), f"Missing freeze file: {req}")
+
+        ev_manifest = json.loads((freeze_dir / "EVIDENCE-MANIFEST.json").read_text(encoding="utf-8"))
+        m01_v = ev_manifest["verified_m01_k3_recomputation"]
+        self.assertEqual(m01_v["detected_events"], "4/4")
+        self.assertEqual(m01_v["unknown_windows"], 44)
+        self.assertEqual(m01_v["eligible_windows"], 158852)
+        self.assertEqual(m01_v["supported_windows"], 158808)
+        self.assertAlmostEqual(m01_v["macro_event_coverage_eligible"] * 100.0, 34.9511075631, places=6)
+        self.assertAlmostEqual(m01_v["micro_event_coverage_eligible"] * 100.0, 31.1995153473, places=6)
+        self.assertAlmostEqual(m01_v["median_detection_delay_minutes"], 22.5, places=4)
+        self.assertAlmostEqual(m01_v["max_detection_delay_minutes"], 32.0, places=4)
+        self.assertEqual(m01_v["non_event_alarm_episodes"], 51)
+        self.assertAlmostEqual(m01_v["non_event_alarm_episodes_per_observed_day"], 0.4772022846, places=6)
+        self.assertAlmostEqual(m01_v["non_event_alarm_duration_minutes"], 275.0, places=4)
+        self.assertAlmostEqual(m01_v["global_threshold"], 0.961340000000002, places=12)
+
 
 if __name__ == "__main__":
     unittest.main()

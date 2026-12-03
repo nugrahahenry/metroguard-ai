@@ -1,0 +1,85 @@
+experiment_id,evaluation_scope,model,threshold_mode,support_scope,event_id,event_windows_eligible,event_windows_supported,alarm_windows,event_coverage_eligible,detected,first_alarm,detection_delay_minutes,max_score
+phase1_4/run_001,reviewed_benchmark_frozen,E00_rule,fixed_physical_rule,all_eligible,event_1,1434,1434,0,0.0,False,,,0.0
+phase1_4/run_001,reviewed_benchmark_frozen,E00_rule,fixed_physical_rule,all_eligible,event_2,391,391,0,0.0,False,,,0.0
+phase1_4/run_001,reviewed_benchmark_frozen,E00_rule,fixed_physical_rule,all_eligible,event_3,2859,2859,33,0.011542497376705142,True,2020-06-06 19:44:00,2024.0,1.0
+phase1_4/run_001,reviewed_benchmark_frozen,E00_rule,fixed_physical_rule,all_eligible,event_4,268,268,87,0.3246268656716418,True,2020-07-15 17:21:00,171.0,1.0
+phase1_4/run_001,reviewed_benchmark_frozen,E01_IF,shared_p99_5,all_eligible,event_1,1434,1434,0,0.0,False,,,0.659148495451428
+phase1_4/run_001,reviewed_benchmark_frozen,E01_IF,shared_p99_5,all_eligible,event_2,391,391,0,0.0,False,,,0.6593083764517522
+phase1_4/run_001,reviewed_benchmark_frozen,E01_IF,shared_p99_5,all_eligible,event_3,2859,2859,487,0.17033927946834557,True,2020-06-05 10:29:00,29.0,0.7052639899524976
+phase1_4/run_001,reviewed_benchmark_frozen,E01_IF,shared_p99_5,all_eligible,event_4,268,268,1,0.0037313432835820895,True,2020-07-15 18:49:00,259.0,0.6666028943495196
+phase1_4/run_001,reviewed_benchmark_frozen,E02_LOF,shared_p99_5,all_eligible,event_1,1434,1434,0,0.0,False,,,4.428305326167525
+phase1_4/run_001,reviewed_benchmark_frozen,E02_LOF,shared_p99_5,all_eligible,event_2,391,391,0,0.0,False,,,4.133342066823469
+phase1_4/run_001,reviewed_benchmark_frozen,E02_LOF,shared_p99_5,all_eligible,event_3,2859,2859,2,0.0006995452955578874,True,2020-06-06 15:12:00,1752.0,80.09210760893185
+phase1_4/run_001,reviewed_benchmark_frozen,E02_LOF,shared_p99_5,all_eligible,event_4,268,268,0,0.0,False,,,3.5216729612340383
+phase1_4/run_001,reviewed_benchmark_frozen,E03_residual,shared_p99_5,legacy_0fill_r0,event_1,1434,1434,76,0.05299860529986053,True,2020-04-18 00:41:00,41.0,1.616999999999999
+phase1_4/run_001,reviewed_benchmark_frozen,E03_residual,shared_p99_5,legacy_0fill_r0,event_2,391,391,2,0.005115089514066497,True,2020-05-29 23:51:00,21.0,1.3088888888888879
+phase1_4/run_001,reviewed_benchmark_frozen,E03_residual,shared_p99_5,legacy_0fill_r0,event_3,2859,2859,22,0.007694998251136761,True,2020-06-05 10:00:00,0.0,1.7040000000000042
+phase1_4/run_001,reviewed_benchmark_frozen,E03_residual,shared_p99_5,legacy_0fill_r0,event_4,268,268,47,0.17537313432835822,True,2020-07-15 14:34:00,4.0,1.5287999999999968
+phase1_4/run_001,reviewed_benchmark_frozen,E04_IF_LOF,shared_p99_5,all_eligible,event_1,1434,1434,0,0.0,False,,,11.083443103923905
+phase1_4/run_001,reviewed_benchmark_frozen,E04_IF_LOF,shared_p99_5,all_eligible,event_2,391,391,0,0.0,False,,,10.296862847108969
+phase1_4/run_001,reviewed_benchmark_frozen,E04_IF_LOF,shared_p99_5,all_eligible,event_3,2859,2859,4,0.0013990905911157748,True,2020-06-05 11:44:00,104.0,221.04419888143272
+phase1_4/run_001,reviewed_benchmark_frozen,E04_IF_LOF,shared_p99_5,all_eligible,event_4,268,268,0,0.0,False,,,8.60806236640177
+phase1_4/run_001,reviewed_benchmark_frozen,E05_IF_LOF_residual,shared_p99_5,legacy_0fill_r0,event_1,1434,1434,361,0.25174337517433754,True,2020-04-18 00:37:00,37.0,24.608219748899675
+phase1_4/run_001,reviewed_benchmark_frozen,E05_IF_LOF_residual,shared_p99_5,legacy_0fill_r0,event_2,391,391,78,0.19948849104859334,True,2020-05-29 23:46:00,16.0,22.517557116112034
+phase1_4/run_001,reviewed_benchmark_frozen,E05_IF_LOF_residual,shared_p99_5,legacy_0fill_r0,event_3,2859,2859,536,0.1874781392095138,True,2020-06-05 10:00:00,0.0,147.2335353404645
+phase1_4/run_001,reviewed_benchmark_frozen,E05_IF_LOF_residual,shared_p99_5,legacy_0fill_r0,event_4,268,268,7,0.026119402985074626,True,2020-07-15 14:42:00,12.0,22.942482736048195
+phase1_4/run_001,reviewed_benchmark_frozen,E06_STRL,shared_p99_5,legacy_0fill_r0,event_1,1434,1434,115,0.0801952580195258,True,2020-04-18 01:37:00,97.0,24.608219748899675
+phase1_4/run_001,reviewed_benchmark_frozen,E06_STRL,shared_p99_5,legacy_0fill_r0,event_2,391,391,11,0.028132992327365727,True,2020-05-29 23:58:00,28.0,22.517557116112034
+phase1_4/run_001,reviewed_benchmark_frozen,E06_STRL,shared_p99_5,legacy_0fill_r0,event_3,2859,2859,128,0.04477089891570479,True,2020-06-05 10:18:00,18.0,147.2335353404645
+phase1_4/run_001,reviewed_benchmark_frozen,E06_STRL,shared_p99_5,legacy_0fill_r0,event_4,268,268,0,0.0,False,,,22.942482736048195
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M00_R0_residual,global,native,event_1,1434,1434,76,0.05299860529986053,True,2020-04-18 00:41:00,41.0,1.616999999999999
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M00_R0_residual,global,native,event_2,391,391,2,0.005115089514066497,True,2020-05-29 23:51:00,21.0,1.3088888888888879
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M00_R0_residual,global,native,event_3,2859,2839,22,0.007694998251136761,True,2020-06-05 10:00:00,0.0,1.7040000000000042
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M00_R0_residual,global,native,event_4,268,267,47,0.17537313432835822,True,2020-07-15 14:34:00,4.0,1.5287999999999968
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M01_R2_residual,global,native,event_1,1434,1434,1160,0.8089260808926081,True,2020-04-18 00:25:00,25.0,1.6960000000000015
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M01_R2_residual,global,native,event_2,391,391,292,0.7468030690537084,True,2020-05-29 23:30:00,0.0,1.5728888888888906
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M01_R2_residual,global,native,event_3,2859,2839,1143,0.39979013641133265,True,2020-06-05 10:00:00,0.0,1.968000000000007
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M01_R2_residual,global,native,event_4,268,267,83,0.30970149253731344,True,2020-07-15 14:42:00,12.0,1.6320000000000014
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M02_IF,global,native,event_1,1434,1434,0,0.0,False,,,0.659148495451428
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M02_IF,global,native,event_2,391,391,0,0.0,False,,,0.6593083764517522
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M02_IF,global,native,event_3,2859,2859,487,0.17033927946834557,True,2020-06-05 10:29:00,29.0,0.7052639899524976
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M02_IF,global,native,event_4,268,268,1,0.0037313432835820895,True,2020-07-15 18:49:00,259.0,0.6666028943495196
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M03_LOF,global,native,event_1,1434,1434,0,0.0,False,,,4.42830532616755
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M03_LOF,global,native,event_2,391,391,0,0.0,False,,,4.1333420668235075
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M03_LOF,global,native,event_3,2859,2859,2,0.0006995452955578874,True,2020-06-06 15:12:00,1752.0,80.09210760893184
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M03_LOF,global,native,event_4,268,268,0,0.0,False,,,3.5216729612339854
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M04_IF_R2,global,native,event_1,1434,1434,1160,0.8089260808926081,True,2020-04-18 00:25:00,25.0,35.23403078004528
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M04_IF_R2,global,native,event_2,391,391,292,0.7468030690537084,True,2020-05-29 23:30:00,0.0,32.92169224915328
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M04_IF_R2,global,native,event_3,2859,2839,1144,0.40013990905911156,True,2020-06-05 10:00:00,0.0,40.81107262833959
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M04_IF_R2,global,native,event_4,268,267,83,0.30970149253731344,True,2020-07-15 14:42:00,12.0,33.900527028437935
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M05_LOF_R2,global,native,event_1,1434,1434,1157,0.8068340306834031,True,2020-04-18 00:25:00,25.0,40.08769186826053
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M05_LOF_R2,global,native,event_2,391,391,302,0.7723785166240409,True,2020-05-29 23:30:00,0.0,36.839223941216055
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M05_LOF_R2,global,native,event_3,2859,2839,1360,0.4756908009793634,True,2020-06-05 10:00:00,0.0,221.84094225427344
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M05_LOF_R2,global,native,event_4,268,267,56,0.208955223880597,True,2020-07-15 14:42:00,12.0,34.886381890392656
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M06_IF_LOF_R2,global,native,event_1,1434,1434,1160,0.8089260808926081,True,2020-04-18 00:25:00,25.0,27.83504914142013
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M06_IF_LOF_R2,global,native,event_2,391,391,306,0.782608695652174,True,2020-05-29 23:30:00,0.0,25.7649606753729
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M06_IF_LOF_R2,global,native,event_3,2859,2839,1407,0.49213011542497376,True,2020-06-05 10:00:00,0.0,149.38052975074282
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M06_IF_LOF_R2,global,native,event_4,268,267,55,0.20522388059701493,True,2020-07-15 14:42:00,12.0,24.32957048489069
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M07_M06_k3,global,native,event_1,1434,1434,877,0.6115760111576011,True,2020-04-18 00:27:00,27.0,27.83504914142013
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M07_M06_k3,global,native,event_2,391,391,195,0.49872122762148335,True,2020-05-29 23:30:00,0.0,25.7649606753729
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M07_M06_k3,global,native,event_3,2859,2839,649,0.22700244840853445,True,2020-06-05 10:00:00,0.0,149.38052975074282
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M07_M06_k3,global,native,event_4,268,267,31,0.11567164179104478,True,2020-07-15 18:18:00,228.0,24.32957048489069
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M00_R0_residual_k3,global,native,event_1,1434,1434,0,0.0,False,,,1.616999999999999
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M00_R0_residual_k3,global,native,event_2,391,391,0,0.0,False,,,1.3088888888888879
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M00_R0_residual_k3,global,native,event_3,2859,2839,1,0.0003497726477789437,True,2020-06-05 16:14:00,374.0,1.7040000000000042
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M00_R0_residual_k3,global,native,event_4,268,267,10,0.03731343283582089,True,2020-07-15 14:50:00,20.0,1.5287999999999968
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M01_R2_residual_k3,global,native,event_1,1434,1434,880,0.6136680613668062,True,2020-04-18 00:27:00,27.0,1.6960000000000015
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M01_R2_residual_k3,global,native,event_2,391,391,181,0.4629156010230179,True,2020-05-29 23:30:00,0.0,1.5728888888888906
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M01_R2_residual_k3,global,native,event_3,2859,2839,439,0.1535501923749563,True,2020-06-05 10:18:00,18.0,1.968000000000007
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M01_R2_residual_k3,global,native,event_4,268,267,45,0.16791044776119404,True,2020-07-15 15:02:00,32.0,1.6320000000000014
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M02_IF_k3,global,native,event_1,1434,1434,0,0.0,False,,,0.659148495451428
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M02_IF_k3,global,native,event_2,391,391,0,0.0,False,,,0.6593083764517522
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M02_IF_k3,global,native,event_3,2859,2859,242,0.08464498076250437,True,2020-06-05 10:31:00,31.0,0.7052639899524976
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M02_IF_k3,global,native,event_4,268,268,0,0.0,False,,,0.6666028943495196
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M03_LOF_k3,global,native,event_1,1434,1434,0,0.0,False,,,4.42830532616755
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M03_LOF_k3,global,native,event_2,391,391,0,0.0,False,,,4.1333420668235075
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M03_LOF_k3,global,native,event_3,2859,2859,0,0.0,False,,,80.09210760893184
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M03_LOF_k3,global,native,event_4,268,268,0,0.0,False,,,3.5216729612339854
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M04_IF_R2_k3,global,native,event_1,1434,1434,880,0.6136680613668062,True,2020-04-18 00:27:00,27.0,35.23403078004528
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M04_IF_R2_k3,global,native,event_2,391,391,181,0.4629156010230179,True,2020-05-29 23:30:00,0.0,32.92169224915328
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M04_IF_R2_k3,global,native,event_3,2859,2839,441,0.15424973767051417,True,2020-06-05 10:18:00,18.0,40.81107262833959
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M04_IF_R2_k3,global,native,event_4,268,267,45,0.16791044776119404,True,2020-07-15 15:02:00,32.0,33.900527028437935
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M05_LOF_R2_k3,global,native,event_1,1434,1434,871,0.6073919107391911,True,2020-04-18 00:27:00,27.0,40.08769186826053
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M05_LOF_R2_k3,global,native,event_2,391,391,189,0.4833759590792839,True,2020-05-29 23:30:00,0.0,36.839223941216055
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M05_LOF_R2_k3,global,native,event_3,2859,2839,602,0.2105631339629241,True,2020-06-05 10:00:00,0.0,221.84094225427344
+phase1_6/retrospective_exploratory_001,retrospective_exploratory,M05_LOF_R2_k3,global,native,event_4,268,267,32,0.11940298507462686,True,2020-07-15 16:37:00,127.0,34.886381890392656

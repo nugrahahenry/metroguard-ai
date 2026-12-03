@@ -1,0 +1,19 @@
+====================================================================
+METROGUARD AI
+Scientific Replay Validation (Phase 2.4)
+====================================================================
+[1/5] Checking experiment provenance ... OK (Raw CSV SHA256 verified: db30ccb4ea40...)
+[2/5] Loading historical scores ... OK (3 source traces aligned (158,852 windows))
+[3/5] Reconstructing temporal decisions ... OK (k=3 persistence + R2 exact rate verified)
+[4/5] Validating benchmark consistency ... OK (M01+k3, M04+k3, M07 matched Phase 1.6 CSV)
+[5/5] Building replay cache ... OK (Atomic migration complete (46.27s))
+
+--- M01_R2_residual_k3 — Verified Replay Parity ---
+  Detected Events                            4/4
+  Macro Event Coverage (Eligible)            34.9511%
+  Micro Event Coverage (Eligible)            31.1995%
+  Median Detection Delay                     22.5 min
+  Non-Event Alarm Episodes                   51 (0.4772/day)
+  Non-Event Alarm Duration                   275.0 min
+  Eligible / Supported / Unknown             158,852 / 158,808 / 44
+  Event Delays (E1 / E2 / E3 / E4)           27m / 0m / 18m / 32m

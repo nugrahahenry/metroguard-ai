@@ -9,10 +9,14 @@ import { ViewHeader } from "../components/ViewHeader";
 
 export function EventInvestigationView({
   events,
+  activeModel,
   onLoadInReplay,
+  onJumpToFirstAlarm,
 }: {
   events: EventSummary[];
+  activeModel: string;
   onLoadInReplay: (eventId: string) => void;
+  onJumpToFirstAlarm: (cursorIdx: number, targetModel?: string) => void;
 }) {
   const [selectedEvent, setSelectedEvent] = useState("event_4");
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
@@ -53,6 +57,16 @@ export function EventInvestigationView({
   const e5 = modelScores["E05_IF_LOF_residual"] ?? [];
   const e6 = modelScores["E06_STRL"] ?? [];
 
+  const targetInspectionModel = compareMode === "m01" ? "M01_R2_residual_k3" : "E06_STRL";
+  const inspectedRow =
+    compareMode === "m01"
+      ? retro16Rows.find((r) => String(r.model) === "M01_R2_residual_k3")
+      : frozenRows.find((r) => String(r.model) === "E06_STRL");
+  const inspectedDetected = inspectedRow?.detected === true;
+  const inspectedFirstAlarmIdx = inspectedRow?.first_alarm_idx as number | null | undefined;
+  const inspectedDelay = inspectedRow?.detection_delay_minutes as number | null | undefined;
+  const replayableModels = new Set(Object.keys(modelScores));
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <ViewHeader
@@ -60,7 +74,7 @@ export function EventInvestigationView({
         eyebrow="09 / EVENT REVIEW"
         title="Event investigation"
         description="Use the documented air-leak intervals to inspect sensor context, model traces, and detection timing for a focused case study."
-        context="Recommended demo path · Event 4"
+        context={`Recommended demo path · Active global model: ${activeModel}`}
       />
       <div
         className="card"
@@ -71,6 +85,7 @@ export function EventInvestigationView({
           {events.map((ev) => (
             <button
               key={ev.id}
+              data-testid={`event-select-${ev.id}`}
               className={`btn ${selectedEvent === ev.id ? "btn-primary" : ""}`}
               onClick={() => setSelectedEvent(ev.id)}
             >
@@ -79,6 +94,7 @@ export function EventInvestigationView({
           ))}
           <select
             className="ctrl-select"
+            data-testid="event-compare-mode-select"
             value={compareMode}
             onChange={(e) => setCompareMode(e.target.value as "m01" | "e05_e06")}
           >
@@ -86,9 +102,31 @@ export function EventInvestigationView({
             <option value="e05_e06">Show Frozen E05 vs E06 (Phase 1.4)</option>
           </select>
         </div>
-        <button className="btn btn-primary" onClick={() => onLoadInReplay(selectedEvent)}>
-          <Play size={14} /> Load {selectedEvent} in Historical Replay
-        </button>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <button className="btn" onClick={() => onLoadInReplay(selectedEvent)}>
+            <Play size={14} /> Replay {selectedEvent} (-10m)
+          </button>
+          {inspectedDetected && typeof inspectedFirstAlarmIdx === "number" ? (
+            <button
+              className="btn btn-primary"
+              data-testid="event-jump-first-alarm-btn"
+              onClick={() => onJumpToFirstAlarm(inspectedFirstAlarmIdx, targetInspectionModel)}
+              title={`Jump to verified first alarm for ${targetInspectionModel} at ${String(inspectedRow?.first_alarm ?? "")}`}
+            >
+              <Play size={14} /> Jump to {targetInspectionModel === "M01_R2_residual_k3" ? "M01+k3" : "E06"} First Alarm (+
+              {formatNum(inspectedDelay, 0)}m)
+            </button>
+          ) : (
+            <span
+              className="badge"
+              data-testid="event-missed-no-alarm-notice"
+              style={{ color: TOKENS.status.anomaly, backgroundColor: "rgba(229,72,77,0.16)", border: "1px solid rgba(229,72,77,0.45)" }}
+              title={`${targetInspectionModel} missed ${selectedEvent}; no first-alarm timestamp exists.`}
+            >
+              Missed ({targetInspectionModel === "E06_STRL" ? "E06_STRL" : targetInspectionModel}) — No First Alarm
+            </span>
+          )}
+        </div>
       </div>
 
       {selectedEvent === "event_4" && (
@@ -242,24 +280,45 @@ export function EventInvestigationView({
                 <th>Alarms</th>
                 <th>Cov (Elig)</th>
                 <th>Delay (m)</th>
-                <th>Max Score</th>
+                <th>First Alarm Action</th>
               </tr>
             </thead>
             <tbody>
               {retro16Rows
                 .filter((r) => ["M01_R2_residual_k3", "M04_IF_R2_k3", "M07_M06_k3", "M01_R2_residual", "M02_IF_k3", "M03_LOF_k3"].includes(String(r.model)))
-                .map((r) => (
-                  <tr key={String(r.model)}>
-                    <td style={{ fontWeight: 600, color: FALLBACK_MODEL_META[String(r.model)]?.color }}>
-                      {String(r.model)}
-                    </td>
-                    <td>{r.detected ? "Yes" : "No"}</td>
-                    <td className="font-mono-num">{String(r.alarm_windows)}</td>
-                    <td className="font-mono-num">{formatPct(r.event_coverage_eligible as number | null)}</td>
-                    <td className="font-mono-num">{formatNum(r.detection_delay_minutes as number | null, 1, "—")}</td>
-                    <td className="font-mono-num">{formatNum(r.max_score as number | null, 4)}</td>
-                  </tr>
-                ))}
+                .map((r) => {
+                  const mId = String(r.model);
+                  const faIdx = r.first_alarm_idx as number | null | undefined;
+                  const canReplayJump = r.detected === true && typeof faIdx === "number" && replayableModels.has(mId);
+                  return (
+                    <tr key={mId}>
+                      <td style={{ fontWeight: 600, color: FALLBACK_MODEL_META[mId]?.color }}>
+                        {mId}
+                      </td>
+                      <td>{r.detected ? "Yes" : "No"}</td>
+                      <td className="font-mono-num">{String(r.alarm_windows)}</td>
+                      <td className="font-mono-num">{formatPct(r.event_coverage_eligible as number | null)}</td>
+                      <td className="font-mono-num">{formatNum(r.detection_delay_minutes as number | null, 1, "—")}</td>
+                      <td>
+                        {canReplayJump ? (
+                          <button
+                            className="btn"
+                            onClick={() => onJumpToFirstAlarm(faIdx, mId)}
+                            title={String(r.first_alarm ?? "")}
+                          >
+                            Jump (+{formatNum(r.detection_delay_minutes as number | null, 0)}m)
+                          </button>
+                        ) : r.detected ? (
+                          <span className="font-mono-num" style={{ fontSize: 11, color: "#9FB3C8" }}>
+                            {String(r.first_alarm ?? "—")} (CSV comparator)
+                          </span>
+                        ) : (
+                          <span style={{ fontSize: 11, color: TOKENS.status.anomaly }}>Missed — No Alarm</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
         </div>
@@ -276,12 +335,14 @@ export function EventInvestigationView({
                 <th>Alarms</th>
                 <th>Coverage</th>
                 <th>Delay (m)</th>
-                <th>Max Score</th>
+                <th>First Alarm Action</th>
               </tr>
             </thead>
             <tbody>
               {frozenRows.map((r) => {
                 const mId = String(r.model);
+                const faIdx = r.first_alarm_idx as number | null | undefined;
+                const canReplayJump = r.detected === true && typeof faIdx === "number" && replayableModels.has(mId);
                 return (
                   <tr key={mId}>
                     <td style={{ fontWeight: 600, color: FALLBACK_MODEL_META[mId]?.color }}>
@@ -291,7 +352,19 @@ export function EventInvestigationView({
                     <td className="font-mono-num">{String(r.alarm_windows)}</td>
                     <td className="font-mono-num">{formatPct(r.event_coverage as number | null)}</td>
                     <td className="font-mono-num">{formatNum(r.detection_delay_minutes as number | null, 1, "—")}</td>
-                    <td className="font-mono-num">{formatNum(r.max_score as number | null, 4)}</td>
+                    <td>
+                      {canReplayJump ? (
+                        <button
+                          className="btn"
+                          onClick={() => onJumpToFirstAlarm(faIdx, mId)}
+                          title={String(r.first_alarm ?? "")}
+                        >
+                          Jump (+{formatNum(r.detection_delay_minutes as number | null, 0)}m)
+                        </button>
+                      ) : (
+                        <span style={{ fontSize: 11, color: TOKENS.status.anomaly }}>Missed — No Alarm</span>
+                      )}
+                    </td>
                   </tr>
                 );
               })}

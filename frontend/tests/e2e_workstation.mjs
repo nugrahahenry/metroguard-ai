@@ -4,16 +4,12 @@ import path from "node:path";
 import { chromium } from "playwright";
 
 const BASE_URL = process.env.METROGUARD_URL || "http://127.0.0.1:8000";
-const SHOT_24_DIR = path.resolve("../outputs/phase2_4/screenshots");
-const SHOT_PRES_DIR = path.resolve("../outputs/presentation_ready/screenshots");
-fs.mkdirSync(SHOT_24_DIR, { recursive: true });
-fs.mkdirSync(SHOT_PRES_DIR, { recursive: true });
+const SHOT_FREEZE_DIR = path.resolve("../outputs/scientific_freeze/screenshots");
+fs.mkdirSync(SHOT_FREEZE_DIR, { recursive: true });
 
 async function saveShot(page, name, fullPage = true) {
-  const p1 = path.join(SHOT_24_DIR, name);
-  const p2 = path.join(SHOT_PRES_DIR, name);
+  const p1 = path.join(SHOT_FREEZE_DIR, name);
   await page.screenshot({ path: p1, fullPage });
-  fs.copyFileSync(p1, p2);
 }
 
 async function runViewportChecks(browser, viewport, takeAllShots) {
@@ -72,11 +68,23 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.click('[data-testid="reset-camera-btn"]');
   console.log(`PASS [${viewport.width}x${viewport.height}]: Component invariance + 2D fallback`);
 
-  // 4. Historical Replay + Rapid Model Switching + Playback
+  // Jump to First Alarm check from Overview -> opens Replay at 2020-07-15 15:02:00 with Active Anomaly Alarm
+  if (takeAllShots) {
+    await page.click('[data-testid="jump-first-alarm-event_4"]');
+    await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="M01_R2_residual_k3"]');
+    const tsAtFirstAlarm = await page.locator('[data-testid="clock-timestamp"]').innerText();
+    assert(tsAtFirstAlarm.includes("2020-07-15 15:02:00"), `Expected first alarm timestamp 2020-07-15 15:02:00, got: ${tsAtFirstAlarm}`);
+    const badgeText = await page.locator('[data-testid="detection-status-badge"]').first().innerText();
+    assert(badgeText.toLowerCase().includes("anomaly"), `Expected active anomaly at M01+k3 first alarm, got: ${badgeText}`);
+    await page.click('[data-testid="nav-overview"]');
+    await page.waitForSelector('[data-testid="asset-inspector-card"]');
+  }
+
+  // 4. Historical Replay + Rapid Model Switching (All 10 Registered Models) + Playback
   await page.click('[data-testid="nav-replay"]');
   await page.waitForSelector('[data-testid="operating-state-badge"]');
   await page.waitForSelector('[data-testid="detection-status-badge"]');
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(500);
 
   const tsReplayStart = await page.locator('[data-testid="clock-timestamp"]').innerText();
   await page.click('[data-testid="step-forward-btn"]');
@@ -89,6 +97,21 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.click('[data-testid="play-pause-btn"]');
   const tsPlayed = await page.locator('[data-testid="clock-timestamp"]').innerText();
   assert.notEqual(tsPlayed, tsStepped, "Play/Pause must advance shared clock");
+
+  // Verify all 10 registered models switch cleanly without errors
+  if (takeAllShots) {
+    for (const mId of [
+      "M04_IF_R2_k3",
+      "M07_M06_k3",
+      "E05_IF_LOF_residual",
+      "E04_IF_LOF",
+      "E03_residual",
+      "E02_LOF",
+    ]) {
+      await page.selectOption('[data-testid="model-select"]', mId);
+      await page.waitForSelector(`[data-testid="active-provenance-pill"][data-confirmed-model="${mId}"]`);
+    }
+  }
 
   // Model switching between Phase 1.6 (M01+k3) and Phase 1.4 (E06, E01, E00)
   await page.selectOption('[data-testid="model-select"]', "E06_STRL");
@@ -197,8 +220,12 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.click('[data-testid="nav-state"]');
   await page.waitForTimeout(550);
   assert((await page.locator(".js-plotly-plot").count()) >= 2);
+  const stateBodyText = await page.locator(".content-body").innerText();
+  assert(stateBodyText.includes("mode of raw sample"), "OperatingStateView must document modal window-state aggregation");
 
   await page.click('[data-testid="nav-recovery"]');
+  await page.waitForSelector('[data-testid="recovery-cursor-evidence"]');
+  await page.waitForSelector('[data-testid="recovery-static-research"]');
   await page.waitForTimeout(650);
   assert((await page.locator(".js-plotly-plot").count()) >= 4);
   if (takeAllShots) await saveShot(page, "05_recovery_analysis.png", true);
@@ -209,6 +236,7 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.waitForTimeout(400);
   const tab14Text = await page.locator(".content-body").innerText();
   assert(!tab14Text.includes("Effective Variance Contribution"), "Phase 1.4 tab must NOT leak Phase 1.6 variance chart");
+  assert(tab14Text.includes("Rule-Based Detection"), "Phase 1.4 table must label E00_rule as Rule-Based Detection");
   await page.getByText("Phase 1.6 Retrospective Exploratory").click();
   await page.waitForTimeout(400);
   if (takeAllShots) await saveShot(page, "06_model_comparison.png", true);
@@ -216,7 +244,16 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.click('[data-testid="nav-events"]');
   await page.waitForTimeout(750);
   assert((await page.locator(".content-body").innerText()).includes("Event 4 Case Study"));
+  await page.waitForSelector('[data-testid="event-jump-first-alarm-btn"]');
+  // Switch Event 4 compare mode to frozen E05 vs E06 -> E06 missed Event 4 -> explicit missed notice
+  await page.selectOption('[data-testid="event-compare-mode-select"]', "e05_e06");
+  await page.waitForSelector('[data-testid="event-missed-no-alarm-notice"]');
+  await page.selectOption('[data-testid="event-compare-mode-select"]', "m01");
+  await page.waitForSelector('[data-testid="event-jump-first-alarm-btn"]');
   if (takeAllShots) await saveShot(page, "07_event_investigation.png", true);
+  await page.click('[data-testid="event-jump-first-alarm-btn"]');
+  await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="M01_R2_residual_k3"]');
+  assert((await page.locator('[data-testid="clock-timestamp"]').innerText()).includes("2020-07-15 15:02:00"));
 
   await context.close();
   assert.equal(consoleErrors.length, 0, `Console errors [${viewport.width}x${viewport.height}]: ${consoleErrors.join(" | ")}`);

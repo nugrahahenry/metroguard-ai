@@ -21,12 +21,12 @@
   - Complete non-missing values across all 15 sensors.
 - `continuity_id` increments whenever `segment_id` changes OR consecutive usable `window_end` differs from `60 s` (capturing rejected minutes between valid minutes).
 
-## 3. Window Features (57 Base Features / 55 Used by IF & LOF)
-- **IF / LOF Feature Vector** (`55` features):
+## 3. Window Features (57 Features Used by IF & LOF)
+- **IF / LOF Feature Vector** (`57` features):
   - For each of 7 analog signals: `mean`, `std`, `min`, `max`, `first`, `last`, `delta` (`last - first`) $\rightarrow 7 \times 7 = 49$.
   - For each of 8 digital signals: `mean` $\rightarrow 8$.
-  - Total = `57`? Wait: `7 * 7 + 8 = 57` features (`FEATURES` in `phase1_2.py`, plus `LPS_max` for rule comparator). Let's verify exact length = `57`.
-- **Window-Level State (Phase 1.6)**: Mode of raw sample `state` within $[w_{\text{start}}, w_{\text{end}})$, breaking ties with the final sample state in that window.
+  - Total = `57` features (`FEATURES` in `src/phase1_2.py`, plus `LPS_max` paired with `Reservoirs_min` for `Rule-Based Detection`).
+- **Window-Level State (Phase 1.6)**: Mode of raw sample `state` within $[w_{\text{start}}, w_{\text{end}})$, breaking ties deterministically with the final sample state in that window.
 
 ## 4. Pairwise Pressure Recovery Features (`make_pairs`)
 - Computed over consecutive raw observations $(t_{i-1}, t_i)$ satisfying: same 60 s window, same operating `state`, same `segment_id`, and $\Delta t_i > 0$.

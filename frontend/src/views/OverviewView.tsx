@@ -17,6 +17,7 @@ interface OverviewViewProps {
   selectedComponent: ApuComponentId;
   onSelectComponent: (id: ApuComponentId) => void;
   onJumpToEvent: (eventId: string) => void;
+  onJumpToFirstAlarm: (cursorIdx: number) => void;
 }
 
 export function OverviewView({
@@ -30,6 +31,7 @@ export function OverviewView({
   selectedComponent,
   onSelectComponent,
   onJumpToEvent,
+  onJumpToFirstAlarm,
 }: OverviewViewProps) {
   const { provenance, ablation, phase1_6_retro_comparison: retro16 } = overview;
 
@@ -206,6 +208,7 @@ export function OverviewView({
                     : ev.per_model.find((m) => m.model === activeModel);
                 const detected = row?.detected;
                 const delay = row?.detection_delay_minutes as number | null | undefined;
+                const firstAlarmIdx = row?.first_alarm_idx as number | null | undefined;
                 return (
                   <tr key={ev.id}>
                     <td className="font-mono-num" style={{ fontWeight: 600 }}>
@@ -231,9 +234,29 @@ export function OverviewView({
                       )}
                     </td>
                     <td>
-                      <button className="btn" onClick={() => onJumpToEvent(ev.id)}>
-                        Replay
-                      </button>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                        <button className="btn" onClick={() => onJumpToEvent(ev.id)}>
+                          Replay (-10m)
+                        </button>
+                        {detected === true && typeof firstAlarmIdx === "number" ? (
+                          <button
+                            className="btn btn-primary"
+                            data-testid={`jump-first-alarm-${ev.id}`}
+                            onClick={() => onJumpToFirstAlarm(firstAlarmIdx)}
+                            title={`Jump to verified first alarm at ${String(row?.first_alarm ?? "")}`}
+                          >
+                            First Alarm (+{formatNum(delay, 0)}m)
+                          </button>
+                        ) : (
+                          <span
+                            data-testid={`missed-no-first-alarm-${ev.id}`}
+                            style={{ fontSize: 11, color: "#94A3B8", alignSelf: "center" }}
+                            title="This model did not detect this event; no verified first-alarm timestamp exists."
+                          >
+                            Missed — No Alarm
+                          </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

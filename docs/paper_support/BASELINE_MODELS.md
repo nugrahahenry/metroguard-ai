@@ -2,9 +2,9 @@
 
 All baseline comparators share identical 60 s window exposure (`158,852` review windows in Phase 1.4 / Phase 1.6 retrospective) and fixed parameters:
 
-1. **Rule-Based Low-Pressure Comparator (`E00_rule`)**:
+1. **Rule-Based Detection (`E00_rule`)**:
    - Untrained physical rule: triggers if `Reservoirs_min < 7.0 bar` OR `LPS_max > 0` during the completed minute.
-   - Threshold: `0.5` on binary `{0, 1}` score.
+   - Threshold: fixed rule threshold `0.5` on binary `{0, 1}` rule output (distinct from quantile `P99.5` thresholds used by statistical/ML detectors).
    - Frozen Phase 1.4 result: `2/4` events detected (`event_3`, `event_4`), macro coverage `8.40%`, median delay `1,097.5 min`, `0.936` non-event episodes/day.
 
 2. **Isolation Forest (`E01_IF` / `M02_IF`)**:

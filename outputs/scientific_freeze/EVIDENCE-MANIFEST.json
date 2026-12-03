@@ -1,0 +1,79 @@
+{
+  "generated_at_utc": "2026-12-03T06:40:52.646123+00:00",
+  "raw_dataset": {
+    "path": "data/raw/MetroPT3(AirCompressor).csv",
+    "sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+    "raw_rows": 1516948,
+    "window_audit": {
+      "nonempty_windows": 252720,
+      "usable_windows": 251847,
+      "rejected_nonempty_windows": 873,
+      "empty_calendar_windows": 54240
+    }
+  },
+  "verified_m01_k3_recomputation": {
+    "detected_events": "4/4",
+    "macro_event_coverage_eligible": 0.34951107563149364,
+    "micro_event_coverage_eligible": 0.3119951534733441,
+    "median_detection_delay_minutes": 22.5,
+    "max_detection_delay_minutes": 32.0,
+    "non_event_alarm_episodes": 51,
+    "non_event_alarm_episodes_per_observed_day": 0.47720228464492487,
+    "non_event_alarm_duration_minutes": 275.0,
+    "eligible_windows": 158852,
+    "supported_windows": 158808,
+    "unknown_windows": 44,
+    "global_threshold": 0.961340000000002,
+    "events": [
+      {
+        "event_id": "event_1",
+        "first_alarm": "2020-04-18 00:27:00",
+        "detection_delay_minutes": 27.0,
+        "alarm_windows": 880,
+        "event_windows_eligible": 1434,
+        "event_windows_supported": 1434
+      },
+      {
+        "event_id": "event_2",
+        "first_alarm": "2020-05-29 23:30:00",
+        "detection_delay_minutes": 0.0,
+        "alarm_windows": 181,
+        "event_windows_eligible": 391,
+        "event_windows_supported": 391
+      },
+      {
+        "event_id": "event_3",
+        "first_alarm": "2020-06-05 10:18:00",
+        "detection_delay_minutes": 18.0,
+        "alarm_windows": 439,
+        "event_windows_eligible": 2859,
+        "event_windows_supported": 2839
+      },
+      {
+        "event_id": "event_4",
+        "first_alarm": "2020-07-15 15:02:00",
+        "detection_delay_minutes": 32.0,
+        "alarm_windows": 45,
+        "event_windows_eligible": 268,
+        "event_windows_supported": 267
+      }
+    ]
+  },
+  "source_artifacts": {
+    "phase1_4_frozen": "outputs/phase1_4/run_001/",
+    "phase1_5_dev": "outputs/phase1_5/run_001/",
+    "phase1_6_dev": "outputs/phase1_6/dev_run_001/",
+    "phase1_6_retro": "outputs/phase1_6/retrospective_exploratory_001/",
+    "phase2_4_validation": "outputs/phase2_4/",
+    "presentation_pack": "outputs/presentation_ready/",
+    "method_diagram": "outputs/presentation_ready/diagrams/method-formulation-diagram.png"
+  },
+  "prohibited_claims": [
+    "100% accuracy",
+    "Verified false positive reduction",
+    "Failure prediction / prognostic lead time",
+    "Independently validated superiority",
+    "Proven causality of fusion components (IF/LOF)",
+    "Production readiness"
+  ]
+}

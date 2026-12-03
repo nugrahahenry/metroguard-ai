@@ -1,0 +1,277 @@
+{
+  "freeze_date": "2026-12-03",
+  "selected_demonstration_candidate": {
+    "model_id": "M01_R2_residual_k3",
+    "descriptive_name": "Contextual Pressure Recovery + Temporal Persistence",
+    "scientific_status": "Selected demonstration candidate based on retrospective exploratory evaluation; NOT an independently validated production model.",
+    "source_experiment": "phase1_6/retrospective_exploratory_001",
+    "source_trace_model": "M01_R2_residual",
+    "recovery_family": "R2_phase",
+    "threshold_mode": "global",
+    "threshold_quantile": 0.995,
+    "threshold_operator": "strict_greater_than (>)",
+    "global_threshold": 0.961340000000002,
+    "persistence_k": 3,
+    "persistence_policy": "consecutive exceeding valid windows; resets to 0 on non-exceedance or unknown, resets to 1 if new continuity segment exceeds threshold",
+    "unknown_policy": "zero supported pairs -> NaN / known=0 (never zero-filled)"
+  },
+  "legacy_hybrid_candidate": {
+    "model_id": "E06_STRL",
+    "experiment_id": "phase1_4/run_001",
+    "recovery_family": "R0_state",
+    "persistence_k": 3,
+    "note": "Frozen legacy hybrid candidate preserved unchanged for historical benchmark comparison; misses event_4 (max streak 2)."
+  },
+  "registry": [
+    {
+      "model_id": "M01_R2_residual_k3",
+      "short_label": "M01+k3",
+      "display_name": "M01 \u00b7 Contextual Pressure Recovery + Persistence (k=3)",
+      "descriptive_name": "Contextual Pressure Recovery + Temporal Persistence",
+      "experiment_id": "phase1_6/retrospective_exploratory_001",
+      "scope": "retrospective_exploratory",
+      "scope_label": "Retrospective Exploratory (Phase 1.6 \u00b7 Global P99.5)",
+      "role": "selected_demonstration_candidate",
+      "recovery_family": "R2",
+      "persistence_k": 3,
+      "threshold_type": "quantile_p99_5",
+      "threshold_label": "Global P99.5 Threshold",
+      "color": "#00A9D6",
+      "summary_description": "Selected demonstration candidate from Phase 1.6 exploratory review: compares actual reservoir pressure recovery against R2 context expectation (state + pressure bin + state age) and requires 3 consecutive valid exceeding minutes."
+    },
+    {
+      "model_id": "M04_IF_R2_k3",
+      "short_label": "M04+k3",
+      "display_name": "M04 \u00b7 IF + R2 Recovery + Persistence (k=3)",
+      "descriptive_name": "Isolation Forest + Contextual Recovery Ablation Control",
+      "experiment_id": "phase1_6/retrospective_exploratory_001",
+      "scope": "retrospective_exploratory",
+      "scope_label": "Retrospective Exploratory (Phase 1.6 \u00b7 Global P99.5)",
+      "role": "ablation_control",
+      "recovery_family": "R2",
+      "persistence_k": 3,
+      "threshold_type": "quantile_p99_5",
+      "threshold_label": "Global P99.5 Threshold",
+      "color": "#5367A3",
+      "summary_description": "Ablation control combining Isolation Forest with R2 recovery residual under equal-weight calibration normalization and k=3 persistence."
+    },
+    {
+      "model_id": "M07_M06_k3",
+      "short_label": "M07",
+      "display_name": "M07 \u00b7 Hybrid IF + LOF + R2 + Persistence (k=3)",
+      "descriptive_name": "Hybrid Multivariate + Contextual Recovery Comparison",
+      "experiment_id": "phase1_6/retrospective_exploratory_001",
+      "scope": "retrospective_exploratory",
+      "scope_label": "Retrospective Exploratory (Phase 1.6 \u00b7 Global P99.5)",
+      "role": "hybrid_comparison",
+      "recovery_family": "R2",
+      "persistence_k": 3,
+      "threshold_type": "quantile_p99_5",
+      "threshold_label": "Global P99.5 Threshold",
+      "color": "#F28C28",
+      "summary_description": "Hybrid comparison fusing IF, LOF, and R2 residual with k=3 persistence. Note: z_LOF contributes 88.97% of review score variance."
+    },
+    {
+      "model_id": "E06_STRL",
+      "short_label": "E06",
+      "display_name": "E06 \u00b7 Frozen STRL Legacy Candidate (R0, k=3)",
+      "descriptive_name": "Frozen Phase 1.4 STRL Benchmark Candidate",
+      "experiment_id": "phase1_4/run_001",
+      "scope": "reviewed_benchmark",
+      "scope_label": "Frozen Phase 1.4 Reviewed Benchmark",
+      "role": "legacy_frozen_candidate",
+      "recovery_family": "R0",
+      "persistence_k": 3,
+      "threshold_type": "quantile_p99_5",
+      "threshold_label": "Shared P99.5 Threshold",
+      "color": "#D9A600",
+      "summary_description": "Frozen Phase 1.4 STRL candidate (IF + LOF + R0 state-only recovery, k=3). Preserved unchanged; misses Event 4 because raw hits never reach a 3-window streak."
+    },
+    {
+      "model_id": "E05_IF_LOF_residual",
+      "short_label": "E05",
+      "display_name": "E05 \u00b7 Hybrid + R0 Residual (k=1)",
+      "descriptive_name": "Unfiltered Hybrid + R0 Residual Baseline",
+      "experiment_id": "phase1_4/run_001",
+      "scope": "reviewed_benchmark",
+      "scope_label": "Frozen Phase 1.4 Reviewed Benchmark",
+      "role": "ablation_baseline",
+      "recovery_family": "R0",
+      "persistence_k": 1,
+      "threshold_type": "quantile_p99_5",
+      "threshold_label": "Shared P99.5 Threshold",
+      "color": "#007CA8",
+      "summary_description": "Identical score and threshold to E06_STRL without temporal persistence (k=1)."
+    },
+    {
+      "model_id": "E04_IF_LOF",
+      "short_label": "E04",
+      "display_name": "E04 \u00b7 IF + LOF Fusion (k=1)",
+      "descriptive_name": "Multivariate Point Fusion Comparator",
+      "experiment_id": "phase1_4/run_001",
+      "scope": "reviewed_benchmark",
+      "scope_label": "Frozen Phase 1.4 Reviewed Benchmark",
+      "role": "ablation_baseline",
+      "recovery_family": "none",
+      "persistence_k": 1,
+      "threshold_type": "quantile_p99_5",
+      "threshold_label": "Shared P99.5 Threshold",
+      "color": "#5367A3",
+      "summary_description": "Equal-weight fusion of Isolation Forest and Local Outlier Factor without recovery residual."
+    },
+    {
+      "model_id": "E03_residual",
+      "short_label": "E03",
+      "display_name": "E03 \u00b7 R0 State-Only Recovery Residual (k=1)",
+      "descriptive_name": "State-Conditioned Recovery Residual Baseline",
+      "experiment_id": "phase1_4/run_001",
+      "scope": "reviewed_benchmark",
+      "scope_label": "Frozen Phase 1.4 Reviewed Benchmark",
+      "role": "ablation_baseline",
+      "recovery_family": "R0",
+      "persistence_k": 1,
+      "threshold_type": "quantile_p99_5",
+      "threshold_label": "Shared P99.5 Threshold",
+      "color": "#007C82",
+      "summary_description": "State-only (R0) reservoir pressure recovery deficit without IF/LOF or persistence."
+    },
+    {
+      "model_id": "E02_LOF",
+      "short_label": "E02",
+      "display_name": "E02 \u00b7 Local Outlier Factor (k=1)",
+      "descriptive_name": "Local Outlier Factor Research Comparator",
+      "experiment_id": "phase1_4/run_001",
+      "scope": "reviewed_benchmark",
+      "scope_label": "Frozen Phase 1.4 Reviewed Benchmark",
+      "role": "research_baseline",
+      "recovery_family": "none",
+      "persistence_k": 1,
+      "threshold_type": "quantile_p99_5",
+      "threshold_label": "Shared P99.5 Threshold",
+      "color": "#9333EA",
+      "summary_description": "Density-based LOF (35 neighbors, novelty=True) trained on 15,000 shared windows."
+    },
+    {
+      "model_id": "E01_IF",
+      "short_label": "E01",
+      "display_name": "E01 \u00b7 Isolation Forest (k=1)",
+      "descriptive_name": "Isolation Forest Research Comparator",
+      "experiment_id": "phase1_4/run_001",
+      "scope": "reviewed_benchmark",
+      "scope_label": "Frozen Phase 1.4 Reviewed Benchmark",
+      "role": "research_baseline",
+      "recovery_family": "none",
+      "persistence_k": 1,
+      "threshold_type": "quantile_p99_5",
+      "threshold_label": "Shared P99.5 Threshold",
+      "color": "#2563EB",
+      "summary_description": "Tree-based Isolation Forest (100 estimators, seed 42) trained on 15,000 shared windows."
+    },
+    {
+      "model_id": "E00_rule",
+      "short_label": "E00",
+      "display_name": "E00 \u00b7 Rule-Based Detection (<7 bar / LPS)",
+      "descriptive_name": "Rule-Based Detection (<7 bar / LPS)",
+      "experiment_id": "phase1_4/run_001",
+      "scope": "reviewed_benchmark",
+      "scope_label": "Frozen Phase 1.4 Reviewed Benchmark",
+      "role": "research_baseline",
+      "recovery_family": "none",
+      "persistence_k": 1,
+      "threshold_type": "fixed_rule",
+      "threshold_label": "Fixed Rule Threshold (0.5; <7 bar or LPS=1)",
+      "color": "#64748B",
+      "summary_description": "Rule-Based Detection baseline (untrained) flagging Reservoirs_min < 7.0 bar or active LPS switch."
+    }
+  ],
+  "protocol_config": {
+    "scope": "retrospective_exploratory",
+    "window_seconds": 60,
+    "max_gap_seconds": 15,
+    "min_samples": 5,
+    "calibration_fraction": 0.2,
+    "training_cap": 15000,
+    "if_estimators": 100,
+    "if_seed": 42,
+    "lof_neighbors": 35,
+    "score_batch_size": 4096,
+    "pressure_bin_bar": 1.0,
+    "state_age_cutoff_seconds": 60,
+    "minimum_pairs": 30,
+    "threshold_quantile": 0.995,
+    "min_state_calibration_windows": 1000,
+    "fusion_weights": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "persistence_k": 3,
+    "models": [
+      "M00_R0_residual",
+      "M01_R2_residual",
+      "M02_IF",
+      "M03_LOF",
+      "M04_IF_R2",
+      "M05_LOF_R2",
+      "M06_IF_LOF_R2",
+      "M07_M06_k3"
+    ],
+    "persistence_controls": [
+      "M00_R0_residual_k3",
+      "M01_R2_residual_k3",
+      "M02_IF_k3",
+      "M03_LOF_k3",
+      "M04_IF_R2_k3",
+      "M05_LOF_R2_k3"
+    ],
+    "threshold_modes": [
+      "global",
+      "state_conditioned"
+    ],
+    "support_policy": "unknown_is_nan_reset_persistence_report_native_and_common"
+  },
+  "split": {
+    "train": {
+      "rows": 74396,
+      "first_start": "2020-02-01 00:00:00",
+      "last_end": "2020-04-02 11:27:00"
+    },
+    "shared": {
+      "rows": 15000,
+      "first_start": "2020-02-01 00:00:00",
+      "last_end": "2020-04-02 11:27:00"
+    },
+    "calibration": {
+      "rows": 18599,
+      "first_start": "2020-04-02 11:27:00",
+      "last_end": "2020-04-17 23:59:00"
+    },
+    "review": {
+      "rows": 158852,
+      "first_start": "2020-04-17 23:59:00",
+      "last_end": "2020-09-01 04:00:00"
+    }
+  },
+  "events": [
+    {
+      "id": "event_1",
+      "start": "2020-04-18 00:00:00",
+      "end": "2020-04-18 23:59:00"
+    },
+    {
+      "id": "event_2",
+      "start": "2020-05-29 23:30:00",
+      "end": "2020-05-30 06:00:00"
+    },
+    {
+      "id": "event_3",
+      "start": "2020-06-05 10:00:00",
+      "end": "2020-06-07 14:30:00"
+    },
+    {
+      "id": "event_4",
+      "start": "2020-07-15 14:30:00",
+      "end": "2020-07-15 19:00:00"
+    }
+  ]
+}
