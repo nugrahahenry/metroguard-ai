@@ -108,38 +108,61 @@ def _render_compressor_cycle_and_gaps(raw_csv: Path, dest_fig: Path) -> None:
 
 def _render_illustrative_diagram(dest_diag: Path) -> None:
     _setup_rc()
-    fig, ax = plt.subplots(figsize=(12.5, 4.4))
-    ax.set_xlim(0, 12.5)
-    ax.set_ylim(0, 4.4)
+    fig, ax = plt.subplots(figsize=(12.8, 4.8))
+    ax.set_xlim(0, 12.8)
+    ax.set_ylim(0, 4.8)
     ax.axis("off")
 
+    # Primary Selected Demonstration Candidate flow: M01_R2_residual_k3
     boxes = [
-        (0.3, 1.5, 2.0, 1.5, "1. Raw Stream\n15 Sensors (~0.1 Hz)\nGap >15 s Segmentation", "#102537", "white"),
-        (2.7, 1.5, 2.1, 1.5, "2. Causal 60 s Window\n& Motor-Current State\n(off/offloaded/loaded)", "#354654", "white"),
-        (5.2, 2.35, 2.3, 1.15, "3a. Context Recovery\nR2 (State+Bin+Age)\nPositive Deficit (NaN=Unknown)", "#007C82", "white"),
-        (5.2, 0.85, 2.3, 1.15, "3b. Multivariate Points\nIF (100 trees) & LOF (k=35)\nFit on 15k Shared Train", "#2563EB", "white"),
-        (7.9, 1.5, 2.1, 1.5, "4. Cal-Only Scaling\nMedian/IQR + P99.5\nGlobal / State Threshold", "#007CA8", "white"),
-        (10.35, 1.5, 1.9, 1.5, "5. Temporal Persistence\nk=3 Window Streak\nReset on Gap & Unknown", "#F5C400", "#102537"),
+        (0.3, 2.15, 2.05, 1.45, "1. Raw Telemetry Stream\n15 Sensors (~0.1 Hz)\nGap >15 s Segmentation", "#102537", "white", "solid"),
+        (2.75, 2.15, 2.25, 1.45, "2. Causal 60 s Window\nModal Sample State\n(off / offloaded / loaded)", "#354654", "white", "solid"),
+        (5.40, 2.15, 2.35, 1.45, "3. Context Recovery R2\n(State + Pressure Bin + Age)\nDeficit >= 0 (NaN=Unknown)", "#007C82", "white", "solid"),
+        (8.15, 2.15, 2.05, 1.45, "4. Cal-Only Threshold\nGlobal P99.5 = 0.9613\nStrict Score > Threshold", "#007CA8", "white", "solid"),
+        (10.55, 2.15, 1.95, 1.45, "5. Persistence (k=3)\nM01_R2_residual_k3\nReset on Gap & Unknown", "#F5C400", "#102537", "solid"),
     ]
-    for x, y, w, h, txt, fc, tc in boxes:
-        rect = mpatches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.08,rounding_size=0.12", facecolor=fc, edgecolor=INK, linewidth=1.1)
+    for x, y, w, h, txt, fc, tc, ls in boxes:
+        rect = mpatches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.08,rounding_size=0.12", facecolor=fc, edgecolor=INK, linewidth=1.2, linestyle=ls)
         ax.add_patch(rect)
-        ax.text(x + w / 2, y + h / 2, txt, ha="center", va="center", color=tc, fontsize=8.5, fontweight="bold")
+        ax.text(x + w / 2, y + h / 2, txt, ha="center", va="center", color=tc, fontsize=8.4, fontweight="bold")
 
     arrows = [
-        ((2.35, 2.25), (2.65, 2.25)),
-        ((4.85, 2.45), (5.15, 2.90)),
-        ((4.85, 2.05), (5.15, 1.45)),
-        ((7.55, 2.90), (7.85, 2.45)),
-        ((7.55, 1.45), (7.85, 2.05)),
-        ((10.05, 2.25), (10.30, 2.25)),
+        ((2.40, 2.88), (2.70, 2.88)),
+        ((5.05, 2.88), (5.35, 2.88)),
+        ((7.80, 2.88), (8.10, 2.88)),
+        ((10.25, 2.88), (10.50, 2.88)),
     ]
     for (x1, y1), (x2, y2) in arrows:
-        ax.annotate("", xy=(x2, y2), xytext=(x1, y1), arrowprops=dict(arrowstyle="->", color=INK, lw=1.6))
+        ax.annotate("", xy=(x2, y2), xytext=(x1, y1), arrowprops=dict(arrowstyle="->", color=INK, lw=1.7))
 
-    ax.text(0.3, 4.15, "MetroGuard AI — Causal Anomaly Detection Pipeline (ILLUSTRATIVE DIAGRAM)", fontsize=14, fontweight="bold", color=INK)
-    ax.text(0.3, 3.82, "Strictly separates Training (fit), Calibration (scaling & P99.5), and Validation/Review; never interpolates across gaps.", fontsize=9, color=MUTED)
-    ax.text(0.3, 0.15, "ILLUSTRATIVE ARCHITECTURE DIAGRAM — NOT AN EXPERIMENTAL RESULT PLOT", fontsize=8.5, fontweight="bold", color="#E5484D")
+    # Optional / Research Comparator branch (clearly non-mandatory for M01_R2_residual_k3)
+    opt_box = mpatches.FancyBboxPatch(
+        (0.95, 0.52),
+        10.90,
+        1.10,
+        boxstyle="round,pad=0.08,rounding_size=0.12",
+        facecolor="#F1F5F9",
+        edgecolor="#64748B",
+        linewidth=1.1,
+        linestyle="--",
+    )
+    ax.add_patch(opt_box)
+    ax.text(
+        6.40,
+        1.07,
+        "Optional / Historical Research Comparators (NOT required by M01_R2_residual_k3):\n"
+        "Rule-Based Detection (E00)  ·  Isolation Forest (E01/M02)  ·  LOF (E02/M03)  ·  Ablation Controls (M04, M07, Legacy E06_STRL)",
+        ha="center",
+        va="center",
+        color="#334155",
+        fontsize=8.1,
+        fontweight="bold",
+    )
+    ax.annotate("", xy=(3.88, 1.65), xytext=(3.88, 2.10), arrowprops=dict(arrowstyle="->", color="#64748B", lw=1.2, ls="--"))
+
+    ax.text(0.3, 4.45, "MetroGuard AI — Selected Demonstration Candidate Pipeline: M01_R2_residual_k3 (ILLUSTRATIVE)", fontsize=13.5, fontweight="bold", color=INK)
+    ax.text(0.3, 4.10, "Primary path uses causal R2 contextual recovery + global P99.5 + k=3 persistence; IF/LOF are evaluated only as research comparators.", fontsize=9, color=MUTED)
+    ax.text(0.3, 0.12, "ILLUSTRATIVE ARCHITECTURE DIAGRAM — NOT AN EXPERIMENTAL RESULT PLOT · Retrospective Exploratory Candidate", fontsize=8.5, fontweight="bold", color="#E5484D")
 
     fig.tight_layout()
     fig.savefig(dest_diag / "method-formulation-diagram.png", dpi=300, bbox_inches="tight")
@@ -224,8 +247,8 @@ def main() -> None:
         "| Perbandingan baseline (RM2) | `figures_phase1_4/ablation-summary.png`, `figures_phase1_4/event-coverage.png`, `figures_phase1_4/event-delay.png` | Phase 1.4 (`run_001`) · Reviewed benchmark | `E00` 2/4, `E01_IF` 2/4, `E02_LOF` 1/4 pada `158.852` window review. |",
         "| Trade-off & kontrol persistensi (RM3) | `figures_phase1_4/persistence-effect.png`, `figures_phase1_6/retro-tradeoff-global-vs-state.png`, `figures_phase1_6/retro-persistence-controls.png` | Phase 1.4 & 1.6 (`retrospective_exploratory_001`) | `R2` membawa recall ke 4/4; `k=3` memangkas episode di semua model namun menjatuhkan `IF_k3` (1/4) & `LOF_k3` (0/4). |",
         "| Kontribusi komponen fusi & threshold | `figures_phase1_6/dev-effective-contribution.png`, `figures_phase1_6/dev-threshold-comparison.png` | Phase 1.6 (`dev_run_001`) · Dev only | `z_LOF` mendominasi `83.6%–93.3%` varians `M06`. |",
-        "| Replay Event 1–4 & analisis Event 4 | `figures_phase1_4/event_1-replay.png` .. `event_4-replay.png`, `tables/phase1_4_actual-run-validation.json` | Phase 1.4 (`run_001`) · Reviewed benchmark | `E06_STRL` gagal di `event_4` (7 hit, streak maks 2); `M07_M06_k3` & `M01_R2_k3` mendeteksi 4/4 di retrospektif. |",
-        "| Kesimpulan per RM & Keterbatasan | `docs/paper_support/RESEARCH_QUESTION_TRACEABILITY.md`, `docs/paper_support/LIMITATIONS.md` | Konsolidasi Phase 1.7 | Kesimpulan sementara berbasis bukti; menunggu review Research Lead sebelum penetapan metode final. |",
+        "| Replay Event 1–4 & analisis Event 4 | `figures_phase1_4/event_1-replay.png` .. `event_4-replay.png`, `tables/phase1_4_actual-run-validation.json` | Phase 1.4 (`run_001`) · Reviewed benchmark | `E06_STRL` (legacy hybrid) gagal di `event_4` (7 hit, streak maks 2); `M01_R2_residual_k3` & `M07_M06_k3` mendeteksi 4/4 di retrospektif. |",
+        "| Kesimpulan per RM & Keterbatasan | `outputs/scientific_freeze/PRESENTATION-HANDOFF.md`, `docs/paper_support/LIMITATIONS.md` | Scientific Freeze Gate | `M01_R2_residual_k3` dikunci sebagai *selected demonstration candidate* (retrospektif eksploratif); `E06_STRL` sebagai legacy comparator. |",
     ]
     (dest / "MANIFEST.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("Built presentation_ready successfully:", dest)

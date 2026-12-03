@@ -20,20 +20,24 @@ Input: Raw stream D (sorted, gap-segmented), window size W=60s, max_gap=15s,
 
 3. FIT STRICTLY ON TRAINING / SHARED SUBSET:
    tables <- fit median rates for R_global, R0_state, R1_pressure, R2_phase (support >= 30)
+   # Optional/comparative baselines (NOT mandatory for M01_R2_residual_k3):
    IF_model <- fit IsolationForest(100, seed=42) on 15,000 shared training windows
    LOF_model <- fit LocalOutlierFactor(35, novelty=True) on 15,000 shared training windows
 
 4. CALIBRATE STRICTLY ON CALIBRATION SPLIT:
-   Score cal windows with IF, LOF, R0, R2 (preserve NaN where supported_pairs == 0).
-   Compute median & IQR on finite calibration scores -> z_IF, z_LOF, z_R2.
-   Compute fused scores M04, M05, M06 (NaN if any component is NaN).
-   Fit global P99.5 threshold tau_global and state thresholds tau(s) (>= 1000 cal windows).
+   Score cal windows with R2 (selected candidate) plus comparator detectors (NaN preserved if unknown).
+   Fit global P99.5 threshold tau_global (0.961340 for M01) and state thresholds tau(s) (>= 1000 cal windows).
+   Compute median & IQR on finite calibration scores for M04/M05/M06/M07 ablation variants.
 
 5. SCORE & ALARM ON VALIDATION / REVIEW SPLIT:
+   Initialize prev_h <- 0, prev_c <- None.
    For each window w in chronological order:
-       Compute scores M00..M07 (M07 uses identical score & threshold as M06).
-       If score is NaN -> known[w] = False, raw_alarm[w] = False.
-       Else raw_alarm[w] = (score[w] > threshold[w]).
-       Update streak h[w]: reset to 0 on continuity_id change, known[w]==False, or raw_alarm[w]==False.
-       final_alarm[w] = (h[w] >= k).
+       If continuity_id[w] != prev_c: prev_h <- 0
+       If score[w] is NaN:
+           known[w] <- False; raw_alarm[w] <- False; h[w] <- 0
+       Else:
+           known[w] <- True; raw_alarm[w] <- (score[w] > threshold[w])
+           h[w] <- (prev_h + 1) if raw_alarm[w] else 0
+       final_alarm[w] <- (h[w] >= k)
+       prev_h <- h[w]; prev_c <- continuity_id[w]
 ```

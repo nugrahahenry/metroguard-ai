@@ -43,4 +43,4 @@ python -m src.phase1_6 --mode retrospective --retro-out outputs/phase1_6/retrosp
 ## Batasan Ilmiah
 - Frozen Phase 1.4 (`outputs/phase1_4/run_001`) dan Phase 1.6 retrospective (`outputs/phase1_6/retrospective_exploratory_001`) menggunakan 4 event yang telah diinspeksi sebelumnya; bukan untouched test set.
 - Alarm di luar 4 interval bukan false positive terverifikasi, dan status `No Alarm` bukan jaminan mesin sehat.
-- Penetapan metode final menunggu review Research Lead terhadap hasil Phase 1.6.
+- **`M01_R2_residual_k3`** (*Contextual Pressure Recovery + Temporal Persistence*) dikunci sebagai **selected demonstration candidate** dari evaluasi retrospektif eksploratif (bukan model produksi tervalidasi independen), sedangkan **`E06_STRL`** dipertahankan sebagai **legacy hybrid candidate** dan **`Rule-Based Detection`** (`E00_rule`), `Isolation Forest` (`E01_IF`), serta `Local Outlier Factor` (`E02_LOF`) tetap sebagai pembanding penelitian.

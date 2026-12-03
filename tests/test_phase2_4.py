@@ -130,6 +130,53 @@ class Phase24ValidationTests(unittest.TestCase):
         finally:
             con.close()
 
+    def test_scientific_freeze_artifacts_present_and_reconciled(self):
+        freeze_dir = Path("outputs/scientific_freeze")
+        for req in [
+            "MASTER-METRICS.csv",
+            "EVENT-RESULTS.csv",
+            "MODEL-CONFIGURATION.json",
+            "EVIDENCE-MANIFEST.json",
+            "SCIENTIFIC-FREEZE.md",
+            "PRESENTATION-HANDOFF.md",
+        ]:
+            self.assertTrue((freeze_dir / req).is_file(), f"Missing freeze file: {req}")
+
+        ev_manifest = json.loads((freeze_dir / "EVIDENCE-MANIFEST.json").read_text(encoding="utf-8"))
+        m01_v = ev_manifest["verified_m01_k3_recomputation"]
+        self.assertEqual(m01_v["detected_events"], "4/4")
+        self.assertEqual(m01_v["unknown_windows"], 44)
+        self.assertEqual(m01_v["eligible_windows"], 158852)
+        self.assertEqual(m01_v["supported_windows"], 158808)
+        self.assertAlmostEqual(m01_v["macro_event_coverage_eligible"] * 100.0, 34.9511075631, places=6)
+        self.assertAlmostEqual(m01_v["micro_event_coverage_eligible"] * 100.0, 31.1995153473, places=6)
+        self.assertAlmostEqual(m01_v["median_detection_delay_minutes"], 22.5, places=4)
+        self.assertAlmostEqual(m01_v["max_detection_delay_minutes"], 32.0, places=4)
+        self.assertEqual(m01_v["non_event_alarm_episodes"], 51)
+        self.assertAlmostEqual(m01_v["non_event_alarm_episodes_per_observed_day"], 0.4772022846, places=6)
+        self.assertAlmostEqual(m01_v["non_event_alarm_duration_minutes"], 275.0, places=4)
+        self.assertAlmostEqual(m01_v["global_threshold"], 0.961340000000002, places=12)
+
+        # Verify MASTER-METRICS.csv denominator_definition distinguishes common vs native support accurately
+        import pandas as pd
+
+        master = pd.read_csv(freeze_dir / "MASTER-METRICS.csv")
+        m01_native = master[
+            (master["model"] == "M01_R2_residual_k3")
+            & (master["threshold_mode"] == "global")
+            & (master["support_scope"] == "native")
+        ].iloc[0]
+        m01_common = master[
+            (master["model"] == "M01_R2_residual_k3")
+            & (master["threshold_mode"] == "global")
+            & (master["support_scope"] == "common")
+        ].iloc[0]
+        self.assertIn("event_eligible=[1434,391,2859,268]", str(m01_native["denominator_definition"]))
+        self.assertIn("event_supported=[1434,391,2839,267]", str(m01_native["denominator_definition"]))
+        self.assertIn("review_eligible=158808", str(m01_common["denominator_definition"]))
+        self.assertIn("event_eligible=[1434,391,2839,267]", str(m01_common["denominator_definition"]))
+        self.assertNotIn("2859", str(m01_common["denominator_definition"]))
+
 
 if __name__ == "__main__":
     unittest.main()

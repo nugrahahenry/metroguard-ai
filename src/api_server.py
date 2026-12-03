@@ -380,6 +380,26 @@ def overview() -> dict[str, Any]:
     }
 
 
+def _attach_first_alarm_idx(
+    con: sqlite3.Connection, rows: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Attach exact causal SQLite window_idx for each detected model's verified first_alarm."""
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        item = dict(row)
+        fa = item.get("first_alarm")
+        fa_idx: int | None = None
+        if item.get("detected") is True and isinstance(fa, str) and fa.strip():
+            hit = con.execute(
+                "SELECT idx FROM windows WHERE window_end = ? LIMIT 1", (fa,)
+            ).fetchone()
+            if hit is not None:
+                fa_idx = int(hit["idx"])
+        item["first_alarm_idx"] = fa_idx
+        out.append(item)
+    return out
+
+
 @app.get("/api/events")
 def events_index() -> dict[str, Any]:
     art = _load_static_artifacts()
@@ -396,8 +416,12 @@ def events_index() -> dict[str, Any]:
                 "SELECT idx FROM windows WHERE window_end >= datetime(?, '-30 minutes') ORDER BY idx ASC LIMIT 1",
                 (ev["start"],),
             ).fetchone()
-            per_model_14 = [r for r in art["event_results"] if r["event_id"] == ev["id"]]
-            per_model_16 = [r for r in art["retro16_events"] if r["event_id"] == ev["id"]]
+            per_model_14 = _attach_first_alarm_idx(
+                con, [r for r in art["event_results"] if r["event_id"] == ev["id"]]
+            )
+            per_model_16 = _attach_first_alarm_idx(
+                con, [r for r in art["retro16_events"] if r["event_id"] == ev["id"]]
+            )
             events_out.append(
                 {
                     **ev,
@@ -729,6 +753,12 @@ def event_detail(
             "WHERE window_idx BETWEEN ? AND ? ORDER BY window_idx ASC",
             (idx_lo, idx_hi),
         ).fetchall()
+        frozen_with_idx = _attach_first_alarm_idx(
+            con, [r for r in art["event_results"] if r["event_id"] == event_id]
+        )
+        retro_with_idx = _attach_first_alarm_idx(
+            con, [r for r in art["retro16_events"] if r.get("event_id") == event_id]
+        )
     finally:
         con.close()
 
@@ -747,17 +777,13 @@ def event_detail(
                 }
             )
 
-    retro_ev = [
-        r for r in art["retro16_events"] if r.get("event_id") == event_id
-    ]
-
     return {
         "scope": "retrospective_event_investigation",
         "event": ev,
         "registry": art["registry"],
         "thresholds": art["thresholds"],
-        "frozen_per_model": [r for r in art["event_results"] if r["event_id"] == event_id],
-        "phase1_6_retrospective_per_model": retro_ev,
+        "frozen_per_model": frozen_with_idx,
+        "phase1_6_retrospective_per_model": retro_with_idx,
         "windows": _annotate_gaps([dict(r) for r in win_rows]),
         "model_scores": by_model,
     }

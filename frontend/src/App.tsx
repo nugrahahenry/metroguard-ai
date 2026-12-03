@@ -123,6 +123,13 @@ export function App() {
     setPage("replay");
   }, []);
 
+  const handleJumpToFirstAlarm = useCallback((cursorIdxTarget: number, targetModelId?: string) => {
+    setPlaying(false);
+    if (targetModelId) setModel(targetModelId);
+    setCursorIdx(cursorIdxTarget);
+    setPage("replay");
+  }, []);
+
   // Selecting an APU component NEVER alters cursorIdx
   const handleSelectComponent = useCallback((id: ApuComponentId) => {
     setSelectedComponent(id);
@@ -346,6 +353,7 @@ export function App() {
                   selectedComponent={selectedComponent}
                   onSelectComponent={handleSelectComponent}
                   onJumpToEvent={handleJumpToEvent}
+                  onJumpToFirstAlarm={(idx) => handleJumpToFirstAlarm(idx)}
                 />
               )}
               {page === "replay" && (
@@ -373,10 +381,24 @@ export function App() {
                   viewMode={viewMode}
                 />
               )}
-              {page === "recovery" && <RecoveryAnalysisView />}
+              {page === "recovery" && (
+                <RecoveryAnalysisView
+                  replay={confirmedReplay}
+                  syncing={!isReplayConfirmed || syncing}
+                  requestedModel={model}
+                  requestedCursorIdx={cursorIdx}
+                  viewMode={viewMode}
+                  onOpenReplay={() => setPage("replay")}
+                />
+              )}
               {page === "comparison" && <ModelComparisonView />}
               {page === "events" && (
-                <EventInvestigationView events={events} onLoadInReplay={handleJumpToEvent} />
+                <EventInvestigationView
+                  events={events}
+                  activeModel={model}
+                  onLoadInReplay={handleJumpToEvent}
+                  onJumpToFirstAlarm={handleJumpToFirstAlarm}
+                />
               )}
             </>
           )}

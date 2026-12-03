@@ -137,10 +137,32 @@ class ApiServerTests(unittest.TestCase):
     def test_events_recovery_and_comparison(self):
         evs = self.client.get("/api/events").json()["events"]
         self.assertEqual(len(evs), 4)
+        e4_sum = next(e for e in evs if e["id"] == "event_4")
+        m01_e4 = next(m for m in e4_sum["per_model_phase1_6"] if m["model"] == "M01_R2_residual_k3")
+        self.assertTrue(m01_e4["detected"])
+        self.assertEqual(m01_e4["first_alarm"], "2020-07-15 15:02:00")
+        self.assertIsInstance(m01_e4["first_alarm_idx"], int)
+        # Verify E06_STRL missed event_4 -> first_alarm_idx is None
+        e06_e4 = next(m for m in e4_sum["per_model"] if m["model"] == "E06_STRL")
+        self.assertFalse(e06_e4["detected"])
+        self.assertIsNone(e06_e4["first_alarm_idx"])
+
+        # Jump to M01 first_alarm_idx and verify cursor sits strictly on active persistent alarm
+        fa_rep = self.client.get(
+            f"/api/replay/slice?model=M01_R2_residual_k3&cursor_idx={m01_e4['first_alarm_idx']}&lookback_windows=10"
+        ).json()
+        self.assertEqual(fa_rep["cursor_window_end"], "2020-07-15 15:02:00")
+        self.assertEqual(fa_rep["current"]["detection_status"], "anomaly")
+        self.assertTrue(fa_rep["current"]["alarm"])
+
         e4 = self.client.get("/api/events/event_4").json()
         self.assertEqual(e4["event"]["id"], "event_4")
         self.assertEqual(len(e4["frozen_per_model"]), 7)
         self.assertIn("M01_R2_residual_k3", e4["model_scores"])
+        self.assertEqual(
+            next(m for m in e4["phase1_6_retrospective_per_model"] if m["model"] == "M01_R2_residual_k3")["first_alarm_idx"],
+            m01_e4["first_alarm_idx"],
+        )
 
         rec = self.client.get("/api/recovery/analysis").json()
         self.assertGreater(len(rec["phase1_5_fold_metrics"]), 0)

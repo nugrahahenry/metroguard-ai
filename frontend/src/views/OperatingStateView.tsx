@@ -35,9 +35,14 @@ export function OperatingStateView({
         context={replay && !syncing ? `${replay.current.operating_state ?? replay.current.window_state} · obs ${replay.cursor_idx}` : "Awaiting confirmed replay"}
       />
       <div className="notice-box">
-        <strong>Operating State != Anomaly Status:</strong> Operating states (<code>off</code>,{" "}
-        <code>offloaded</code>, <code>loaded</code>, <code>starting</code>) are derived from{" "}
-        <code>Motor_current</code> heuristics (1.0 / 5.5 / 8.5 A), not ground-truth PLC failure labels.
+        <strong>Operating State != Anomaly Status (Aggregation Method):</strong> Each raw telemetry sample
+        (~0.1 Hz) is classified by <code>Motor_current</code> heuristics (<code>&lt;1.0 A</code> off,{" "}
+        <code>1.0–&lt;5.5 A</code> offloaded, <code>5.5–&lt;8.5 A</code> loaded,{" "}
+        <code>&gt;=8.5 A</code> starting). In Phase 1.6 &amp; Historical Replay, each 60 s{" "}
+        <code>window_state</code> is aggregated as the deterministic <strong>mode</strong> of raw sample
+        states inside <code>[window_start, window_end)</code> (breaking ties to the last sample&apos;s state) —{" "}
+        <strong>not</strong> by thresholding <code>Motor_current_mean</code>. Operating state is context, not a
+        PLC failure label.
       </div>
 
       {replay && !syncing ? (

@@ -100,7 +100,7 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
     name: "Three-Phase Drive Motor",
     subsystem: "APU Traction / Drive",
     description:
-      "Drives the compressor shaft. Motor_current defines heuristic operating states: off (<1 A), offloaded (1–5.5 A), loaded (5.5–8.5 A), and starting (>=8.5 A).",
+      "Drives the compressor shaft. Raw Motor_current (~0.1 Hz) defines off (<1 A), offloaded (1–5.5 A), loaded (5.5–8.5 A), and starting (>=8.5 A); 60 s window_state uses the modal raw sample state.",
     sensors: [
       { key: "Motor_current_mean", label: "Motor_current", unit: "A", decimals: 2 },
       { key: "Oil_temperature_mean", label: "Oil_temperature", unit: "°C", decimals: 1 },
