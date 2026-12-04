@@ -21,3 +21,6 @@ frontend/dist/
 # OS / IDE
 .DS_Store
 Thumbs.db
+
+# Local development handoffs and AI working notes
+/_local/dev-docs/

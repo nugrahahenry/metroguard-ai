@@ -81,7 +81,7 @@ export function EventInvestigationView({
         style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}
       >
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, color: "#9FB3C8" }}>Inspect Event:</span>
+          <span style={{ fontSize: 12, color: "var(--ui-muted)" }}>Inspect Event:</span>
           {events.map((ev) => (
             <button
               key={ev.id}
@@ -120,7 +120,7 @@ export function EventInvestigationView({
             <span
               className="badge"
               data-testid="event-missed-no-alarm-notice"
-              style={{ color: TOKENS.status.anomaly, backgroundColor: "rgba(229,72,77,0.16)", border: "1px solid rgba(229,72,77,0.45)" }}
+              style={{ color: "var(--ui-status-anomaly)", backgroundColor: "rgba(229,72,77,0.16)", border: "1px solid rgba(229,72,77,0.45)" }}
               title={`${targetInspectionModel} missed ${selectedEvent}; no first-alarm timestamp exists.`}
             >
               Missed ({targetInspectionModel === "E06_STRL" ? "E06_STRL" : targetInspectionModel}) — No First Alarm
@@ -309,11 +309,11 @@ export function EventInvestigationView({
                             Jump (+{formatNum(r.detection_delay_minutes as number | null, 0)}m)
                           </button>
                         ) : r.detected ? (
-                          <span className="font-mono-num" style={{ fontSize: 11, color: "#9FB3C8" }}>
+                          <span className="font-mono-num" style={{ fontSize: 11, color: "var(--ui-muted)" }}>
                             {String(r.first_alarm ?? "—")} (CSV comparator)
                           </span>
                         ) : (
-                          <span style={{ fontSize: 11, color: TOKENS.status.anomaly }}>Missed — No Alarm</span>
+                          <span style={{ fontSize: 11, color: "var(--ui-status-anomaly)" }}>Missed — No Alarm</span>
                         )}
                       </td>
                     </tr>
@@ -362,7 +362,7 @@ export function EventInvestigationView({
                           Jump (+{formatNum(r.detection_delay_minutes as number | null, 0)}m)
                         </button>
                       ) : (
-                        <span style={{ fontSize: 11, color: TOKENS.status.anomaly }}>Missed — No Alarm</span>
+                        <span style={{ fontSize: 11, color: "var(--ui-status-anomaly)" }}>Missed — No Alarm</span>
                       )}
                     </td>
                   </tr>

@@ -22,6 +22,7 @@ import { EventSummary, ModelSpec, OverviewResponse, ReplaySliceResponse } from "
 import { useExperience } from "./experience";
 import { modelLabel, scopeLabel, tr } from "./display";
 import { RoleSwitcher } from "./components/RoleSwitcher";
+import { ThemeSwitcher } from "./components/ThemeSwitcher";
 import { OverviewView } from "./views/OverviewView";
 import { ReplayView } from "./views/ReplayView";
 import { SensorExplorerView } from "./views/SensorExplorerView";
@@ -238,6 +239,7 @@ export function App() {
 
           <div className="topbar-actions">
             <RoleSwitcher />
+            <ThemeSwitcher />
             {/* Simple View vs Engineering View toggle */}
             <div data-testid="view-mode-toggle" className="view-mode-toggle">
               <button
@@ -322,7 +324,7 @@ export function App() {
 
           <div
             className="font-mono-num clock-readout"
-            style={{ color: confirmedReplay ? TOKENS.brand.metro_yellow : "#9FB3C8" }}
+            style={{ color: confirmedReplay ? "var(--ui-accent-text)" : "var(--ui-muted)" }}
             data-testid="clock-timestamp"
           >
             {confirmedReplay
@@ -372,7 +374,7 @@ export function App() {
 
         <main className="content-body">
           {error && (
-            <div className="card" style={{ borderColor: TOKENS.status.anomaly, color: TOKENS.status.anomaly }}>
+            <div className="card" style={{ borderColor: "var(--ui-status-anomaly)", color: "var(--ui-status-anomaly)" }}>
               <strong>API / Sync Notice:</strong> {error}
             </div>
           )}

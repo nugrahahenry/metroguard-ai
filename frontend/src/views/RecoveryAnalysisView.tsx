@@ -73,19 +73,19 @@ export function RecoveryAnalysisView({
           )}
         </div>
         {!replay || syncing || !cur || !spec ? (
-          <div style={{ fontSize: 12, color: "#9FB3C8" }}>
+          <div style={{ fontSize: 12, color: "var(--ui-muted)" }}>
             Synchronizing confirmed cursor recovery evidence for {requestedModel ?? "selected model"} (obs{" "}
             {requestedCursorIdx ?? "..."})...
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-              <span className="badge" style={{ color: TOKENS.brand.telemetry_cyan, background: "rgba(0,169,214,0.14)" }}>
+              <span className="badge" style={{ color: "var(--ui-cyan)", background: "rgba(0,169,214,0.14)" }}>
                 ACTIVE MODEL: {spec.short_label} ({spec.recovery_family})
               </span>
               <OperatingStateBadge state={cur.operating_state ?? cur.window_state} />
               <DetectionBadge status={cur.detection_status} simple={viewMode === "simple"} />
-              <span className="font-mono-num" style={{ fontSize: 11.5, color: "#9FB3C8" }}>
+              <span className="font-mono-num" style={{ fontSize: 11.5, color: "var(--ui-muted)" }}>
                 Window End: {replay.cursor_window_end} (obs {replay.cursor_idx}) · Data Status:{" "}
                 <strong>{cur.data_status ?? "supported"}</strong>
               </span>
@@ -101,28 +101,28 @@ export function RecoveryAnalysisView({
               </div>
             ) : (
               <div className="grid-4">
-                <div style={{ background: "#0D1E2D", padding: 10, borderRadius: 8, border: "1px solid rgba(220,228,234,0.1)" }}>
+                <div style={{ background: "var(--ui-inset)", padding: 10, borderRadius: 8, border: "1px solid var(--ui-border)" }}>
                   <div className="kpi-label">Actual Rate (bar/min)</div>
                   <div className="kpi-value" style={{ fontSize: 20 }}>
                     {formatNum(cur.active_actual_rate, 4, "Unknown")}
                   </div>
                   <div className="kpi-sub">Measured Reservoir delta within 60 s</div>
                 </div>
-                <div style={{ background: "#0D1E2D", padding: 10, borderRadius: 8, border: "1px solid rgba(220,228,234,0.1)" }}>
+                <div style={{ background: "var(--ui-inset)", padding: 10, borderRadius: 8, border: "1px solid var(--ui-border)" }}>
                   <div className="kpi-label">Expected {spec.recovery_family} Rate</div>
-                  <div className="kpi-value" style={{ fontSize: 20, color: TOKENS.brand.metro_yellow }}>
+                  <div className="kpi-value" style={{ fontSize: 20, color: "var(--ui-accent-text)" }}>
                     {formatNum(cur.active_expected_rate, 4, "Unknown")}
                   </div>
                   <div className="kpi-sub">Strict {spec.recovery_family} family parity</div>
                 </div>
-                <div style={{ background: "#0D1E2D", padding: 10, borderRadius: 8, border: "1px solid rgba(220,228,234,0.1)" }}>
+                <div style={{ background: "var(--ui-inset)", padding: 10, borderRadius: 8, border: "1px solid var(--ui-border)" }}>
                   <div className="kpi-label">Recovery Deficit</div>
-                  <div className="kpi-value" style={{ fontSize: 20, color: cur.detection_status === "unknown" ? TOKENS.status.unknown : TOKENS.brand.telemetry_cyan }}>
+                  <div className="kpi-value" style={{ fontSize: 20, color: cur.detection_status === "unknown" ? "var(--ui-status-unknown)" : "var(--ui-cyan)" }}>
                     {cur.detection_status === "unknown" ? "Unknown" : formatNum(cur.active_recovery_deficit, 4, "Unknown")}
                   </div>
                   <div className="kpi-sub">max(0, expected - actual)</div>
                 </div>
-                <div style={{ background: "#0D1E2D", padding: 10, borderRadius: 8, border: "1px solid rgba(220,228,234,0.1)" }}>
+                <div style={{ background: "var(--ui-inset)", padding: 10, borderRadius: 8, border: "1px solid var(--ui-border)" }}>
                   <div className="kpi-label">Supported Pairs</div>
                   <div className="kpi-value" style={{ fontSize: 20 }}>
                     {cur.active_supported_pairs ?? 0}

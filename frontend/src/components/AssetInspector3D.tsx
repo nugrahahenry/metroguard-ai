@@ -1,3 +1,4 @@
+import { useTheme, type RenderPalette } from "../theme";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -34,6 +35,13 @@ export function AssetInspector3D({
   compact = false,
   syncing = false,
 }: AssetInspector3DProps) {
+  const { palette } = useTheme();
+  const studioPaletteRef = useRef(palette);
+  const applyStudioThemeRef = useRef<((next: RenderPalette) => void) | null>(null);
+  useEffect(() => {
+    studioPaletteRef.current = palette;
+    applyStudioThemeRef.current?.(palette);
+  }, [palette]);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [webglAvailable] = useState<boolean>(() => isWebGLSupported());
   const [viewMode, setViewMode] = useState<"3d" | "2d">(() => (isWebGLSupported() ? "3d" : "2d"));
@@ -115,7 +123,7 @@ export function AssetInspector3D({
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 340;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#0D1E2D");
+    scene.background = new THREE.Color(studioPaletteRef.current.scene);
 
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
     camera.position.set(7.6, 3.6, 8.8);
@@ -144,28 +152,47 @@ export function AssetInspector3D({
     controlsRef.current = controls;
 
     // Studio-style lighting (no cyberpunk neon)
-    scene.add(new THREE.AmbientLight("#DCE4EA", 0.75));
-    const keyLight = new THREE.DirectionalLight("#FFFFFF", 1.15);
+    const ambientLight = new THREE.AmbientLight("#DCE4EA", studioPaletteRef.current.ambientIntensity);
+    scene.add(ambientLight);
+    const keyLight = new THREE.DirectionalLight("#FFFFFF", studioPaletteRef.current.keyIntensity);
     keyLight.position.set(6, 10, 8);
     keyLight.castShadow = true;
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight("#00A9D6", 0.38);
+    const rimLight = new THREE.DirectionalLight("#00A9D6", studioPaletteRef.current.rimIntensity);
     rimLight.position.set(-7, 4, -5);
     scene.add(rimLight);
 
     // Studio inspection plinth & subtle rail tracks
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(24, 14),
-      new THREE.MeshStandardMaterial({ color: "#102537", roughness: 0.9, metalness: 0.1 })
+      new THREE.MeshStandardMaterial({ color: studioPaletteRef.current.floor, roughness: 0.9, metalness: 0.1 })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.35;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(18, 18, "#354654", "#1B364F");
+    let grid = new THREE.GridHelper(18, 18, studioPaletteRef.current.gridMajor, studioPaletteRef.current.gridMinor);
     grid.position.y = -0.34;
     scene.add(grid);
+    const disposeGrid = (helper: THREE.GridHelper) => {
+      helper.geometry.dispose();
+      const materials = Array.isArray(helper.material) ? helper.material : [helper.material];
+      materials.forEach((material) => material.dispose());
+    };
+    // Theme changes do not recreate the scene or change camera, selection or replay cursor.
+    applyStudioThemeRef.current = (next) => {
+      (scene.background as THREE.Color).set(next.scene);
+      floor.material.color.set(next.floor);
+      ambientLight.intensity = next.ambientIntensity;
+      keyLight.intensity = next.keyIntensity;
+      rimLight.intensity = next.rimIntensity;
+      scene.remove(grid);
+      disposeGrid(grid);
+      grid = new THREE.GridHelper(18, 18, next.gridMajor, next.gridMinor);
+      grid.position.y = -0.34;
+      scene.add(grid);
+    };
 
     for (const rz of [-0.52, 0.52]) {
       const rail = new THREE.Mesh(
@@ -385,8 +412,22 @@ export function AssetInspector3D({
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
+      applyStudioThemeRef.current = null;
       controls.dispose();
+      // Dispose resources owned by the previous viewport (also covers StrictMode remounts).
+      scene.traverse((object) => {
+        if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach((material) => material.dispose());
+        }
+      });
+      meshesRef.current.clear();
+      statusRingRef.current = null;
+      cameraRef.current = null;
+      controlsRef.current = null;
       renderer.dispose();
+      renderer.domElement.remove();
     };
   }, [viewMode, webglAvailable, onSelectComponent]);
 
@@ -441,7 +482,7 @@ export function AssetInspector3D({
                 fontSize: 11,
                 borderColor: active ? TOKENS.brand.metro_yellow : undefined,
                 backgroundColor: active ? "rgba(245,196,0,0.16)" : undefined,
-                color: active ? TOKENS.brand.metro_yellow : undefined,
+                color: active ? "var(--ui-accent-text)" : undefined,
               }}
             >
               {comp.name}
@@ -456,8 +497,8 @@ export function AssetInspector3D({
           style={{
             borderRadius: 8,
             overflow: "hidden",
-            border: "1px solid rgba(220,228,234,0.16)",
-            backgroundColor: "#0D1E2D",
+            border: "1px solid var(--ui-border)",
+            backgroundColor: "var(--ui-scene)",
             position: "relative",
           }}
         >
@@ -473,9 +514,9 @@ export function AssetInspector3D({
               viewBox="0 0 760 280"
               style={{ width: "100%", height: compact ? 260 : 340, display: "block" }}
             >
-              <rect x="20" y="25" width="720" height="105" rx="14" fill="#DCE4EA" fillOpacity="0.14" stroke="#DCE4EA" strokeOpacity="0.4" />
+              <rect x="20" y="25" width="720" height="105" rx="14" fill="var(--ui-soft)" fillOpacity="0.10" stroke="var(--ui-muted)" strokeOpacity="0.55" />
               <rect x="20" y="96" width="720" height="16" fill="#F5C400" />
-              <text x="36" y="65" fill="#F5F8FA" fontSize="14" fontWeight="bold">
+              <text x="36" y="65" fill="var(--ui-text)" fontSize="14" fontWeight="bold">
                 PORTO METRO SILVER-YELLOW CONSIST (2D APU SCHEMATIC FALLBACK)
               </text>
               {[
@@ -501,10 +542,10 @@ export function AssetInspector3D({
                       rx={8}
                       fill={b.col}
                       fillOpacity={0.85}
-                      stroke={active ? "#F5C400" : "#DCE4EA"}
+                      stroke={active ? "var(--ui-accent-text)" : "var(--ui-muted)"}
                       strokeWidth={active ? 3 : 1}
                     />
-                    <text x={b.x + b.w / 2} y={206} textAnchor="middle" fill="#F5F8FA" fontSize="11" fontWeight="bold">
+                    <text x={b.x + b.w / 2} y={206} textAnchor="middle" fill={b.col === "#94A3B8" || b.col === "#00A9D6" ? "#102537" : "#F5F8FA"} fontSize="11" fontWeight="bold">
                       {b.label}
                     </text>
                   </g>
@@ -519,8 +560,8 @@ export function AssetInspector3D({
               bottom: 8,
               left: 10,
               fontSize: 10,
-              color: "#9FB3C8",
-              background: "rgba(16,37,55,0.82)",
+              color: "var(--ui-muted)",
+              background: "var(--ui-surface)",
               padding: "3px 8px",
               borderRadius: 5,
             }}
@@ -535,7 +576,7 @@ export function AssetInspector3D({
         <div
           data-testid="component-sensor-panel"
           style={{
-            background: "#0D1E2D",
+            background: "var(--ui-inset)",
             border: "1px solid rgba(220,228,234,0.12)",
             borderRadius: 8,
             padding: 12,
@@ -547,13 +588,13 @@ export function AssetInspector3D({
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
             <div>
-              <div style={{ fontSize: 11, color: TOKENS.brand.metro_yellow, fontWeight: 700 }}>
+              <div style={{ fontSize: 11, color: "var(--ui-accent-text)", fontWeight: 700 }}>
                 {selectedSpec.subsystem}
               </div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "#F5F8FA" }}>{selectedSpec.name}</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ui-text)" }}>{selectedSpec.name}</div>
             </div>
             {syncing || !current ? (
-              <span className="badge" style={{ color: "#9FB3C8", backgroundColor: "rgba(53,70,84,0.55)" }}>
+              <span className="badge" style={{ color: "var(--ui-muted)", backgroundColor: "var(--ui-control)" }}>
                 SYNCING...
               </span>
             ) : (
@@ -562,14 +603,14 @@ export function AssetInspector3D({
           </div>
 
           {syncing || !current ? (
-            <span className="badge" data-testid="detection-status-badge" data-sync-state="syncing" style={{ color: "#00A9D6", backgroundColor: "rgba(0,169,214,0.14)" }}>
+            <span className="badge" data-testid="detection-status-badge" data-sync-state="syncing" style={{ color: "var(--ui-cyan)", backgroundColor: "rgba(0,169,214,0.14)" }}>
               Synchronizing confirmed snapshot...
             </span>
           ) : (
             <DetectionBadge status={current.detection_status} />
           )}
 
-          <div style={{ fontSize: 12, color: "#B8C7D6", lineHeight: 1.45 }}>{selectedSpec.description}</div>
+          <div style={{ fontSize: 12, color: "var(--ui-soft)", lineHeight: 1.45 }}>{selectedSpec.description}</div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {selectedSpec.sensors.map((s) => (
@@ -580,19 +621,19 @@ export function AssetInspector3D({
                   justifyContent: "space-between",
                   padding: "7px 10px",
                   borderRadius: 6,
-                  background: "rgba(255,255,255,0.03)",
+                  background: "var(--ui-control)",
                   border: "1px solid rgba(220,228,234,0.08)",
                 }}
               >
-                <span style={{ fontSize: 12, color: "#C5D4E2" }}>{s.label}</span>
-                <span className="font-mono-num" style={{ fontSize: 13, fontWeight: 600, color: "#00A9D6" }}>
+                <span style={{ fontSize: 12, color: "var(--ui-soft)" }}>{s.label}</span>
+                <span className="font-mono-num" style={{ fontSize: 13, fontWeight: 600, color: "var(--ui-cyan)" }}>
                   {formatMetric(s.key, s.decimals)} {s.unit}
                 </span>
               </div>
             ))}
           </div>
 
-          <div style={{ fontSize: 11, color: "#8BA1B6", marginTop: "auto" }}>
+          <div style={{ fontSize: 11, color: "var(--ui-muted)", marginTop: "auto" }}>
             Replay Window End:{" "}
             <span className="font-mono-num" data-testid="inspector-window-end">
               {current?.window_end ?? "Syncing..."}

@@ -126,13 +126,13 @@ export function ReplayView({
             </span>
           )}
           {syncing && (
-            <span className="badge" style={{ color: "#00A9D6", background: "rgba(0,169,214,0.14)" }}>
+            <span className="badge" style={{ color: "var(--ui-cyan)", background: "rgba(0,169,214,0.14)" }}>
               Syncing snapshot...
             </span>
           )}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, color: "#9FB3C8" }}>Observed Lookback:</span>
+          <span style={{ fontSize: 12, color: "var(--ui-muted)" }}>Observed Lookback:</span>
           <select
             className="ctrl-select"
             value={lookback}
@@ -156,7 +156,7 @@ export function ReplayView({
           <div className="kpi-label">
             {spec?.threshold_type === "fixed_rule" ? "Rule Output" : "Model Score"} ({spec?.short_label ?? fallback.short})
           </div>
-          <div className="kpi-value" style={{ color: modelColor }}>
+          <div className="kpi-value" style={{ color: "var(--ui-text)" }}>
             {cur.detection_status === "unknown"
               ? "Unknown"
               : formatNum(cur.score, spec?.threshold_type === "fixed_rule" ? 1 : 4, "Unknown")}
@@ -224,7 +224,7 @@ export function ReplayView({
             <span>
               Reservoir Pressure &amp; {spec.recovery_family === "none" ? "Observation" : `${spec.recovery_family} Recovery Rate`} (No Gap Interpolation)
             </span>
-            <span className="font-mono-num" style={{ fontSize: 11, color: "#9FB3C8" }}>
+            <span className="font-mono-num" style={{ fontSize: 11, color: "var(--ui-muted)" }}>
               {gapRows.length} continuity breaks
             </span>
           </div>
@@ -281,7 +281,7 @@ export function ReplayView({
         <div className="card">
           <div className="card-title">
             <span>{spec?.display_name ?? fallback.label} — Score &amp; Alarms (Up to Cursor)</span>
-            <span className="font-mono-num" style={{ fontSize: 11, color: "#9FB3C8" }}>
+            <span className="font-mono-num" style={{ fontSize: 11, color: "var(--ui-muted)" }}>
               Raw: {rawAlarmRows.length} · Final: {finalAlarmRows.length}
             </span>
           </div>

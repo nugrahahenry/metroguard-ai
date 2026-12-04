@@ -1,3 +1,4 @@
+import { useTheme, chartInk } from "../theme";
 import { OverviewResponse, ReplaySliceResponse } from "../types";
 import { Cpu } from "lucide-react";
 import { PlotlyChart } from "../components/PlotlyChart";
@@ -19,6 +20,7 @@ export function OperatingStateView({
   requestedCursorIdx?: number;
   viewMode: ViewDetailMode;
 }) {
+  const { palette } = useTheme();
   const counts = overview.state_counts;
   const totalRows = counts.reduce((acc, r) => acc + r.rows, 0);
   const rows = replay?.series ?? [];
@@ -62,7 +64,7 @@ export function OperatingStateView({
           </div>
         </div>
       ) : (
-        <div className="card" style={{ color: "#9FB3C8", fontSize: 12 }}>
+        <div className="card" style={{ color: "var(--ui-muted)", fontSize: 12 }}>
           Synchronizing confirmed operating-state snapshot for obs {requestedCursorIdx ?? "..."}...
         </div>
       )}
@@ -117,7 +119,7 @@ export function OperatingStateView({
                 const ref = overview.recovery_reference.find((r) => r.state === spec.st);
                 return (
                   <tr key={spec.st}>
-                    <td style={{ fontWeight: 700, color: TOKENS.state[spec.st] ?? TOKENS.status.unknown }}>
+                    <td style={{ fontWeight: 700, color: chartInk(TOKENS.state[spec.st] ?? TOKENS.status.unknown, palette) }}>
                       {spec.st.toUpperCase()}
                     </td>
                     <td className="font-mono-num">{spec.rule}</td>

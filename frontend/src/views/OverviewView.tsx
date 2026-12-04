@@ -177,7 +177,7 @@ export function OverviewView({
           <div className="kpi-label">
             {viewMode === "simple" ? "Events Detected" : `${activeSpec?.short_label ?? activeModel} Recall & Delay`}
           </div>
-          <div className="kpi-value" style={{ color: TOKENS.brand.metro_yellow }}>
+          <div className="kpi-value" style={{ color: "var(--ui-accent-text)" }}>
             {detectedCount} Events
           </div>
           <div className="kpi-sub">
@@ -187,7 +187,7 @@ export function OverviewView({
 
         <div className="card metric-card metric-card-green">
           <div className="kpi-label">Non-Event Alarm Burden</div>
-          <div className="kpi-value" style={{ color: TOKENS.status.normal }}>
+          <div className="kpi-value" style={{ color: "var(--ui-status-normal)" }}>
             {epPerDay} / day
           </div>
           <div className="kpi-sub">
@@ -202,7 +202,7 @@ export function OverviewView({
         <div className="card support-card">
           <div className="card-title">
             <span>{tr(locale, "Reported events", "Kejadian yang dilaporkan")} ({modelLabel(activeSpec, role, locale)})</span>
-            <Database size={15} color={TOKENS.brand.telemetry_cyan} />
+            <Database size={15} color={"var(--ui-cyan)"} />
           </div>
           <p className="sensor-method-note">{tr(locale, "Static reported-event reference, not a prediction at the replay cursor.", "Referensi kejadian yang dilaporkan, bukan prediksi pada waktu replay saat ini.")}</p>
           <table className="data-table">
@@ -235,15 +235,15 @@ export function OverviewView({
                     <td className="font-mono-num">{ev.n_windows}</td>
                     <td>
                       {detected === true ? (
-                        <span style={{ color: TOKENS.status.normal, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <span style={{ color: "var(--ui-status-normal)", display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <CheckCircle2 size={13} /> {tr(locale, "Detected", "Terdeteksi")} (+{formatNum(delay, 0)}m)
                         </span>
                       ) : detected === false ? (
-                        <span style={{ color: TOKENS.status.anomaly, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <span style={{ color: "var(--ui-status-anomaly)", display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <AlertTriangle size={13} /> {tr(locale, "Missed", "Tidak terdeteksi")}
                         </span>
                       ) : (
-                        <span style={{ color: TOKENS.status.unknown, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <span style={{ color: "var(--ui-status-unknown)", display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <HelpCircle size={13} /> {tr(locale, "Unavailable", "Tidak tersedia")}
                         </span>
                       )}
@@ -265,7 +265,7 @@ export function OverviewView({
                         ) : detected === false ? (
                           <span
                             data-testid={`missed-no-first-alarm-${ev.id}`}
-                            style={{ fontSize: 11, color: "#94A3B8", alignSelf: "center" }}
+                            style={{ fontSize: 11, color: "var(--ui-muted)", alignSelf: "center" }}
                             title="This model did not detect this event; no verified first-alarm timestamp exists."
                           >
                             {tr(locale, "Missed — No Alarm", "Tidak terdeteksi — tanpa alarm")}
@@ -287,7 +287,7 @@ export function OverviewView({
                 ? "Phase 1.6 Retrospective Coverage vs Burden (Global P99.5)"
                 : "Frozen Phase 1.4 Coverage vs Alarm Burden (E00–E06)"}
             </span>
-            <ShieldAlert size={15} color={TOKENS.brand.metro_yellow} />
+            <ShieldAlert size={15} color={"var(--ui-accent-text)"} />
           </div>
           <PlotlyChart
             height={265}

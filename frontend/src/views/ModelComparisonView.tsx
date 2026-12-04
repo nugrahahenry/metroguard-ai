@@ -69,7 +69,7 @@ export function ModelComparisonView() {
             Phase 1.6 Development-Only (Fold A &amp; Fold B)
           </button>
         </div>
-        <span style={{ fontSize: 11, color: "#9FB3C8" }}>
+        <span style={{ fontSize: 11, color: "var(--ui-muted)" }}>
           Strictly separated provenance scopes: Retrospective Exploratory vs Frozen Benchmark vs Development-Only.
         </span>
       </div>
@@ -155,7 +155,7 @@ export function ModelComparisonView() {
                   const mId = String(r.model);
                   return (
                     <tr key={mId}>
-                      <td style={{ fontWeight: 600, color: FALLBACK_MODEL_META[mId]?.color }}>
+                      <td style={{ fontWeight: 600, color: "var(--ui-text)" }}>
                         {mId === "E00_rule" ? "E00_rule (Rule-Based Detection)" : mId}
                       </td>
                       <td className="font-mono-num" style={{ fontSize: 11 }}>
