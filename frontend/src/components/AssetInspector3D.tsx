@@ -1,3 +1,5 @@
+import { buildRollingStock, buildApuAssembly } from "./assetStudio/geometry";
+import "./assetStudio/assetStudio.css";
 import { useTheme, type RenderPalette } from "../theme";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
@@ -19,10 +21,10 @@ interface AssetInspector3DProps {
 function isWebGLSupported(): boolean {
   try {
     const canvas = document.createElement("canvas");
-    return !!(
-      window.WebGLRenderingContext &&
-      (canvas.getContext("webgl") || canvas.getContext("experimental-webgl"))
-    );
+    const context = canvas.getContext("webgl2");
+    if (!context) return false;
+    context.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
   } catch {
     return false;
   }
@@ -42,9 +44,38 @@ export function AssetInspector3D({
     studioPaletteRef.current = palette;
     applyStudioThemeRef.current?.(palette);
   }, [palette]);
+  const studioRef = useRef<HTMLDivElement | null>(null);
+  const visibilityRef = useRef<((mode: "train" | "apu" | "component", id: ApuComponentId, isolate: boolean) => void) | null>(null);
+  const [assemblyMode, setAssemblyMode] = useState(false);
+  const [isolated, setIsolated] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [fullscreenNotice, setFullscreenNotice] = useState("");
+  const studioMode = selectedId !== "train_body" ? "component" : assemblyMode ? "apu" : "train";
+
+  useEffect(() => {
+    const update = () => setExpanded(document.fullscreenElement === studioRef.current);
+    document.addEventListener("fullscreenchange", update);
+    return () => document.removeEventListener("fullscreenchange", update);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    setFullscreenNotice("");
+    try {
+      if (document.fullscreenElement === studioRef.current) {
+        await document.exitFullscreen();
+      } else if (studioRef.current?.requestFullscreen) {
+        await studioRef.current.requestFullscreen();
+      } else {
+        setFullscreenNotice("Fullscreen is unavailable in this browser.");
+      }
+    } catch {
+      setFullscreenNotice("Fullscreen is unavailable in this browser.");
+    }
+  };
+
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const [webglAvailable] = useState<boolean>(() => isWebGLSupported());
-  const [viewMode, setViewMode] = useState<"3d" | "2d">(() => (isWebGLSupported() ? "3d" : "2d"));
+  const [webglAvailable, setWebglAvailable] = useState<boolean>(() => isWebGLSupported());
+  const [viewMode, setViewMode] = useState<"3d" | "2d">(() => (webglAvailable ? "3d" : "2d"));
   const [hoveredId, setHoveredId] = useState<ApuComponentId | null>(null);
 
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -73,49 +104,6 @@ export function AssetInspector3D({
   };
 
   useEffect(() => {
-    triggerCameraFocus(selectedId);
-  }, [selectedId]);
-
-  // Update status indicator color in 3D scene without resetting camera
-  useEffect(() => {
-    const ring = statusRingRef.current;
-    if (!ring) return;
-    const mat = ring.material as THREE.MeshStandardMaterial;
-    const st = current?.detection_status ?? "unknown";
-    const hex =
-      st === "anomaly"
-        ? TOKENS.status.anomaly
-        : st === "warning"
-        ? TOKENS.status.warning
-        : st === "no_alarm"
-        ? TOKENS.status.normal
-        : TOKENS.status.unknown;
-    mat.color.set(hex);
-    mat.emissive.set(hex);
-  }, [current?.detection_status]);
-
-  // Highlight selected/hovered meshes
-  useEffect(() => {
-    meshesRef.current.forEach((meshes, id) => {
-      const isSel = id === selectedId && id !== "train_body";
-      const isHov = id === hoveredId && id !== "train_body";
-      meshes.forEach((m) => {
-        const mat = m.material as THREE.MeshStandardMaterial;
-        if (isSel) {
-          mat.emissive.set("#F5C400");
-          mat.emissiveIntensity = 0.42;
-        } else if (isHov) {
-          mat.emissive.set("#00A9D6");
-          mat.emissiveIntensity = 0.3;
-        } else {
-          mat.emissive.set("#000000");
-          mat.emissiveIntensity = 0.0;
-        }
-      });
-    });
-  }, [selectedId, hoveredId]);
-
-  useEffect(() => {
     if (viewMode !== "3d" || !webglAvailable) return;
     const container = mountRef.current;
     if (!container) return;
@@ -133,12 +121,15 @@ export function AssetInspector3D({
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     } catch {
+      setWebglAvailable(false);
       setViewMode("2d");
       return;
     }
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
@@ -146,7 +137,7 @@ export function AssetInspector3D({
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
     controls.maxPolarAngle = Math.PI * 0.49;
-    controls.minDistance = 2.1;
+    controls.minDistance = 0.85;
     controls.maxDistance = 16;
     controls.target.set(0, 0.7, 0);
     controlsRef.current = controls;
@@ -157,6 +148,13 @@ export function AssetInspector3D({
     const keyLight = new THREE.DirectionalLight("#FFFFFF", studioPaletteRef.current.keyIntensity);
     keyLight.position.set(6, 10, 8);
     keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.left = -6;
+    keyLight.shadow.camera.right = 6;
+    keyLight.shadow.camera.top = 5;
+    keyLight.shadow.camera.bottom = -5;
+    keyLight.shadow.camera.far = 28;
+    keyLight.shadow.normalBias = 0.025;
     scene.add(keyLight);
     const rimLight = new THREE.DirectionalLight("#00A9D6", studioPaletteRef.current.rimIntensity);
     rimLight.position.set(-7, 4, -5);
@@ -212,131 +210,32 @@ export function AssetInspector3D({
       scene.add(mesh);
     };
 
-    // Silver-Yellow Metro Car Body (semi-transparent cutaway side so APU underfloor is inspectable)
-    const silverMat = new THREE.MeshStandardMaterial({
-      color: "#DCE4EA",
-      metalness: 0.55,
-      roughness: 0.32,
-      transparent: true,
-      opacity: 0.9,
-    });
-    const yellowMat = new THREE.MeshStandardMaterial({
-      color: "#F5C400",
-      metalness: 0.25,
-      roughness: 0.35,
-    });
-    const darkGlassMat = new THREE.MeshStandardMaterial({
-      color: "#1B364F",
-      metalness: 0.35,
-      roughness: 0.2,
-    });
+    // Original procedural asset geometry, with the existing sensor mappings.
+    buildRollingStock(register);
+    const piping = buildApuAssembly(register, scene);
 
-    const carUpper = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.35, 1.85), silverMat.clone());
-    carUpper.position.set(0, 1.5, 0);
-    register("train_body", carUpper);
-
-    const noseLeft = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.25, 1.8), yellowMat.clone());
-    noseLeft.position.set(-4.45, 1.44, 0);
-    register("train_body", noseLeft);
-
-    const noseRight = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.25, 1.8), yellowMat.clone());
-    noseRight.position.set(4.45, 1.44, 0);
-    register("train_body", noseRight);
-
-    const yellowStripe = new THREE.Mesh(new THREE.BoxGeometry(8.62, 0.22, 1.88), yellowMat.clone());
-    yellowStripe.position.set(0, 1.0, 0);
-    register("train_body", yellowStripe);
-
-    const windowBand = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.48, 1.87), darkGlassMat);
-    windowBand.position.set(0, 1.58, 0);
-    register("train_body", windowBand);
-
-    // Underfloor chassis frame & bogie wheels
-    const chassis = new THREE.Mesh(
-      new THREE.BoxGeometry(8.4, 0.14, 1.75),
-      new THREE.MeshStandardMaterial({ color: "#354654", metalness: 0.5, roughness: 0.5 })
-    );
-    chassis.position.set(0, 0.78, 0);
-    scene.add(chassis);
-
-    for (const wx of [-3.3, -2.7, 2.7, 3.3]) {
-      for (const wz of [-0.52, 0.52]) {
-        const wheel = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.26, 0.26, 0.1, 20),
-          new THREE.MeshStandardMaterial({ color: "#64748B", metalness: 0.7, roughness: 0.3 })
-        );
-        wheel.rotation.x = Math.PI / 2;
-        wheel.position.set(wx, -0.02, wz);
-        scene.add(wheel);
-      }
-    }
-
-    // 6 Inspectable APU Modules inside the Underfloor Bay
-    // 1. Motor Drive
-    const motorMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28, 0.28, 0.78, 24),
-      new THREE.MeshStandardMaterial({ color: "#475569", metalness: 0.65, roughness: 0.3 })
-    );
-    motorMesh.rotation.z = Math.PI / 2;
-    motorMesh.position.set(-1.7, 0.32, 0.22);
-    register("motor_drive", motorMesh);
-
-    // 2. Screw Compressor
-    const compMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(0.75, 0.52, 0.62),
-      new THREE.MeshStandardMaterial({ color: "#64748B", metalness: 0.55, roughness: 0.35 })
-    );
-    compMesh.position.set(-0.6, 0.32, 0.22);
-    register("compressor_unit", compMesh);
-
-    // 3. Cyclonic Separator
-    const sepMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22, 0.14, 0.64, 20),
-      new THREE.MeshStandardMaterial({ color: "#007C82", metalness: 0.4, roughness: 0.4 })
-    );
-    sepMesh.position.set(0.25, 0.32, 0.22);
-    register("cyclonic_separator", sepMesh);
-
-    // 4. Twin Dryer Towers
-    for (const tz of [-0.08, 0.36]) {
-      const tower = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.16, 0.16, 0.72, 20),
-        new THREE.MeshStandardMaterial({ color: "#00A9D6", metalness: 0.35, roughness: 0.35 })
-      );
-      tower.position.set(1.05, 0.36, tz);
-      register("dryer_towers", tower);
-    }
-
-    // 5. Downstream Air Reservoirs (two horizontal tanks)
-    for (const rz of [-0.15, 0.28]) {
-      const tank = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.19, 0.19, 0.92, 22),
-        new THREE.MeshStandardMaterial({ color: "#94A3B8", metalness: 0.6, roughness: 0.28 })
-      );
-      tank.rotation.z = Math.PI / 2;
-      tank.position.set(1.95, 0.26, rz);
-      register("reservoir_tanks", tank);
-    }
-
-    // 6. Pneumatic Panel + Live Detection Status Beacon
-    const panelMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(0.48, 0.54, 0.8),
-      new THREE.MeshStandardMaterial({ color: "#354654", metalness: 0.45, roughness: 0.4 })
-    );
-    panelMesh.position.set(2.65, 0.34, 0);
-    register("pneumatic_panel", panelMesh);
-
+    // Neutral studio indicator: global model status, not a component diagnosis.
     const statusRing = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 16, 16),
+      new THREE.SphereGeometry(0.075, 16, 12),
       new THREE.MeshStandardMaterial({
-        color: TOKENS.status.normal,
-        emissive: TOKENS.status.normal,
-        emissiveIntensity: 0.8,
+        color: TOKENS.status.unknown,
+        emissive: TOKENS.status.unknown,
+        emissiveIntensity: 0.45,
       })
     );
-    statusRing.position.set(2.65, 0.66, 0.35);
+    statusRing.position.set(3.8, 0.05, 1.25);
     scene.add(statusRing);
     statusRingRef.current = statusRing;
+
+    visibilityRef.current = (mode, id, isolate) => {
+      meshMap.forEach((meshes, componentId) => {
+        const show = componentId === "train_body"
+          ? mode === "train"
+          : mode !== "component" || !isolate || componentId === id;
+        meshes.forEach(mesh => { mesh.visible = show; });
+      });
+      piping.forEach(pipe => { pipe.visible = mode !== "component" || !isolate; });
+    };
 
     meshesRef.current = meshMap;
 
@@ -350,7 +249,7 @@ export function AssetInspector3D({
       pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(allPickable, false);
+      const hits = raycaster.intersectObjects(allPickable.filter(mesh => mesh.visible), false);
       if (hits.length > 0) {
         return (hits[0].object.userData.componentId as ApuComponentId) ?? null;
       }
@@ -390,6 +289,10 @@ export function AssetInspector3D({
       renderer.setSize(w, h);
     };
     window.addEventListener("resize", onResize);
+    const resizeObserver = new ResizeObserver(onResize);
+    resizeObserver.observe(container);
+    const clearHover = () => setHoveredId(null);
+    renderer.domElement.addEventListener("pointerleave", clearHover);
 
     let raf = 0;
     const animate = () => {
@@ -409,6 +312,9 @@ export function AssetInspector3D({
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
+      resizeObserver.disconnect();
+      renderer.domElement.removeEventListener("pointerleave", clearHover);
+      visibilityRef.current = null;
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
@@ -431,6 +337,62 @@ export function AssetInspector3D({
     };
   }, [viewMode, webglAvailable, onSelectComponent]);
 
+  // Update status indicator color in 3D scene without resetting camera
+  useEffect(() => {
+    const ring = statusRingRef.current;
+    if (!ring) return;
+    const mat = ring.material as THREE.MeshStandardMaterial;
+    const st = syncing ? "unknown" : current?.detection_status ?? "unknown";
+    const hex =
+      st === "anomaly"
+        ? TOKENS.status.anomaly
+        : st === "warning"
+        ? TOKENS.status.warning
+        : st === "no_alarm"
+        ? TOKENS.status.normal
+        : TOKENS.status.unknown;
+    mat.color.set(hex);
+    mat.emissive.set(hex);
+  }, [current?.detection_status, syncing, viewMode, webglAvailable, onSelectComponent]);
+
+  // Highlight selected/hovered meshes
+  useEffect(() => {
+    meshesRef.current.forEach((meshes, id) => {
+      const isSel = id === selectedId && id !== "train_body";
+      const isHov = id === hoveredId && id !== "train_body";
+      meshes.forEach((m) => {
+        const mat = m.material as THREE.MeshStandardMaterial;
+        if (isSel) {
+          mat.emissive.set("#F5C400");
+          mat.emissiveIntensity = 0.42;
+        } else if (isHov) {
+          mat.emissive.set("#00A9D6");
+          mat.emissiveIntensity = 0.3;
+        } else {
+          mat.emissive.set("#000000");
+          mat.emissiveIntensity = 0.0;
+        }
+      });
+    });
+  }, [selectedId, hoveredId, viewMode, webglAvailable, onSelectComponent]);
+
+  // Apply visibility and focus after construction; never change replay cursor.
+  useEffect(() => {
+    visibilityRef.current?.(studioMode, selectedId, isolated);
+  }, [studioMode, selectedId, isolated, viewMode, webglAvailable, onSelectComponent]);
+
+  useEffect(() => {
+    if (studioMode === "apu") {
+      transitionRef.current = {
+        active: true,
+        targetPos: new THREE.Vector3(4.0, 2.5, 5.4),
+        targetLook: new THREE.Vector3(0.3, 0.30, 0.1),
+      };
+    } else {
+      triggerCameraFocus(selectedId);
+    }
+  }, [studioMode, selectedId, viewMode, webglAvailable, onSelectComponent]);
+
   const formatMetric = (key: string, decimals: number): string => {
     if (!current) return "Unavailable";
     const val = (current as unknown as Record<string, unknown>)[key];
@@ -439,25 +401,28 @@ export function AssetInspector3D({
   };
 
   return (
-    <div className="card" data-testid="asset-inspector-card">
+    <div ref={studioRef} className="card asset-studio-card" data-testid="asset-inspector-card" data-studio-mode={studioMode}>
       <div className="card-title">
         <span>
-          APU Asset Inspection (Illustrative 3D Rolling Stock · Synced to Replay Clock)
+          Asset inspection studio · Historical replay
         </span>
         <div style={{ display: "flex", gap: 6 }}>
           <button
             className="btn"
             data-testid="toggle-3d-2d-btn"
+            disabled={!webglAvailable}
             onClick={() => setViewMode((v) => (v === "3d" ? "2d" : "3d"))}
             title="Switch between interactive 3D and 2D APU schematic"
           >
             {viewMode === "3d" ? <Layers size={14} /> : <Box size={14} />}
-            {viewMode === "3d" ? "2D Schematic" : "3D View"}
+            {!webglAvailable ? "2D schematic · WebGL unavailable" : viewMode === "3d" ? "2D Schematic" : "3D View"}
           </button>
           <button
             className="btn"
             data-testid="reset-camera-btn"
             onClick={() => {
+              setAssemblyMode(false);
+              setIsolated(false);
               onSelectComponent("train_body");
               triggerCameraFocus("train_body");
             }}
@@ -467,15 +432,62 @@ export function AssetInspector3D({
         </div>
       </div>
 
+      <div className="asset-studio-toolbar" aria-label="Asset inspection mode">
+        <button type="button" className="btn" data-testid="studio-full-train"
+          aria-pressed={studioMode === "train"}
+          onClick={() => {
+            setAssemblyMode(false);
+            setIsolated(false);
+            onSelectComponent("train_body");
+            triggerCameraFocus("train_body");
+          }}>
+          <Box size={14} /> Full train
+        </button>
+        <button type="button" className="btn" data-testid="studio-apu-assembly"
+          aria-pressed={studioMode === "apu"}
+          onClick={() => {
+            setAssemblyMode(true);
+            setIsolated(false);
+            onSelectComponent("train_body");
+          }}>
+          <Layers size={14} /> APU assembly
+        </button>
+        <button type="button" className="btn" data-testid="studio-isolate-component"
+          disabled={studioMode !== "component" || viewMode !== "3d" || !webglAvailable}
+          aria-pressed={studioMode === "component" && isolated}
+          onClick={() => setIsolated(value => !value)}>
+          {isolated && studioMode === "component" ? "Show assembly" : "Isolate component"}
+        </button>
+        <button type="button" className="btn" data-testid="studio-fullscreen"
+          aria-pressed={expanded} onClick={() => void toggleFullscreen()}>
+          {expanded ? "Exit fullscreen" : "Fullscreen"}
+        </button>
+      </div>
+      <div className="asset-studio-breadcrumb" data-testid="studio-breadcrumb">
+        <span>Rolling stock</span>
+        {studioMode !== "train" && <><span aria-hidden="true">›</span><strong>Air Production Unit</strong></>}
+        {studioMode === "component" && <><span aria-hidden="true">›</span><strong>{selectedSpec.name}</strong></>}
+      </div>
+      <p className="asset-studio-note">
+        Illustrative geometry and pipe routing, not verified installation drawings.
+        Selection highlights identify inspected components, not diagnosed damage. The studio beacon indicates overall model status.
+      </p>
+      {fullscreenNotice && <div className="asset-studio-note" role="status">{fullscreenNotice}</div>}
+
       {/* Component Selector Pills (selecting a component does NOT alter replay timestamp) */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
         {APU_COMPONENTS.map((comp) => {
-          const active = comp.id === selectedId;
+          const active = comp.id === selectedId && studioMode !== "apu";
           return (
             <button
               key={comp.id}
               data-testid={`apu-pill-${comp.id}`}
-              onClick={() => onSelectComponent(comp.id)}
+              aria-pressed={active}
+              onClick={() => {
+                setAssemblyMode(false);
+                if (comp.id === "train_body") setIsolated(false);
+                onSelectComponent(comp.id);
+              }}
               className="btn"
               style={{
                 padding: "4px 9px",
@@ -591,7 +603,7 @@ export function AssetInspector3D({
               <div style={{ fontSize: 11, color: "var(--ui-accent-text)", fontWeight: 700 }}>
                 {selectedSpec.subsystem}
               </div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ui-text)" }}>{selectedSpec.name}</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ui-text)" }}>{studioMode === "apu" ? "APU system overview" : selectedSpec.name}</div>
             </div>
             {syncing || !current ? (
               <span className="badge" style={{ color: "var(--ui-muted)", backgroundColor: "var(--ui-control)" }}>
@@ -610,7 +622,7 @@ export function AssetInspector3D({
             <DetectionBadge status={current.detection_status} />
           )}
 
-          <div style={{ fontSize: 12, color: "var(--ui-soft)", lineHeight: 1.45 }}>{selectedSpec.description}</div>
+          <div style={{ fontSize: 12, color: "var(--ui-soft)", lineHeight: 1.45 }}>{studioMode === "apu" ? "Select any component to inspect its associated historical sensor readings. Geometry and routing are illustrative." : selectedSpec.description}</div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {selectedSpec.sensors.map((s) => (

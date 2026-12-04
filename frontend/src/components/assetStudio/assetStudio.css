@@ -1,0 +1,12 @@
+/* Adaptive studio toolbar and fullscreen, independent of scientific logic. */
+.asset-studio-card { min-width: 0; }
+.asset-studio-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0 12px; }
+.asset-studio-toolbar .btn[aria-pressed="true"] { border-color: var(--ui-accent-text); background: var(--ui-control); color: var(--ui-accent-text); }
+.asset-studio-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ui-muted); font-size: 12px; margin: 2px 0 10px; }
+.asset-studio-breadcrumb strong { color: var(--ui-text); }
+.asset-studio-note { color: var(--ui-muted); font-size: 11px; line-height: 1.5; margin: 8px 0; }
+.asset-studio-card:fullscreen { background: var(--ui-surface); color: var(--ui-text); padding: clamp(12px, 2vw, 30px); width: 100vw; height: 100vh; overflow: auto; border-radius: 0; }
+.asset-studio-card:fullscreen [data-testid="threejs-viewport"],
+.asset-studio-card:fullscreen [data-testid="schematic-2d-fallback"] { height: max(340px, calc(100vh - 230px)) !important; }
+.asset-studio-card:fullscreen .grid-asymmetric { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(230px, 1fr); align-items: start; }
+@media (max-width: 850px) { .asset-studio-card:fullscreen .grid-asymmetric { grid-template-columns: minmax(0, 1fr); } }
