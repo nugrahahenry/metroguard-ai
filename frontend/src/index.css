@@ -1030,3 +1030,123 @@ select.ctrl-select {
     min-width: 620px;
   }
 }
+
+/* Phase 2.6A role-based presentation controls */
+.experience-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.role-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 5px 4px 9px;
+  border: 1px solid rgba(220, 228, 234, 0.16);
+  border-radius: 9px;
+  background: rgba(4, 15, 25, 0.68);
+}
+
+.role-selector-heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 70px;
+  color: #7891a7;
+  font-size: 8px;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.role-selector-heading strong {
+  margin-top: 3px;
+  color: var(--station-white);
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.role-selector-buttons {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.role-btn,
+.locale-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 27px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #9fb3c8;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.role-btn { padding: 5px 7px; }
+
+.role-btn:hover,
+.locale-btn:hover {
+  color: var(--station-white);
+  border-color: rgba(0, 169, 214, 0.4);
+  background: rgba(0, 169, 214, 0.08);
+}
+
+.role-btn.active {
+  color: var(--railway-navy);
+  border-color: var(--metro-yellow);
+  background: var(--metro-yellow);
+}
+
+.locale-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 35px;
+  padding: 3px 4px 3px 7px;
+  border: 1px solid rgba(220, 228, 234, 0.16);
+  border-radius: 8px;
+  color: var(--telemetry-cyan);
+  background: rgba(4, 15, 25, 0.68);
+}
+
+.locale-btn { width: 29px; padding: 4px 3px; font-size: 9px; }
+
+.locale-btn.active {
+  color: var(--railway-navy);
+  background: var(--telemetry-cyan);
+}
+
+.model-meta-label { margin-top: 5px; }
+
+.experience-supervisor .overview-intro-meta {
+  border-color: rgba(22, 168, 121, 0.3);
+  background: rgba(22, 168, 121, 0.07);
+}
+
+.experience-engineer .overview-intro-meta {
+  border-color: rgba(0, 169, 214, 0.32);
+}
+
+.experience-researcher .overview-intro-meta {
+  border-color: rgba(245, 196, 0, 0.34);
+  background: rgba(245, 196, 0, 0.07);
+}
+
+@media (max-width: 1320px) {
+  .experience-controls { flex-wrap: wrap; justify-content: flex-end; }
+}
+
+@media (max-width: 760px) {
+  .experience-controls,
+  .role-selector { width: 100%; }
+  .role-selector { justify-content: space-between; }
+  .role-selector-buttons { flex: 1; justify-content: flex-end; }
+  .locale-selector { align-self: flex-start; }
+}

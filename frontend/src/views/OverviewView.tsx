@@ -5,6 +5,7 @@ import { AssetInspector3D } from "../components/AssetInspector3D";
 import { AIDecisionInspector } from "../components/AIDecisionInspector";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { formatNum, formatPct } from "../utils";
+import { useExperience } from "../experience";
 
 interface OverviewViewProps {
   overview: OverviewResponse;
@@ -33,6 +34,7 @@ export function OverviewView({
   onJumpToEvent,
   onJumpToFirstAlarm,
 }: OverviewViewProps) {
+  const { role, locale, profile, terms } = useExperience();
   const { provenance, ablation, phase1_6_retro_comparison: retro16 } = overview;
 
   // Lookup live metrics for the active selected model (zero hardcoded fallback numbers!)
@@ -77,21 +79,29 @@ export function OverviewView({
     <div className="overview-page">
       <section className="overview-intro">
         <div>
-          <div className="eyebrow"><TrainFront size={13} /> ASSET INTELLIGENCE / APU CONTROL</div>
-          <h1 className="overview-title">Train condition at a glance</h1>
+          <div className="eyebrow"><TrainFront size={13} /> {locale === "id" ? "INTELIJEN ASET / KONTROL APU" : "ASSET INTELLIGENCE / APU CONTROL"}</div>
+          <h1 className="overview-title">
+            {role === "supervisor"
+              ? locale === "id" ? "Kondisi kereta dalam satu pandangan" : "Train condition at a glance"
+              : role === "engineer"
+              ? locale === "id" ? "Bukti kondisi aset saat ini" : "Current asset condition evidence"
+              : locale === "id" ? "Bukti replay untuk analisis" : "Replay evidence for analysis"}
+          </h1>
           <p className="overview-lede">
-            Follow the selected compressor replay, understand the current decision, and inspect the underlying APU asset from one synchronized view.
+            {profile.description} {locale === "id" ? "Semua mode membaca snapshot replay yang sama." : "Every mode reads the same confirmed replay snapshot."}
           </p>
         </div>
         <div className="overview-intro-meta">
-          <span className="meta-label">ACTIVE MODEL</span>
+          <span className="meta-label">{locale === "id" ? "PERAN AKTIF" : "ACTIVE ROLE"}</span>
+          <strong>{profile.label}</strong>
+          <span className="meta-label model-meta-label">{locale === "id" ? "MODEL AKTIF" : "ACTIVE MODEL"}</span>
           <strong>{activeSpec?.short_label ?? activeModel}</strong>
           <span>{activeSpec?.scope_label ?? "Synchronizing snapshot"}</span>
         </div>
       </section>
 
       <div className="notice-box provenance-notice">
-        <div className="notice-heading"><ShieldAlert size={14} /> Scientific provenance</div>
+        <div className="notice-heading"><ShieldAlert size={14} /> {locale === "id" ? "Provenance ilmiah" : "Scientific provenance"}</div>
         <div>
           <strong>{activeSpec?.scope_label ?? "Verified Benchmark"}</strong> · {activeSpec?.summary_description ?? provenance.benchmark_note}
           <span className="notice-footnote"> Non-event alarms are not verified false positives. No active alarm does not guarantee asset health.</span>
@@ -103,7 +113,7 @@ export function OverviewView({
           <div className="section-heading">
             <div>
               <div className="eyebrow">01 / ASSET VIEW</div>
-              <h2>Air Production Unit inspection</h2>
+              <h2>{locale === "id" ? "Inspeksi Air Production Unit" : "Air Production Unit inspection"}</h2>
             </div>
             <span className="section-caption">Replay-synchronized visual context</span>
           </div>
@@ -119,7 +129,7 @@ export function OverviewView({
           <div className="section-heading">
             <div>
               <div className="eyebrow">02 / DECISION</div>
-              <h2>What the AI sees now</h2>
+              <h2>{role === "supervisor" ? locale === "id" ? "Apa yang perlu diperiksa" : "What needs attention" : locale === "id" ? "Apa yang dilihat AI sekarang" : "What the AI sees now"}</h2>
             </div>
             <span className="section-caption">Same confirmed replay snapshot</span>
           </div>
@@ -137,7 +147,7 @@ export function OverviewView({
         <div className="section-heading compact-heading">
           <div>
             <div className="eyebrow">03 / RESEARCH CONTEXT</div>
-            <h2>Evidence behind the current view</h2>
+            <h2>{role === "researcher" ? terms.researchEvidence : locale === "id" ? "Bukti di balik tampilan ini" : "Evidence behind the current view"}</h2>
           </div>
           <span className="section-caption">Aggregate benchmark metrics · not live telemetry</span>
         </div>

@@ -19,6 +19,8 @@ import {
 import { api } from "./api";
 import { ApuComponentId, TOKENS, ViewDetailMode } from "./tokens";
 import { EventSummary, ModelSpec, OverviewResponse, ReplaySliceResponse } from "./types";
+import { useExperience } from "./experience";
+import { RoleSwitcher } from "./components/RoleSwitcher";
 import { OverviewView } from "./views/OverviewView";
 import { ReplayView } from "./views/ReplayView";
 import { SensorExplorerView } from "./views/SensorExplorerView";
@@ -46,7 +48,29 @@ const NAV_ITEMS: Array<{ id: PageId; label: string; icon: typeof TrainFront }> =
   { id: "events", label: "Event Investigation", icon: Search },
 ];
 
+const NAV_LABELS = {
+  en: {
+    overview: "Overview / Asset Intelligence",
+    replay: "Historical Replay",
+    sensors: "Sensor Explorer",
+    state: "Operating State",
+    recovery: "Recovery Analysis",
+    comparison: "Model Comparison",
+    events: "Event Investigation",
+  },
+  id: {
+    overview: "Ringkasan / Intelijen Aset",
+    replay: "Replay Historis",
+    sensors: "Eksplorasi Sensor",
+    state: "Kondisi Operasi",
+    recovery: "Analisis Recovery",
+    comparison: "Perbandingan Model",
+    events: "Investigasi Kejadian",
+  },
+} as const;
+
 export function App() {
+  const { role, profile, locale, terms } = useExperience();
   const [page, setPage] = useState<PageId>("overview");
   const [viewMode, setViewMode] = useState<ViewDetailMode>("simple");
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
@@ -63,6 +87,11 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
 
   const reqSeqRef = useRef<number>(0);
+
+  // Role changes adjust information depth, while the confirmed replay snapshot stays shared.
+  useEffect(() => {
+    setViewMode(profile.defaultViewMode);
+  }, [profile.defaultViewMode]);
 
   // Initial load of overview, authoritative model registry, events, and initial event_4 cursor
   useEffect(() => {
@@ -145,7 +174,12 @@ export function App() {
   const phase14Models = registry.filter((m) => m.scope === "reviewed_benchmark");
 
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell experience-${role}`}
+      data-testid="workstation-experience"
+      data-role={role}
+      data-locale={locale}
+    >
       <aside className="sidebar">
         <div className="brand-mark">
           <div className="brand-badge">MG</div>
@@ -158,7 +192,7 @@ export function App() {
         </div>
 
         <nav className="nav-list">
-          <div className="nav-section-label">WORKSTATION</div>
+          <div className="nav-section-label">{terms.workstation}</div>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             return (
@@ -167,9 +201,10 @@ export function App() {
                 data-testid={`nav-${item.id}`}
                 className={`nav-btn ${page === item.id ? "active" : ""}`}
                 onClick={() => setPage(item.id)}
+                aria-current={page === item.id ? "page" : undefined}
               >
                 <Icon size={16} />
-                <span>{item.label}</span>
+                <span>{NAV_LABELS[locale][item.id]}</span>
               </button>
             );
           })}
@@ -190,14 +225,17 @@ export function App() {
           <div className="topbar-heading">
             <div className="topbar-kicker">PORTO RAIL INTELLIGENCE / CONTROL ROOM</div>
             <div className="font-heading topbar-title">
-              Railway Condition Monitoring Workstation
+              {locale === "id" ? "Workstation Pemantauan Kondisi Kereta" : "Railway Condition Monitoring Workstation"}
             </div>
             <div className="topbar-subtitle">
-              Air Production Unit (APU) Temporal Anomaly &amp; Pressure Recovery Diagnostics
+              {locale === "id"
+                ? "Deteksi anomali temporal dan diagnostik recovery tekanan Air Production Unit (APU)"
+                : "Air Production Unit (APU) Temporal Anomaly & Pressure Recovery Diagnostics"}
             </div>
           </div>
 
           <div className="topbar-actions">
+            <RoleSwitcher />
             {/* Simple View vs Engineering View toggle */}
             <div data-testid="view-mode-toggle" className="view-mode-toggle">
               <button
@@ -206,7 +244,7 @@ export function App() {
                 style={{ border: "none" }}
                 onClick={() => setViewMode("simple")}
               >
-                <Layers size={13} /> Simple View
+                <Layers size={13} /> {locale === "id" ? "Tampilan Ringkas" : "Simple View"}
               </button>
               <button
                 data-testid="btn-engineering-view"
@@ -214,7 +252,7 @@ export function App() {
                 style={{ border: "none" }}
                 onClick={() => setViewMode("engineering")}
               >
-                <Cpu size={13} /> Engineering View
+                <Cpu size={13} /> {locale === "id" ? "Tampilan Engineering" : "Engineering View"}
               </button>
             </div>
 
@@ -227,8 +265,8 @@ export function App() {
             >
               <BarChart3 size={13} />
               {confirmedReplay
-                ? `HISTORICAL REPLAY · ${confirmedReplay.model_spec.experiment_id} · NOT LIVE TELEMETRY`
-                : `HISTORICAL REPLAY · SYNCING (${requestedSpec?.short_label ?? model} @ obs ${cursorIdx}) · NOT LIVE TELEMETRY`}
+                ? `${terms.historicalReplay.toUpperCase()} · ${confirmedReplay.model_spec.experiment_id} · ${terms.notLiveTelemetry}`
+                : `${terms.historicalReplay.toUpperCase()} · SYNCING (${requestedSpec?.short_label ?? model} @ obs ${cursorIdx}) · ${terms.notLiveTelemetry}`}
             </div>
           </div>
         </header>
@@ -236,8 +274,8 @@ export function App() {
         {/* Shared Synchronized Playback Clock Bar */}
         <div className="clock-bar" data-testid="shared-clock-bar">
           <div className="clock-context">
-            <div className="clock-context-label">HISTORICAL REPLAY</div>
-            <div className="clock-context-value">Shared observation clock</div>
+            <div className="clock-context-label">{terms.historicalReplay}</div>
+            <div className="clock-context-value">{terms.sharedObservationClock}</div>
           </div>
           <div className="clock-controls">
           <button
