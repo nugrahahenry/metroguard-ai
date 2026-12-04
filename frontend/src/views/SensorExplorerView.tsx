@@ -1,201 +1,142 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity } from "lucide-react";
 import { api } from "../api";
-import { ReplayWindowRow } from "../types";
+import type { ReplayWindowRow } from "../types";
 import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
-import { TOKENS } from "../tokens";
-import { formatNum } from "../utils";
 import { ViewHeader } from "../components/ViewHeader";
+import { TOKENS } from "../tokens";
+import { useExperience } from "../experience";
+import { displayNumber, finiteNumber, sensorLabel, SENSORS, tr } from "../display";
 
-const SENSOR_OPTIONS = [
-  { key: "Reservoirs_mean", label: "Reservoirs (bar)" },
-  { key: "TP2_mean", label: "TP2 Compressor Pressure (bar)" },
-  { key: "TP3_mean", label: "TP3 Panel Pressure (bar)" },
-  { key: "H1_mean", label: "H1 Separator Drop (bar)" },
-  { key: "DV_pressure_mean", label: "DV_pressure (bar)" },
-  { key: "Oil_temperature_mean", label: "Oil_temperature (°C)" },
-  { key: "Motor_current_mean", label: "Motor_current (A)" },
-  { key: "COMP_mean", label: "COMP (digital mean)" },
-  { key: "DV_eletric_mean", label: "DV_eletric (digital mean)" },
-  { key: "Towers_mean", label: "Towers (digital mean)" },
-  { key: "MPG_mean", label: "MPG (digital mean)" },
-  { key: "LPS_max", label: "LPS_max (<7 bar)" },
-  { key: "Pressure_switch_mean", label: "Pressure_switch (digital mean)" },
-  { key: "Oil_level_mean", label: "Oil_level (digital mean)" },
-  { key: "Caudal_impulses_mean", label: "Caudal_impulses (digital mean)" },
-];
+interface SensorSnapshot {
+  cursorIdx: number;
+  series: ReplayWindowRow[];
+  describe: Array<Record<string, unknown>>;
+  corr: Array<Record<string, unknown>>;
+}
+
+const ANALOG_SENSORS = SENSORS.filter((sensor) => sensor.unit !== "0–1");
+
+/** Read the actual aggregated field; never fabricate a value for missing telemetry. */
+function extractSensor(row: ReplayWindowRow, key: string): number | null {
+  return finiteNumber((row as unknown as Record<string, unknown>)[key]);
+}
 
 export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
+  const { role, locale } = useExperience();
+  const technical = role === "researcher";
   const [sensorA, setSensorA] = useState("Reservoirs_mean");
   const [sensorB, setSensorB] = useState("Motor_current_mean");
-  const [confirmedPayload, setConfirmedPayload] = useState<{
-    cursorIdx: number;
-    series: ReplayWindowRow[];
-    describe: Array<Record<string, unknown>>;
-    corr: Array<Record<string, unknown>>;
-  } | null>(null);
+  const [snapshot, setSnapshot] = useState<SensorSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
-  const seqRef = useRef<number>(0);
+  const [failedCursor, setFailedCursor] = useState<number | null>(null);
+  const sequence = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    const mySeq = ++seqRef.current;
+    const request = ++sequence.current;
     setLoading(true);
-    api
-      .sensorsSlice(cursorIdx, 360, controller.signal)
-      .then((res) => {
-        if (mySeq !== seqRef.current) return;
-        setConfirmedPayload({
-          cursorIdx: res.cursor_idx,
-          series: res.series,
-          describe: res.sensor_describe,
-          corr: res.sensor_correlation,
-        });
+    setFailedCursor(null);
+    api.sensorsSlice(cursorIdx, 360, controller.signal)
+      .then((response) => {
+        if (controller.signal.aborted || request !== sequence.current) return;
+        if (response.cursor_idx !== cursorIdx) {
+          setFailedCursor(cursorIdx);
+          setLoading(false);
+          return;
+        }
+        setSnapshot({ cursorIdx: response.cursor_idx, series: response.series,
+          describe: response.sensor_describe, corr: response.sensor_correlation });
         setLoading(false);
       })
-      .catch((err) => {
-        if (err?.name === "AbortError") return;
-        if (mySeq === seqRef.current) setLoading(false);
+      .catch((error) => {
+        if (controller.signal.aborted || error?.name === "AbortError" || request !== sequence.current) return;
+        setFailedCursor(cursorIdx);
+        setLoading(false);
       });
     return () => controller.abort();
   }, [cursorIdx]);
 
-  const isSynced = Boolean(confirmedPayload && confirmedPayload.cursorIdx === cursorIdx);
-  const series = isSynced && confirmedPayload ? confirmedPayload.series : [];
-  const describe = confirmedPayload?.describe ?? [];
-  const corr = confirmedPayload?.corr ?? [];
-
-  const extractSensor = (r: ReplayWindowRow, key: string): number | null => {
-    const v = (r as unknown as Record<string, unknown>)[key];
-    return typeof v === "number" && Number.isFinite(v) ? v : null;
-  };
-
-  const sA = buildGapAwareSeries(series, (r) => extractSensor(r, sensorA));
-  const sB = buildGapAwareSeries(series, (r) => extractSensor(r, sensorB));
-
-  const corrNames = corr.map((r) => String(r.sensor));
-  const corrZ = corr.map((r) => corrNames.map((col) => Number(r[col] ?? 0)));
+  const isConfirmed = snapshot?.cursorIdx === cursorIdx && failedCursor !== cursorIdx;
+  const series = isConfirmed ? snapshot?.series ?? [] : [];
+  // These summaries are training-only, independent of the replay cursor.
+  const describe = snapshot?.describe ?? [];
+  const corr = snapshot?.corr ?? [];
+  const corrNames = corr.map((row) => String(row.sensor));
+  const corrZ = corr.map((row) => corrNames.map((key) => finiteNumber(row[key])));
+  const a = SENSORS.find((sensor) => sensor.key === sensorA)!;
+  const b = SENSORS.find((sensor) => sensor.key === sensorB)!;
+  const labelA = `${sensorLabel(a.key, locale, technical)} (${a.unit})`;
+  const labelB = `${sensorLabel(b.key, locale, technical)} (${b.unit})`;
+  const sA = useMemo(() => buildGapAwareSeries(isConfirmed ? snapshot?.series ?? [] : [], (row) => extractSensor(row, sensorA)), [isConfirmed, snapshot, sensorA]);
+  const sB = useMemo(() => buildGapAwareSeries(isConfirmed ? snapshot?.series ?? [] : [], (row) => extractSensor(row, sensorB)), [isConfirmed, snapshot, sensorB]);
+  const status = failedCursor === cursorIdx
+    ? tr(locale, "Sensor observations unavailable", "Observasi sensor tidak tersedia")
+    : loading || !isConfirmed
+      ? tr(locale, "Synchronizing observations…", "Menyelaraskan observasi…")
+      : series.length ? tr(locale, "Confirmed historical observations", "Observasi historis terkonfirmasi")
+        : tr(locale, "No observations available", "Tidak ada observasi tersedia");
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <ViewHeader
         icon={Activity}
-        eyebrow="05 / SENSOR EVIDENCE"
-        title="Sensor explorer"
-        description="Compare causal telemetry signals around the active replay cursor without interpolating across observed-data gaps."
-        context="Trailing 360 observed windows · gap-aware plots"
+        eyebrow={tr(locale, "SENSOR EVIDENCE", "BUKTI SENSOR")}
+        title={tr(locale, "Sensor explorer", "Eksplorasi sensor")}
+        description={tr(locale, "Compare recorded measurements up to the selected time. Breaks in the lines indicate missing observation continuity.", "Bandingkan pengukuran tercatat hingga waktu terpilih. Garis terputus menandakan kontinuitas observasi yang terputus.")}
+        context={tr(locale, "Up to 360 observed windows · historical replay", "Hingga 360 window observasi · replay historis")}
       />
-      <div className="card">
+      <section className="card" data-testid="sensor-history" data-sync-state={isConfirmed ? "confirmed" : "pending"}>
         <div className="card-title">
-          <span>
-            Causal Sensor Explorer (Trailing 360 obs windows up to Replay Cursor){" "}
-            {loading ? "· Syncing..." : ""}
-          </span>
-          <div style={{ display: "flex", gap: 8 }}>
-            <select className="ctrl-select" value={sensorA} onChange={(e) => setSensorA(e.target.value)}>
-              {SENSOR_OPTIONS.map((o) => (
-                <option key={o.key} value={o.key}>
-                  Primary: {o.label}
-                </option>
-              ))}
-            </select>
-            <select className="ctrl-select" value={sensorB} onChange={(e) => setSensorB(e.target.value)}>
-              {SENSOR_OPTIONS.map((o) => (
-                <option key={o.key} value={o.key}>
-                  Secondary: {o.label}
-                </option>
-              ))}
-            </select>
+          <span>{tr(locale, "Sensor history", "Riwayat sensor")}</span>
+          <div className="sensor-selector-group">
+            {[{ key: "primary", selected: sensorA, set: setSensorA }, { key: "secondary", selected: sensorB, set: setSensorB }].map(({ key, selected, set }) => (
+              <select key={key} className="ctrl-select" value={selected}
+                aria-label={key === "primary" ? tr(locale, "Primary sensor", "Sensor utama") : tr(locale, "Secondary sensor", "Sensor pembanding")}
+                data-testid={`sensor-${key}-select`} onChange={(event) => set(event.target.value)}>
+                {SENSORS.map((sensor) => <option key={sensor.key} value={sensor.key}>
+                  {sensorLabel(sensor.key, locale, technical)} ({sensor.unit})
+                </option>)}
+              </select>
+            ))}
           </div>
         </div>
-        <PlotlyChart
-          height={330}
-          data={[
-            {
-              x: sA.x,
-              y: sA.y,
-              name: sensorA,
-              type: "scatter",
-              mode: "lines",
-              connectgaps: false,
-              line: { color: TOKENS.brand.telemetry_cyan, width: 2 },
-            },
-            {
-              x: sB.x,
-              y: sB.y,
-              name: sensorB,
-              yaxis: "y2",
-              type: "scatter",
-              mode: "lines",
-              connectgaps: false,
-              line: { color: TOKENS.brand.metro_yellow, width: 1.6 },
-            },
-          ]}
-          layout={{
-            yaxis: { title: sensorA },
-            yaxis2: { title: sensorB, overlaying: "y", side: "right", gridcolor: "rgba(0,0,0,0)" },
-          }}
-        />
-      </div>
+        <p className="sensor-method-note" role="status">{status}</p>
+        <p className="sensor-method-note">{tr(locale,
+          "Values summarize 60-second windows. Digital means show the fraction of samples in state 1; the low-pressure maximum indicates whether state 1 occurred. Different axes have different units and scales.",
+          "Nilai merangkum window 60 detik. Rata-rata sinyal digital menunjukkan proporsi sampel bernilai 1; maksimum sinyal tekanan rendah menunjukkan apakah nilai 1 pernah muncul. Kedua sumbu memiliki satuan dan skala berbeda.")}</p>
+        <PlotlyChart height={330} data={[
+          { x: sA.x, y: sA.y, name: labelA, type: "scatter", mode: "lines", connectgaps: false, line: { color: TOKENS.brand.telemetry_cyan, width: 2 } },
+          { x: sB.x, y: sB.y, name: labelB, yaxis: "y2", type: "scatter", mode: "lines", connectgaps: false, line: { color: TOKENS.brand.metro_yellow, width: 1.6 } },
+        ]} layout={{ yaxis: { title: labelA }, yaxis2: { title: labelB, overlaying: "y", side: "right", gridcolor: "rgba(0,0,0,0)" }, margin: { t: 36, r: 76, b: 42, l: 76 } }} />
+      </section>
 
-      <div className="grid-2">
-        <div className="card">
-          <div className="card-title">
-            <span>Training-Only 15-Sensor Pearson Correlation (Phase 1.4)</span>
-          </div>
-          <PlotlyChart
-            height={380}
-            data={[
-              {
-                z: corrZ,
-                x: corrNames,
-                y: corrNames,
-                type: "heatmap",
-                zmin: -1,
-                zmax: 1,
-                colorscale: [
-                  [0, "#2166AC"],
-                  [0.5, "#173046"],
-                  [1, "#E5484D"],
-                ],
-              },
-            ]}
-            layout={{ margin: { t: 16, r: 16, b: 90, l: 100 } }}
-          />
+      <details key={role} open={technical || role === "engineer"} className="sensor-reference-disclosure" data-testid="sensor-reference-disclosure">
+        <summary>{tr(locale, "Sensor relationships and reference data", "Hubungan antar sensor dan data referensi")}</summary>
+        <p className="sensor-method-note">{tr(locale, "Computed from training observations only. These are static reference statistics, not the current replay readings. Correlation does not establish causation.", "Dihitung hanya dari observasi training. Ini statistik referensi statis, bukan pembacaan pada waktu replay saat ini. Korelasi tidak membuktikan sebab-akibat.")}</p>
+        <div className="grid-2">
+          <section className="card">
+            <div className="card-title"><span>{tr(locale, "Sensor relationships", "Hubungan antar sensor")}</span></div>
+            {technical && <p className="sensor-method-note">Pearson correlation · Phase 1.4 · training only · 15 sensors</p>}
+            {corr.length ? <PlotlyChart height={380} data={[{
+              z: corrZ, x: corrNames.map((key) => sensorLabel(key, locale, technical)), y: corrNames.map((key) => sensorLabel(key, locale, technical)),
+              type: "heatmap", zmin: -1, zmax: 1, hoverongaps: false,
+              colorscale: [[0, "#2166AC"], [0.5, "#173046"], [1, "#E5484D"]],
+            }]} layout={{ margin: { t: 16, r: 16, b: 125, l: 150 }, xaxis: { tickangle: -55, automargin: true }, yaxis: { automargin: true } }} />
+            : <p className="sensor-method-note">{tr(locale, "Reference correlations unavailable", "Korelasi referensi tidak tersedia")}</p>}
+          </section>
+          <section className="card" style={{ overflowX: "auto" }}>
+            <div className="card-title"><span>{tr(locale, "Reference sensor statistics", "Statistik sensor referensi")}</span></div>
+            {technical && <p className="sensor-method-note">Phase 1.4 · 450,279 training raw readings</p>}
+            <table className="data-table">
+              <thead><tr><th>{tr(locale, "Statistic", "Statistik")}</th>{ANALOG_SENSORS.map((sensor) => <th key={sensor.raw} title={sensorLabel(sensor.raw, locale, true)}>{technical ? sensor.raw : sensor.label[locale]}</th>)}</tr></thead>
+              <tbody>{describe.map((row, i) => <tr key={i}>
+                <td>{String(row.stat)}</td>{ANALOG_SENSORS.map((sensor) => <td key={sensor.raw} className="font-mono-num">{displayNumber(row[sensor.raw], locale)}</td>)}
+              </tr>)}</tbody>
+            </table>
+          </section>
         </div>
-
-        <div className="card" style={{ overflowX: "auto" }}>
-          <div className="card-title">
-            <span>Training-Only Sensor Summary (450,279 Raw Readings)</span>
-          </div>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Stat</th>
-                <th>TP2</th>
-                <th>TP3</th>
-                <th>H1</th>
-                <th>DV_pres</th>
-                <th>Reservoirs</th>
-                <th>Oil_temp</th>
-                <th>Motor_I</th>
-              </tr>
-            </thead>
-            <tbody>
-              {describe.map((r, i) => (
-                <tr key={i}>
-                  <td style={{ fontWeight: 600 }}>{String(r.stat)}</td>
-                  {["TP2", "TP3", "H1", "DV_pressure", "Reservoirs", "Oil_temperature", "Motor_current"].map((col) => (
-                    <td key={col} className="font-mono-num">
-                      {formatNum(r[col] as number | null, 2)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      </details>
     </div>
   );
 }

@@ -1150,3 +1150,28 @@ select.ctrl-select {
   .role-selector-buttons { flex: 1; justify-content: flex-end; }
   .locale-selector { align-self: flex-start; }
 }
+
+/* Phase 2.6A.1: persona-specific evidence; theme palette remains unchanged. */
+.role-evidence { border-left: 3px solid var(--status-unknown); min-width: 0; }
+.role-status-anomaly { border-left-color: var(--status-anomaly); }
+.role-status-warning { border-left-color: var(--status-warning); }
+.role-status-no_alarm { border-left-color: var(--status-normal); }
+.role-evidence-heading { display: flex; align-items: flex-start; gap: 12px; }
+.role-evidence-heading > svg { flex-shrink: 0; margin-top: 4px; color: var(--metallic-silver); }
+.role-evidence-heading h2 { font-size: 19px; margin: 4px 0 6px; }
+.role-evidence-heading p { margin: 0; line-height: 1.5; }
+.role-evidence-note { margin: 10px 0 0; color: var(--metallic-silver); font-size: 12px; }
+.role-reading-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+.role-reading { display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--navy-elevated); border: 1px solid var(--border-subtle); border-radius: 8px; }
+.role-reading span { font-size: 12px; color: var(--metallic-silver); }
+.role-reading strong { font-size: 20px; }
+.role-reading small { font-size: 12px; font-weight: 400; }
+.role-single-column { display: grid; grid-template-columns: minmax(0, 1fr); }
+.role-single-column .support-card { overflow-x: auto; }
+.sensor-reference-disclosure { border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px; }
+.sensor-reference-disclosure > summary { cursor: pointer; font-weight: 600; padding: 4px; }
+.sensor-reference-disclosure > .grid-2 { margin-top: 12px; }
+.sensor-selector-group { display: flex; gap: 8px; flex-wrap: wrap; }
+.sensor-selector-group select { max-width: 100%; min-width: 0; }
+.sensor-method-note { color: var(--metallic-silver); font-size: 12px; line-height: 1.5; margin: 8px 0; }
+.role-btn:focus-visible, .locale-btn:focus-visible, .sensor-reference-disclosure > summary:focus-visible { outline: 2px solid var(--metro-yellow); outline-offset: 3px; }

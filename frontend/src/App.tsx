@@ -20,6 +20,7 @@ import { api } from "./api";
 import { ApuComponentId, TOKENS, ViewDetailMode } from "./tokens";
 import { EventSummary, ModelSpec, OverviewResponse, ReplaySliceResponse } from "./types";
 import { useExperience } from "./experience";
+import { modelLabel, scopeLabel, tr } from "./display";
 import { RoleSwitcher } from "./components/RoleSwitcher";
 import { OverviewView } from "./views/OverviewView";
 import { ReplayView } from "./views/ReplayView";
@@ -72,7 +73,7 @@ const NAV_LABELS = {
 export function App() {
   const { role, profile, locale, terms } = useExperience();
   const [page, setPage] = useState<PageId>("overview");
-  const [viewMode, setViewMode] = useState<ViewDetailMode>("simple");
+  const [viewMode, setViewMode] = useState<ViewDetailMode>(profile.defaultViewMode);
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [model, setModel] = useState<string>("M01_R2_residual_k3");
@@ -91,7 +92,7 @@ export function App() {
   // Role changes adjust information depth, while the confirmed replay snapshot stays shared.
   useEffect(() => {
     setViewMode(profile.defaultViewMode);
-  }, [profile.defaultViewMode]);
+  }, [role, profile.defaultViewMode]);
 
   // Initial load of overview, authoritative model registry, events, and initial event_4 cursor
   useEffect(() => {
@@ -187,7 +188,7 @@ export function App() {
             <div className="font-display brand-title">
               METROGUARD AI
             </div>
-            <div className="brand-subtitle">Porto Rail Intelligence V1.0</div>
+            <div className="brand-subtitle">Railway Asset Intelligence</div>
           </div>
         </div>
 
@@ -213,10 +214,11 @@ export function App() {
         <div className="sidebar-footer">
           <div className="sidebar-footer-label"><Wifi size={12} /> HISTORICAL DATA LINK</div>
           <div className="sidebar-model-line">
-            <Radar size={13} /> {confirmedSpec ? confirmedSpec.short_label : `${requestedSpec?.short_label ?? model} (syncing)`}
+            <Radar size={13} /> {modelLabel(confirmedSpec, role, locale)}
           </div>
-          <div className="sidebar-footer-copy">Exp: {confirmedSpec?.experiment_id ?? "syncing..."}</div>
-          <div className="sidebar-footer-copy">UCI MetroPT-3 · 158,852 windows</div>
+          <div className="sidebar-footer-copy">{scopeLabel(confirmedSpec, locale)}</div>
+          {role === "researcher" && <div className="sidebar-footer-copy">Exp: {confirmedSpec?.experiment_id ?? "—"}</div>}
+          <div className="sidebar-footer-copy">UCI MetroPT-3 · {tr(locale, "Historical dataset", "Dataset historis")}</div>
         </div>
       </aside>
 
@@ -229,8 +231,8 @@ export function App() {
             </div>
             <div className="topbar-subtitle">
               {locale === "id"
-                ? "Deteksi anomali temporal dan diagnostik recovery tekanan Air Production Unit (APU)"
-                : "Air Production Unit (APU) Temporal Anomaly & Pressure Recovery Diagnostics"}
+                ? "Deteksi anomali historis dan bukti pemulihan tekanan Air Production Unit (APU)"
+                : "Air Production Unit (APU) historical anomaly detection and recovery evidence"}
             </div>
           </div>
 
@@ -265,8 +267,8 @@ export function App() {
             >
               <BarChart3 size={13} />
               {confirmedReplay
-                ? `${terms.historicalReplay.toUpperCase()} · ${confirmedReplay.model_spec.experiment_id} · ${terms.notLiveTelemetry}`
-                : `${terms.historicalReplay.toUpperCase()} · SYNCING (${requestedSpec?.short_label ?? model} @ obs ${cursorIdx}) · ${terms.notLiveTelemetry}`}
+                ? `${terms.historicalReplay.toUpperCase()} · ${role === "researcher" ? confirmedReplay.model_spec.experiment_id : scopeLabel(confirmedReplay.model_spec, locale)} · ${terms.notLiveTelemetry}`
+                : `${terms.historicalReplay.toUpperCase()} · ${tr(locale, "Synchronizing", "Menyelaraskan")} · ${terms.notLiveTelemetry}`}
             </div>
           </div>
         </header>
@@ -284,7 +286,7 @@ export function App() {
             onClick={() => setPlaying((p) => !p)}
           >
             {playing ? <Pause size={14} /> : <Play size={14} />}
-            {playing ? "Pause" : "Play"}
+            {playing ? tr(locale, "Pause", "Jeda") : tr(locale, "Play", "Putar")}
           </button>
 
           <button
@@ -347,19 +349,19 @@ export function App() {
             onChange={(e) => setModel(e.target.value)}
           >
             {phase16Models.length > 0 && (
-              <optgroup label="Phase 1.6 Selected Demo & Controls (Retrospective)">
+              <optgroup label={tr(locale, "Exploratory historical models", "Model evaluasi historis eksploratif")}>
                 {phase16Models.map((m) => (
                   <option key={m.model_id} value={m.model_id}>
-                    {m.display_name}
+                    {modelLabel(m, role, locale)}
                   </option>
                 ))}
               </optgroup>
             )}
             {phase14Models.length > 0 && (
-              <optgroup label="Phase 1.4 Frozen Benchmark (E00–E06)">
+              <optgroup label={tr(locale, "Previously reviewed comparators", "Pembanding historis terdahulu")}>
                 {phase14Models.map((m) => (
                   <option key={m.model_id} value={m.model_id}>
-                    {m.display_name}
+                    {modelLabel(m, role, locale)}
                   </option>
                 ))}
               </optgroup>

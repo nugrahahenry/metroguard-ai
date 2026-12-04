@@ -20,8 +20,7 @@ export function RoleSwitcher() {
         <div className="role-selector-buttons">
           {(Object.keys(ROLE_PROFILES) as WorkstationRole[]).map((roleId) => {
             const Icon = ROLE_ICONS[roleId];
-            const item = ROLE_PROFILES[roleId];
-            const localized = locale === "id" ? ROLE_COPY.id[roleId] : ROLE_COPY.en[roleId];
+            const localized = ROLE_COPY[locale][roleId];
             return (
               <button
                 key={roleId}

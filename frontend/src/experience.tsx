@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type WorkstationRole = "supervisor" | "engineer" | "researcher";
 export type Locale = "en" | "id";
@@ -135,30 +135,40 @@ interface ExperienceContextValue {
 
 const ExperienceContext = createContext<ExperienceContextValue | null>(null);
 
+function readPreference(key: string): string | null {
+  try { return typeof window === "undefined" ? null : window.localStorage.getItem(key); }
+  catch { return null; }
+}
+
+function writePreference(key: string, value: string): void {
+  try { window.localStorage.setItem(key, value); }
+  catch { /* Session still works when browser storage is disabled. */ }
+}
+
 function readStoredRole(): WorkstationRole {
   if (typeof window === "undefined") return "supervisor";
-  const value = window.localStorage.getItem("metroguard-role");
+  const value = readPreference("metroguard-role");
   return value === "engineer" || value === "researcher" ? value : "supervisor";
 }
 
 function readStoredLocale(): Locale {
   if (typeof window === "undefined") return "en";
-  return window.localStorage.getItem("metroguard-locale") === "id" ? "id" : "en";
+  return readPreference("metroguard-locale") === "id" ? "id" : "en";
 }
 
 export function ExperienceProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<WorkstationRole>(readStoredRole);
   const [locale, setLocaleState] = useState<Locale>(readStoredLocale);
 
-  const setRole = (nextRole: WorkstationRole) => {
+  const setRole = useCallback((nextRole: WorkstationRole) => {
     setRoleState(nextRole);
-    window.localStorage.setItem("metroguard-role", nextRole);
-  };
+    writePreference("metroguard-role", nextRole);
+  }, []);
 
-  const setLocale = (nextLocale: Locale) => {
+  const setLocale = useCallback((nextLocale: Locale) => {
     setLocaleState(nextLocale);
-    window.localStorage.setItem("metroguard-locale", nextLocale);
-  };
+    writePreference("metroguard-locale", nextLocale);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -174,7 +184,7 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
       setRole,
       setLocale,
     }),
-    [role, locale]
+    [role, locale, setRole, setLocale]
   );
 
   return <ExperienceContext.Provider value={value}>{children}</ExperienceContext.Provider>;

@@ -6,6 +6,8 @@ import { AIDecisionInspector } from "../components/AIDecisionInspector";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { formatNum, formatPct } from "../utils";
 import { useExperience } from "../experience";
+import { modelLabel, scopeLabel, tr, finiteNumber } from "../display";
+import { RoleDecisionSummary } from "../components/RoleDecisionSummary";
 
 interface OverviewViewProps {
   overview: OverviewResponse;
@@ -34,7 +36,7 @@ export function OverviewView({
   onJumpToEvent,
   onJumpToFirstAlarm,
 }: OverviewViewProps) {
-  const { role, locale, profile, terms } = useExperience();
+  const { role, locale, roleCopy, terms } = useExperience();
   const { provenance, ablation, phase1_6_retro_comparison: retro16 } = overview;
 
   // Lookup live metrics for the active selected model (zero hardcoded fallback numbers!)
@@ -66,20 +68,19 @@ export function OverviewView({
     : m14
     ? String(m14.non_event_alarm_episodes ?? "Unavailable")
     : "Unavailable";
-  const unknownWin = m16
-    ? String(m16.unknown_windows ?? 0)
-    : activeSpec?.recovery_family === "R0"
-    ? "44 R0 unsupported (frozen legacy 0-fill)"
-    : "0";
+  const unknownWin = m16 ? String(m16.unknown_windows ?? "—") : "—";
 
   // Chart series matching active model's scope
-  const chartRows = activeSpec?.scope === "retrospective_exploratory" ? retro16 : ablation;
+  const chartRows = (activeSpec?.scope === "retrospective_exploratory" ? retro16 : ablation).filter(
+    (row) => finiteNumber(row.non_event_alarm_episodes_per_observed_day) !== null &&
+      finiteNumber(row.macro_event_coverage_eligible ?? row.mean_event_coverage) !== null
+  );
 
   return (
     <div className="overview-page">
       <section className="overview-intro">
         <div>
-          <div className="eyebrow"><TrainFront size={13} /> {locale === "id" ? "INTELIJEN ASET / KONTROL APU" : "ASSET INTELLIGENCE / APU CONTROL"}</div>
+          <div className="eyebrow"><TrainFront size={13} /> {locale === "id" ? "PEMANTAUAN ASET / APU" : "ASSET MONITORING / APU"}</div>
           <h1 className="overview-title">
             {role === "supervisor"
               ? locale === "id" ? "Kondisi kereta dalam satu pandangan" : "Train condition at a glance"
@@ -88,23 +89,26 @@ export function OverviewView({
               : locale === "id" ? "Bukti replay untuk analisis" : "Replay evidence for analysis"}
           </h1>
           <p className="overview-lede">
-            {profile.description} {locale === "id" ? "Semua mode membaca snapshot replay yang sama." : "Every mode reads the same confirmed replay snapshot."}
+            {roleCopy.description} {locale === "id" ? "Semua mode membaca snapshot replay yang sama." : "Every mode reads the same confirmed replay snapshot."}
           </p>
         </div>
         <div className="overview-intro-meta">
           <span className="meta-label">{locale === "id" ? "PERAN AKTIF" : "ACTIVE ROLE"}</span>
-          <strong>{profile.label}</strong>
+          <strong>{roleCopy.label}</strong>
           <span className="meta-label model-meta-label">{locale === "id" ? "MODEL AKTIF" : "ACTIVE MODEL"}</span>
-          <strong>{activeSpec?.short_label ?? activeModel}</strong>
-          <span>{activeSpec?.scope_label ?? "Synchronizing snapshot"}</span>
+          <strong>{modelLabel(activeSpec, role, locale)}</strong>
+          <span>{scopeLabel(activeSpec, locale)}</span>
         </div>
       </section>
 
+      <RoleDecisionSummary replay={replay} syncing={syncing || !replay} />
+
       <div className="notice-box provenance-notice">
-        <div className="notice-heading"><ShieldAlert size={14} /> {locale === "id" ? "Provenance ilmiah" : "Scientific provenance"}</div>
+        <div className="notice-heading"><ShieldAlert size={14} /> {tr(locale, "Evaluation context", "Konteks evaluasi")}</div>
         <div>
-          <strong>{activeSpec?.scope_label ?? "Verified Benchmark"}</strong> · {activeSpec?.summary_description ?? provenance.benchmark_note}
-          <span className="notice-footnote"> Non-event alarms are not verified false positives. No active alarm does not guarantee asset health.</span>
+          <strong>{scopeLabel(activeSpec, locale)}</strong>
+          <span className="notice-footnote"> {tr(locale, "Historical evaluation, not live monitoring. Non-event alarms are not verified false positives. No active alarm does not guarantee asset health.", "Evaluasi historis, bukan pemantauan langsung. Alarm di luar laporan bukan false positive terverifikasi. Tidak ada alarm bukan jaminan aset sehat.")}</span>
+          {role === "researcher" && <p>{activeSpec?.summary_description ?? provenance.benchmark_note}</p>}
         </div>
       </div>
 
@@ -143,7 +147,7 @@ export function OverviewView({
         </div>
       </div>
 
-      <section className="overview-metrics-section">
+      {role === "researcher" && <section className="overview-metrics-section" data-testid="overview-research-metrics">
         <div className="section-heading compact-heading">
           <div>
             <div className="eyebrow">03 / RESEARCH CONTEXT</div>
@@ -191,23 +195,24 @@ export function OverviewView({
           </div>
         </div>
         </div>
-      </section>
+      </section>}
 
       {/* Event Quick Jump + Scope-Matched Benchmark Scatter */}
-      <section className="overview-support-grid grid-2">
+      <section className={`overview-support-grid ${role === "researcher" ? "grid-2" : "role-single-column"}`}>
         <div className="card support-card">
           <div className="card-title">
-            <span>Reported Failure Intervals ({activeSpec?.short_label ?? activeModel})</span>
+            <span>{tr(locale, "Reported events", "Kejadian yang dilaporkan")} ({modelLabel(activeSpec, role, locale)})</span>
             <Database size={15} color={TOKENS.brand.telemetry_cyan} />
           </div>
+          <p className="sensor-method-note">{tr(locale, "Static reported-event reference, not a prediction at the replay cursor.", "Referensi kejadian yang dilaporkan, bukan prediksi pada waktu replay saat ini.")}</p>
           <table className="data-table">
             <thead>
               <tr>
-                <th>Event</th>
-                <th>Interval</th>
-                <th>Windows</th>
-                <th>{activeSpec?.short_label ?? activeModel} Status</th>
-                <th>Action</th>
+                <th>{tr(locale, "Event", "Kejadian")}</th>
+                <th>{tr(locale, "Interval", "Periode")}</th>
+                <th>{tr(locale, "Windows", "Window")}</th>
+                <th>{tr(locale, "Detection status", "Status deteksi")}</th>
+                <th>{tr(locale, "Action", "Aksi")}</th>
               </tr>
             </thead>
             <tbody>
@@ -231,41 +236,41 @@ export function OverviewView({
                     <td>
                       {detected === true ? (
                         <span style={{ color: TOKENS.status.normal, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          <CheckCircle2 size={13} /> Detected (+{formatNum(delay, 0)}m)
+                          <CheckCircle2 size={13} /> {tr(locale, "Detected", "Terdeteksi")} (+{formatNum(delay, 0)}m)
                         </span>
                       ) : detected === false ? (
                         <span style={{ color: TOKENS.status.anomaly, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          <AlertTriangle size={13} /> Missed
+                          <AlertTriangle size={13} /> {tr(locale, "Missed", "Tidak terdeteksi")}
                         </span>
                       ) : (
                         <span style={{ color: TOKENS.status.unknown, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          <HelpCircle size={13} /> Unavailable
+                          <HelpCircle size={13} /> {tr(locale, "Unavailable", "Tidak tersedia")}
                         </span>
                       )}
                     </td>
                     <td>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                         <button className="btn" onClick={() => onJumpToEvent(ev.id)}>
-                          Replay (-10m)
+                          {tr(locale, "Replay (-10m)", "Putar ulang (-10m)")}
                         </button>
-                        {detected === true && typeof firstAlarmIdx === "number" ? (
+                        {detected === true && typeof firstAlarmIdx === "number" && Number.isInteger(firstAlarmIdx) && firstAlarmIdx >= 0 ? (
                           <button
                             className="btn btn-primary"
                             data-testid={`jump-first-alarm-${ev.id}`}
                             onClick={() => onJumpToFirstAlarm(firstAlarmIdx)}
                             title={`Jump to verified first alarm at ${String(row?.first_alarm ?? "")}`}
                           >
-                            First Alarm (+{formatNum(delay, 0)}m)
+                            {tr(locale, "First Alarm", "Alarm pertama")} (+{formatNum(delay, 0)}m)
                           </button>
-                        ) : (
+                        ) : detected === false ? (
                           <span
                             data-testid={`missed-no-first-alarm-${ev.id}`}
                             style={{ fontSize: 11, color: "#94A3B8", alignSelf: "center" }}
                             title="This model did not detect this event; no verified first-alarm timestamp exists."
                           >
-                            Missed — No Alarm
+                            {tr(locale, "Missed — No Alarm", "Tidak terdeteksi — tanpa alarm")}
                           </span>
-                        )}
+                        ) : <span>{tr(locale, "First alarm unavailable", "Alarm pertama tidak tersedia")}</span>}
                       </div>
                     </td>
                   </tr>
@@ -275,7 +280,7 @@ export function OverviewView({
           </table>
         </div>
 
-        <div className="card support-card">
+        {role === "researcher" && <div className="card support-card">
           <div className="card-title">
             <span>
               {activeSpec?.scope === "retrospective_exploratory"
@@ -288,9 +293,9 @@ export function OverviewView({
             height={265}
             data={[
               {
-                x: chartRows.map((r) => Number(r.non_event_alarm_episodes_per_observed_day ?? 0)),
+                x: chartRows.map((r) => finiteNumber(r.non_event_alarm_episodes_per_observed_day)),
                 y: chartRows.map((r) =>
-                  Number((r.macro_event_coverage_eligible ?? r.mean_event_coverage ?? 0) as number) * 100
+                  finiteNumber(r.macro_event_coverage_eligible ?? r.mean_event_coverage) === null ? null : Number(r.macro_event_coverage_eligible ?? r.mean_event_coverage) * 100
                 ),
                 text: chartRows.map((r) => {
                   const id = String(r.model);
@@ -313,7 +318,7 @@ export function OverviewView({
               yaxis: { title: "Macro coverage (%)" },
             }}
           />
-        </div>
+        </div>}
       </section>
     </div>
   );
