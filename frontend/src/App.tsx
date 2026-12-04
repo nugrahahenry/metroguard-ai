@@ -1,3 +1,4 @@
+import { MotionControls, PlaybackMotionContext } from "./motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -240,6 +241,7 @@ export function App() {
           <div className="topbar-actions">
             <RoleSwitcher />
             <ThemeSwitcher />
+            <MotionControls />
             {/* Simple View vs Engineering View toggle */}
             <div data-testid="view-mode-toggle" className="view-mode-toggle">
               <button
@@ -372,6 +374,7 @@ export function App() {
           </div>
         </div>
 
+        <PlaybackMotionContext.Provider value={playing}>
         <main className="content-body">
           {error && (
             <div className="card" style={{ borderColor: "var(--ui-status-anomaly)", color: "var(--ui-status-anomaly)" }}>
@@ -445,6 +448,7 @@ export function App() {
             </>
           )}
         </main>
+        </PlaybackMotionContext.Provider>
       </div>
     </div>
   );

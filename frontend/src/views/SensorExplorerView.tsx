@@ -1,3 +1,4 @@
+import { SensorReadings, SensorRelationships } from "../components/SensorInteraction";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity } from "lucide-react";
 import { api } from "../api";
@@ -70,6 +71,9 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
   const labelB = `${sensorLabel(b.key, locale, technical)} (${b.unit})`;
   const sA = useMemo(() => buildGapAwareSeries(isConfirmed ? snapshot?.series ?? [] : [], (row) => extractSensor(row, sensorA)), [isConfirmed, snapshot, sensorA]);
   const sB = useMemo(() => buildGapAwareSeries(isConfirmed ? snapshot?.series ?? [] : [], (row) => extractSensor(row, sensorB)), [isConfirmed, snapshot, sensorB]);
+  // Only the last row of the confirmed causal slice may identify the current observation.
+  const currentRow = isConfirmed && series.length && series[series.length - 1].idx === cursorIdx
+    ? series[series.length - 1] : undefined;
   const status = failedCursor === cursorIdx
     ? tr(locale, "Sensor observations unavailable", "Observasi sensor tidak tersedia")
     : loading || !isConfirmed
@@ -105,15 +109,20 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
         <p className="sensor-method-note">{tr(locale,
           "Values summarize 60-second windows. Digital means show the fraction of samples in state 1; the low-pressure maximum indicates whether state 1 occurred. Different axes have different units and scales.",
           "Nilai merangkum window 60 detik. Rata-rata sinyal digital menunjukkan proporsi sampel bernilai 1; maksimum sinyal tekanan rendah menunjukkan apakah nilai 1 pernah muncul. Kedua sumbu memiliki satuan dan skala berbeda.")}</p>
+        <SensorReadings row={currentRow} keys={[sensorA, sensorB]} />
         <PlotlyChart height={330} data={[
           { x: sA.x, y: sA.y, name: labelA, type: "scatter", mode: "lines", connectgaps: false, line: { color: TOKENS.brand.telemetry_cyan, width: 2 } },
           { x: sB.x, y: sB.y, name: labelB, yaxis: "y2", type: "scatter", mode: "lines", connectgaps: false, line: { color: TOKENS.brand.metro_yellow, width: 1.6 } },
-        ]} layout={{ yaxis: { title: labelA }, yaxis2: { title: labelB, overlaying: "y", side: "right", gridcolor: "rgba(0,0,0,0)" }, margin: { t: 36, r: 76, b: 42, l: 76 } }} />
+        ]} layout={{ hovermode: "x unified", uirevision: `${sensorA}:${sensorB}`,
+          shapes: currentRow ? [{ type: "line", x0: currentRow.window_end, x1: currentRow.window_end, y0: 0, y1: 1, xref: "x", yref: "paper", line: { color: TOKENS.brand.metro_yellow, width: 1.5, dash: "dot" } }] : [],
+          xaxis: { showspikes: true, spikemode: "across", spikesnap: "cursor" },
+          yaxis: { title: labelA }, yaxis2: { title: labelB, overlaying: "y", side: "right", gridcolor: "rgba(0,0,0,0)" }, margin: { t: 36, r: 76, b: 42, l: 76 } }} />
       </section>
 
       <details key={role} open={technical || role === "engineer"} className="sensor-reference-disclosure" data-testid="sensor-reference-disclosure">
         <summary>{tr(locale, "Sensor relationships and reference data", "Hubungan antar sensor dan data referensi")}</summary>
         <p className="sensor-method-note">{tr(locale, "Computed from training observations only. These are static reference statistics, not the current replay readings. Correlation does not establish causation.", "Dihitung hanya dari observasi training. Ini statistik referensi statis, bukan pembacaan pada waktu replay saat ini. Korelasi tidak membuktikan sebab-akibat.")}</p>
+        <SensorRelationships primary={sensorA} secondary={sensorB} corr={corr} onSelect={setSensorB} />
         <div className="grid-2">
           <section className="card">
             <div className="card-title"><span>{tr(locale, "Sensor relationships", "Hubungan antar sensor")}</span></div>

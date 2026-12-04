@@ -1,3 +1,4 @@
+import { RecoveryEvidence } from "../components/RecoveryEvidence";
 import { useEffect, useState } from "react";
 import { ArrowRight, Gauge, HelpCircle } from "lucide-react";
 import { api } from "../api";
@@ -91,6 +92,7 @@ export function RecoveryAnalysisView({
               </span>
             </div>
 
+            <RecoveryEvidence row={cur} spec={spec} />
             {spec.recovery_family === "none" ? (
               <div className="notice-box" style={{ margin: 0 }}>
                 <HelpCircle size={14} style={{ display: "inline", marginRight: 6 }} />

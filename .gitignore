@@ -24,3 +24,6 @@ Thumbs.db
 
 # Local development handoffs and AI working notes
 /_local/dev-docs/
+
+# TypeScript incremental build cache
+*.tsbuildinfo

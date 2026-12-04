@@ -1,3 +1,6 @@
+import { useLayoutEffect } from "react";
+import { useMotion, usePlaybackMotion } from "../motion";
+import { createTelemetryMotion, type MotionGate } from "./assetStudio/telemetryMotion";
 import { buildRollingStock, buildApuAssembly } from "./assetStudio/geometry";
 import "./assetStudio/assetStudio.css";
 import { useTheme, type RenderPalette } from "../theme";
@@ -51,6 +54,14 @@ export function AssetInspector3D({
   const [expanded, setExpanded] = useState(false);
   const [fullscreenNotice, setFullscreenNotice] = useState("");
   const studioMode = selectedId !== "train_body" ? "component" : assemblyMode ? "apu" : "train";
+  const { reduced, quality } = useMotion();
+  const playing = usePlaybackMotion();
+  const gateRef = useRef<MotionGate>({ playing, reduced, syncing, current, studioMode, selectedId, isolated: isolated && studioMode === "component" });
+  const qualityRef = useRef(quality);
+  useLayoutEffect(() => {
+    gateRef.current = { playing, reduced, syncing, current, studioMode, selectedId, isolated: isolated && studioMode === "component" };
+    qualityRef.current = quality;
+  }, [playing, reduced, syncing, current, studioMode, selectedId, isolated, quality]);
 
   useEffect(() => {
     const update = () => setExpanded(document.fullscreenElement === studioRef.current);
@@ -213,6 +224,7 @@ export function AssetInspector3D({
     // Original procedural asset geometry, with the existing sensor mappings.
     buildRollingStock(register);
     const piping = buildApuAssembly(register, scene);
+    const telemetryMotion = createTelemetryMotion(scene, piping);
 
     // Neutral studio indicator: global model status, not a component diagnosis.
     const statusRing = new THREE.Mesh(
@@ -295,8 +307,33 @@ export function AssetInspector3D({
     renderer.domElement.addEventListener("pointerleave", clearHover);
 
     let raf = 0;
-    const animate = () => {
+    let lastFrame = 0;
+    let appliedQuality: string | undefined;
+    const animate = (now = performance.now()) => {
       raf = requestAnimationFrame(animate);
+      if (document.hidden) { lastFrame = now; return; }
+      const low = qualityRef.current === "low";
+      if (lastFrame && low && now - lastFrame < 30) return;
+      const delta = lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0;
+      lastFrame = now;
+      if (appliedQuality !== qualityRef.current) {
+        appliedQuality = qualityRef.current;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, low ? 1 : 1.5));
+        renderer.shadowMap.enabled = !low;
+        keyLight.castShadow = !low;
+        scene.traverse(object => {
+          if (object instanceof THREE.Mesh) {
+            const materials = Array.isArray(object.material) ? object.material : [object.material];
+            materials.forEach(material => { material.needsUpdate = true; });
+          }
+        });
+      }
+      telemetryMotion.update(delta, gateRef.current);
+      if (transitionRef.current.active && gateRef.current.reduced) {
+        camera.position.copy(transitionRef.current.targetPos);
+        controls.target.copy(transitionRef.current.targetLook);
+        transitionRef.current.active = false;
+      }
       if (transitionRef.current.active) {
         camera.position.lerp(transitionRef.current.targetPos, 0.085);
         controls.target.lerp(transitionRef.current.targetLook, 0.085);
@@ -473,6 +510,10 @@ export function AssetInspector3D({
         Selection highlights identify inspected components, not diagnosed damage. The studio beacon indicates overall model status.
       </p>
       {fullscreenNotice && <div className="asset-studio-note" role="status">{fullscreenNotice}</div>}
+      <p className="motion-note" data-testid="asset-motion-note">
+        Illustrative motor activity and schematic airflow · animation requires confirmed operating context and active replay.
+        Not measured RPM, flow rate or pipe routing. Pause, unknown, gaps and reduced motion stop data-driven animation.
+      </p>
 
       {/* Component Selector Pills (selecting a component does NOT alter replay timestamp) */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>

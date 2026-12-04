@@ -326,11 +326,13 @@ export function AIDecisionInspector({
           {/* Persistence streak visual blocks */}
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             {Array.from({ length: context.persistence_k }).map((_, idx) => {
-              const filled = context.streak >= idx + 1;
+              const filled = context.status !== "unknown" && context.streak >= idx + 1;
               return (
                 <div
                   key={idx}
+                  className="decision-streak-step"
                   style={{
+                    transition: "background-color 160ms ease",
                     flex: 1,
                     height: 22,
                     borderRadius: 5,
@@ -352,7 +354,7 @@ export function AIDecisionInspector({
               );
             })}
             <span className="font-mono-num" style={{ fontSize: 11, color: "var(--ui-soft)", minWidth: 52, textAlign: "right" }}>
-              {context.streak} / {context.persistence_k}
+              {context.status === "unknown" ? "—" : context.streak} / {context.persistence_k}
             </span>
           </div>
 

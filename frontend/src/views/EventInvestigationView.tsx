@@ -66,6 +66,8 @@ export function EventInvestigationView({
   const inspectedFirstAlarmIdx = inspectedRow?.first_alarm_idx as number | null | undefined;
   const inspectedDelay = inspectedRow?.detection_delay_minutes as number | null | undefined;
   const replayableModels = new Set(Object.keys(modelScores));
+  const eventSummary = events.find(ev => ev.id === selectedEvent);
+  const onsetIdx = eventSummary?.start_idx;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -106,7 +108,14 @@ export function EventInvestigationView({
           <button className="btn" onClick={() => onLoadInReplay(selectedEvent)}>
             <Play size={14} /> Replay {selectedEvent} (-10m)
           </button>
-          {inspectedDetected && typeof inspectedFirstAlarmIdx === "number" ? (
+          <button type="button" className="btn" data-testid="event-jump-onset-btn"
+            disabled={typeof onsetIdx !== "number" || onsetIdx < 0 || !Number.isInteger(onsetIdx)}
+            onClick={() => { if (typeof onsetIdx === "number" && onsetIdx >= 0 && Number.isInteger(onsetIdx)) onJumpToFirstAlarm(onsetIdx, targetInspectionModel); }}>
+            <Play size={14} /> First observed event window
+          </button>
+          {!confirmedDetail || !inspectedRow ? (
+            <span className="motion-note" role="status">Awaiting confirmed event evidence</span>
+          ) : inspectedDetected && typeof inspectedFirstAlarmIdx === "number" ? (
             <button
               className="btn btn-primary"
               data-testid="event-jump-first-alarm-btn"
@@ -116,7 +125,7 @@ export function EventInvestigationView({
               <Play size={14} /> Jump to {targetInspectionModel === "M01_R2_residual_k3" ? "M01+k3" : "E06"} First Alarm (+
               {formatNum(inspectedDelay, 0)}m)
             </button>
-          ) : (
+          ) : inspectedRow?.detected === false ? (
             <span
               className="badge"
               data-testid="event-missed-no-alarm-notice"
@@ -125,7 +134,7 @@ export function EventInvestigationView({
             >
               Missed ({targetInspectionModel === "E06_STRL" ? "E06_STRL" : targetInspectionModel}) — No First Alarm
             </span>
-          )}
+          ) : <span className="motion-note" role="status">Verified first-alarm index unavailable</span>}
         </div>
       </div>
 

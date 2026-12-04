@@ -1,0 +1,25 @@
+/* Motion and evidence presentation only; all numbers remain API-derived. */
+.motion-controls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.motion-controls label { display:flex; align-items:center; gap:5px; color:var(--ui-muted); font-size:11px; }
+.motion-controls select { max-width:105px; }
+.interaction-readings { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin:10px 0; }
+.interaction-reading,.interaction-panel { padding:12px; border:1px solid var(--ui-border); border-radius:9px; background:var(--ui-surface-alt); min-width:0; }
+.interaction-reading { display:flex; flex-direction:column; gap:5px; }
+.interaction-reading span,.interaction-reading small,.interaction-caption { font-size:12px; color:var(--ui-muted); line-height:1.45; }
+.interaction-reading strong { font-size:21px; color:var(--ui-cyan); }
+.interaction-panel h3 { font-size:15px; margin:0 0 6px; color:var(--ui-text); }
+.interaction-panel p { margin:6px 0; }
+.relationship-list { display:grid; gap:5px; margin-top:10px; }
+.relationship-row,.recovery-rate-row { display:grid; grid-template-columns:minmax(105px,1.2fr) minmax(60px,1fr) minmax(55px,auto); gap:10px; align-items:center; text-align:left; font-size:12px; }
+.relationship-row { border:1px solid var(--ui-border); background:var(--ui-surface); color:var(--ui-text); border-radius:6px; padding:8px; cursor:pointer; }
+.relationship-row[aria-pressed="true"] { border-color:var(--ui-cyan); background:var(--ui-control); }
+.relationship-row:focus-visible { outline:2px solid var(--ui-cyan); outline-offset:2px; }
+.correlation-track { position:relative; display:block; height:10px; background:var(--ui-inset); border:1px solid var(--ui-border); border-radius:3px; }
+.correlation-track::after { position:absolute; content:""; left:50%; top:-2px; bottom:-2px; width:1px; background:var(--ui-muted); }
+.correlation-track i { position:absolute; top:0; bottom:0; }
+.recovery-rate-row { margin:8px 0; }
+.motion-note { color:var(--ui-muted); font-size:11px; line-height:1.5; margin:6px 0; }
+:root[data-motion="reduced"] .app-shell *, :root[data-motion="reduced"] .app-shell *::before, :root[data-motion="reduced"] .app-shell *::after {
+  animation-duration:0.001ms!important; animation-iteration-count:1!important; transition-duration:0.001ms!important; scroll-behavior:auto!important;
+}
+@media (max-width:600px) { .interaction-readings { grid-template-columns:1fr; } .relationship-row,.recovery-rate-row { grid-template-columns:minmax(90px,1fr) minmax(40px,0.7fr) auto; gap:6px; } }
