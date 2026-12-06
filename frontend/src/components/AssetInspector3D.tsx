@@ -1,6 +1,9 @@
+import { createFrameScheduler } from "./assetStudio/frameScheduler";
+import { useExperience } from "../experience";
+import { tr, sensorLabel } from "../display";
 import { useLayoutEffect } from "react";
 import { useMotion, usePlaybackMotion } from "../motion";
-import { createTelemetryMotion, type MotionGate } from "./assetStudio/telemetryMotion";
+import { createTelemetryMotion, motionGate, type MotionGate } from "./assetStudio/telemetryMotion";
 import { buildRollingStock, buildApuAssembly } from "./assetStudio/geometry";
 import "./assetStudio/assetStudio.css";
 import { useTheme, type RenderPalette } from "../theme";
@@ -41,11 +44,14 @@ export function AssetInspector3D({
   syncing = false,
 }: AssetInspector3DProps) {
   const { palette } = useTheme();
+  const { locale, role } = useExperience();
+  const requestRenderRef = useRef<(() => void) | null>(null);
   const studioPaletteRef = useRef(palette);
   const applyStudioThemeRef = useRef<((next: RenderPalette) => void) | null>(null);
   useEffect(() => {
     studioPaletteRef.current = palette;
     applyStudioThemeRef.current?.(palette);
+    requestRenderRef.current?.();
   }, [palette]);
   const studioRef = useRef<HTMLDivElement | null>(null);
   const visibilityRef = useRef<((mode: "train" | "apu" | "component", id: ApuComponentId, isolate: boolean) => void) | null>(null);
@@ -61,6 +67,7 @@ export function AssetInspector3D({
   useLayoutEffect(() => {
     gateRef.current = { playing, reduced, syncing, current, studioMode, selectedId, isolated: isolated && studioMode === "component" };
     qualityRef.current = quality;
+    requestRenderRef.current?.();
   }, [playing, reduced, syncing, current, studioMode, selectedId, isolated, quality]);
 
   useEffect(() => {
@@ -112,6 +119,7 @@ export function AssetInspector3D({
       targetPos: new THREE.Vector3(...spec.cameraPos),
       targetLook: new THREE.Vector3(...spec.cameraTarget),
     };
+    requestRenderRef.current?.();
   };
 
   useEffect(() => {
@@ -137,8 +145,8 @@ export function AssetInspector3D({
       return;
     }
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    renderer.shadowMap.enabled = true;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualityRef.current === "low" ? 1 : 1.5));
+    renderer.shadowMap.enabled = qualityRef.current !== "low";
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.innerHTML = "";
@@ -158,7 +166,7 @@ export function AssetInspector3D({
     scene.add(ambientLight);
     const keyLight = new THREE.DirectionalLight("#FFFFFF", studioPaletteRef.current.keyIntensity);
     keyLight.position.set(6, 10, 8);
-    keyLight.castShadow = true;
+    keyLight.castShadow = qualityRef.current !== "low";
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.left = -6;
     keyLight.shadow.camera.right = 6;
@@ -269,6 +277,7 @@ export function AssetInspector3D({
     };
 
     const onPointerMove = (ev: PointerEvent) => {
+      if (ev.buttons !== 0) scheduler.request();
       const hit = getHitComponent(ev);
       setHoveredId(hit);
       renderer.domElement.style.cursor = hit ? "pointer" : "grab";
@@ -279,6 +288,7 @@ export function AssetInspector3D({
       downPos = { x: ev.clientX, y: ev.clientY };
       // Cancel auto-transition when user drags orbit manually
       transitionRef.current.active = false;
+      scheduler.request();
     };
     const onPointerUp = (ev: PointerEvent) => {
       const dist = Math.hypot(ev.clientX - downPos.x, ev.clientY - downPos.y);
@@ -299,6 +309,7 @@ export function AssetInspector3D({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      requestRenderRef.current?.();
     };
     window.addEventListener("resize", onResize);
     const resizeObserver = new ResizeObserver(onResize);
@@ -306,27 +317,24 @@ export function AssetInspector3D({
     const clearHover = () => setHoveredId(null);
     renderer.domElement.addEventListener("pointerleave", clearHover);
 
-    let raf = 0;
     let lastFrame = 0;
-    let appliedQuality: string | undefined;
-    const animate = (now = performance.now()) => {
-      raf = requestAnimationFrame(animate);
-      if (document.hidden) { lastFrame = now; return; }
+    let appliedQuality = qualityRef.current;
+    const scheduler = createFrameScheduler({
+      request: callback => requestAnimationFrame(callback),
+      cancel: id => cancelAnimationFrame(id),
+    }, now => {
       const low = qualityRef.current === "low";
-      if (lastFrame && low && now - lastFrame < 30) return;
-      const delta = lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0;
+      const motion = motionGate(gateRef.current);
+      const moving = motion.motor || motion.flow || transitionRef.current.active;
+      if (moving && lastFrame && low && now - lastFrame < 30 && appliedQuality === qualityRef.current) return true;
+      const delta = lastFrame && now - lastFrame < 150 ? Math.min((now - lastFrame) / 1000, 0.05) : 0;
       lastFrame = now;
       if (appliedQuality !== qualityRef.current) {
         appliedQuality = qualityRef.current;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, low ? 1 : 1.5));
         renderer.shadowMap.enabled = !low;
         keyLight.castShadow = !low;
-        scene.traverse(object => {
-          if (object instanceof THREE.Mesh) {
-            const materials = Array.isArray(object.material) ? object.material : [object.material];
-            materials.forEach(material => { material.needsUpdate = true; });
-          }
-        });
+        // Three.js selects the required shader variant; avoid invalidating every material.
       }
       telemetryMotion.update(delta, gateRef.current);
       if (transitionRef.current.active && gateRef.current.reduced) {
@@ -337,17 +345,38 @@ export function AssetInspector3D({
       if (transitionRef.current.active) {
         camera.position.lerp(transitionRef.current.targetPos, 0.085);
         controls.target.lerp(transitionRef.current.targetLook, 0.085);
-        if (camera.position.distanceTo(transitionRef.current.targetPos) < 0.04) {
+        if (camera.position.distanceTo(transitionRef.current.targetPos) < 0.04 &&
+            controls.target.distanceTo(transitionRef.current.targetLook) < 0.04) {
+          camera.position.copy(transitionRef.current.targetPos);
+          controls.target.copy(transitionRef.current.targetLook);
           transitionRef.current.active = false;
         }
       }
       controls.update();
       renderer.render(scene, camera);
+      return motion.motor || motion.flow || transitionRef.current.active;
+    });
+    requestRenderRef.current = scheduler.request;
+    // Wake idle scheduler when OrbitControls starts/wheels/drags, then continue through damping "change" tail.
+    controls.addEventListener("start", scheduler.request);
+    controls.addEventListener("change", scheduler.request);
+    controls.addEventListener("end", scheduler.request);
+    renderer.domElement.addEventListener("wheel", scheduler.request, { passive: true });
+    const onVisibility = () => {
+      lastFrame = 0;
+      scheduler.setVisible(!document.hidden);
     };
-    animate();
+    document.addEventListener("visibilitychange", onVisibility);
+    onVisibility();
 
     return () => {
-      cancelAnimationFrame(raf);
+      requestRenderRef.current = null;
+      controls.removeEventListener("start", scheduler.request);
+      controls.removeEventListener("change", scheduler.request);
+      controls.removeEventListener("end", scheduler.request);
+      renderer.domElement.removeEventListener("wheel", scheduler.request);
+      document.removeEventListener("visibilitychange", onVisibility);
+      scheduler.dispose();
       window.removeEventListener("resize", onResize);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener("pointerleave", clearHover);
@@ -390,6 +419,7 @@ export function AssetInspector3D({
         : TOKENS.status.unknown;
     mat.color.set(hex);
     mat.emissive.set(hex);
+    requestRenderRef.current?.();
   }, [current?.detection_status, syncing, viewMode, webglAvailable, onSelectComponent]);
 
   // Highlight selected/hovered meshes
@@ -411,11 +441,13 @@ export function AssetInspector3D({
         }
       });
     });
+    requestRenderRef.current?.();
   }, [selectedId, hoveredId, viewMode, webglAvailable, onSelectComponent]);
 
   // Apply visibility and focus after construction; never change replay cursor.
   useEffect(() => {
     visibilityRef.current?.(studioMode, selectedId, isolated);
+    requestRenderRef.current?.();
   }, [studioMode, selectedId, isolated, viewMode, webglAvailable, onSelectComponent]);
 
   useEffect(() => {
@@ -428,10 +460,11 @@ export function AssetInspector3D({
     } else {
       triggerCameraFocus(selectedId);
     }
+    requestRenderRef.current?.();
   }, [studioMode, selectedId, viewMode, webglAvailable, onSelectComponent]);
 
   const formatMetric = (key: string, decimals: number): string => {
-    if (!current) return "Unavailable";
+    if (!current || syncing) return "—";
     const val = (current as unknown as Record<string, unknown>)[key];
     if (typeof val !== "number" || !Number.isFinite(val)) return "Unavailable";
     return formatNum(val, decimals, "Unavailable");
@@ -441,7 +474,7 @@ export function AssetInspector3D({
     <div ref={studioRef} className="card asset-studio-card" data-testid="asset-inspector-card" data-studio-mode={studioMode}>
       <div className="card-title">
         <span>
-          Asset inspection studio · Historical replay
+          {tr(locale, "Asset inspection studio · Historical replay", "Studio inspeksi aset · Replay historis")}
         </span>
         <div style={{ display: "flex", gap: 6 }}>
           <button
@@ -464,7 +497,7 @@ export function AssetInspector3D({
               triggerCameraFocus("train_body");
             }}
           >
-            <RotateCcw size={14} /> Reset Camera
+            <RotateCcw size={14} /> {tr(locale, "Reset Camera", "Reset kamera")}
           </button>
         </div>
       </div>
@@ -478,8 +511,7 @@ export function AssetInspector3D({
             onSelectComponent("train_body");
             triggerCameraFocus("train_body");
           }}>
-          <Box size={14} /> Full train
-        </button>
+          <Box size={14} /> {tr(locale, "Full train", "Kereta utuh")}        </button>
         <button type="button" className="btn" data-testid="studio-apu-assembly"
           aria-pressed={studioMode === "apu"}
           onClick={() => {
@@ -487,17 +519,16 @@ export function AssetInspector3D({
             setIsolated(false);
             onSelectComponent("train_body");
           }}>
-          <Layers size={14} /> APU assembly
-        </button>
+          <Layers size={14} /> {tr(locale, "APU assembly", "Sistem APU")}        </button>
         <button type="button" className="btn" data-testid="studio-isolate-component"
           disabled={studioMode !== "component" || viewMode !== "3d" || !webglAvailable}
           aria-pressed={studioMode === "component" && isolated}
           onClick={() => setIsolated(value => !value)}>
-          {isolated && studioMode === "component" ? "Show assembly" : "Isolate component"}
+          {isolated && studioMode === "component" ? tr(locale, "Show assembly", "Tampilkan sistem") : tr(locale, "Isolate component", "Isolasi komponen")}
         </button>
         <button type="button" className="btn" data-testid="studio-fullscreen"
           aria-pressed={expanded} onClick={() => void toggleFullscreen()}>
-          {expanded ? "Exit fullscreen" : "Fullscreen"}
+          {expanded ? tr(locale, "Exit fullscreen", "Keluar layar penuh") : tr(locale, "Fullscreen", "Layar penuh")}
         </button>
       </div>
       <div className="asset-studio-breadcrumb" data-testid="studio-breadcrumb">
@@ -510,6 +541,7 @@ export function AssetInspector3D({
         Selection highlights identify inspected components, not diagnosed damage. The studio beacon indicates overall model status.
       </p>
       {fullscreenNotice && <div className="asset-studio-note" role="status">{fullscreenNotice}</div>}
+      <p className="product-note studio-render-note"><strong>{tr(locale, "Adaptive rendering", "Render adaptif")}</strong>{tr(locale, "Idle scenes sleep; camera changes and valid replay motion wake the viewport.", "Adegan diam berhenti dirender; perubahan kamera dan gerak replay yang valid mengaktifkan kembali viewport.")}</p>
       <p className="motion-note" data-testid="asset-motion-note">
         Illustrative motor activity and schematic airflow · animation requires confirmed operating context and active replay.
         Not measured RPM, flow rate or pipe routing. Pause, unknown, gaps and reduced motion stop data-driven animation.
@@ -678,7 +710,7 @@ export function AssetInspector3D({
                   border: "1px solid rgba(220,228,234,0.08)",
                 }}
               >
-                <span style={{ fontSize: 12, color: "var(--ui-soft)" }}>{s.label}</span>
+                <span style={{ fontSize: 12, color: "var(--ui-soft)" }}>{role === "researcher" ? s.label : sensorLabel(s.key, locale)}</span>
                 <span className="font-mono-num" style={{ fontSize: 13, fontWeight: 600, color: "var(--ui-cyan)" }}>
                   {formatMetric(s.key, s.decimals)} {s.unit}
                 </span>
@@ -689,7 +721,7 @@ export function AssetInspector3D({
           <div style={{ fontSize: 11, color: "var(--ui-muted)", marginTop: "auto" }}>
             Replay Window End:{" "}
             <span className="font-mono-num" data-testid="inspector-window-end">
-              {current?.window_end ?? "Syncing..."}
+              {syncing ? tr(locale, "Syncing...", "Menyelaraskan...") : current?.window_end ?? "—"}
             </span>
           </div>
         </div>

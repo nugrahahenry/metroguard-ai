@@ -1,3 +1,5 @@
+import { useExperience } from "../experience";
+import { tr } from "../display";
 import { useTheme, chartInk } from "../theme";
 import { OverviewResponse, ReplaySliceResponse } from "../types";
 import { Cpu } from "lucide-react";
@@ -20,6 +22,7 @@ export function OperatingStateView({
   requestedCursorIdx?: number;
   viewMode: ViewDetailMode;
 }) {
+  const { locale } = useExperience();
   const { palette } = useTheme();
   const counts = overview.state_counts;
   const totalRows = counts.reduce((acc, r) => acc + r.rows, 0);
@@ -31,12 +34,13 @@ export function OperatingStateView({
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <ViewHeader
         icon={Cpu}
-        eyebrow="06 / OPERATING CONTEXT"
-        title="Operating state"
-        description="Read compressor activity as operational context for the anomaly detector, with explicit separation from alarm status."
+        eyebrow={tr(locale, "OPERATING CONTEXT", "KONDISI OPERASI")}
+        title={tr(locale, "Operating state", "Kondisi operasi")}
+        description={tr(locale, "Read compressor activity as operational context for the anomaly detector, with explicit separation from alarm status.", "Pahami aktivitas kompresor sebagai konteks deteksi; kondisi operasi berbeda dari status alarm.")}
         context={replay && !syncing ? `${replay.current.operating_state ?? replay.current.window_state} · obs ${replay.cursor_idx}` : "Awaiting confirmed replay"}
       />
-      <div className="notice-box">
+      <p className="product-note">{tr(locale, "Operating state is inferred from motor current, not a confirmed failure label.", "Kondisi operasi diestimasi dari arus motor, bukan label kerusakan terkonfirmasi.")}</p>
+      <details className="product-method"><summary>{tr(locale, "How operating state is inferred", "Cara kondisi operasi ditentukan")}</summary><div>
         <strong>Operating State != Anomaly Status (Aggregation Method):</strong> Each raw telemetry sample
         (~0.1 Hz) is classified by <code>Motor_current</code> heuristics (<code>&lt;1.0 A</code> off,{" "}
         <code>1.0–&lt;5.5 A</code> offloaded, <code>5.5–&lt;8.5 A</code> loaded,{" "}
@@ -45,7 +49,7 @@ export function OperatingStateView({
         states inside <code>[window_start, window_end)</code> (breaking ties to the last sample&apos;s state) —{" "}
         <strong>not</strong> by thresholding <code>Motor_current_mean</code>. Operating state is context, not a
         PLC failure label.
-      </div>
+      </div></details>
 
       {replay && !syncing ? (
         <div
@@ -72,7 +76,7 @@ export function OperatingStateView({
       <div className="grid-2">
         <div className="card">
           <div className="card-title">
-            <span>Training-Only Operating State Distribution (450,279 Raw Rows)</span>
+            <span>{tr(locale, "Operating state distribution (training only)", "Distribusi kondisi operasi (data training)")}</span>
           </div>
           <PlotlyChart
             height={280}
@@ -96,7 +100,7 @@ export function OperatingStateView({
 
         <div className="card">
           <div className="card-title">
-            <span>Heuristic Definition &amp; State Recovery Reference (R0)</span>
+            <span>{tr(locale, "State definitions and R0 reference", "Definisi kondisi dan referensi R0")}</span>
           </div>
           <table className="data-table">
             <thead>
@@ -138,7 +142,7 @@ export function OperatingStateView({
 
       <div className="card">
         <div className="card-title">
-          <span>Replay Window State Sequence (Up to Cursor · Unknown Never Mapped to OFF)</span>
+          <span>{tr(locale, "Operating state history (up to selected time)", "Riwayat kondisi operasi (hingga waktu terpilih)")}</span>
         </div>
         <PlotlyChart
           height={240}

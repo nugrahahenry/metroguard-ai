@@ -1,3 +1,5 @@
+import { useExperience } from "../experience";
+import { tr } from "../display";
 import { useEffect, useRef, useState } from "react";
 import { Play, Search } from "lucide-react";
 import { api } from "../api";
@@ -18,6 +20,7 @@ export function EventInvestigationView({
   onLoadInReplay: (eventId: string) => void;
   onJumpToFirstAlarm: (cursorIdx: number, targetModel?: string) => void;
 }) {
+  const { locale } = useExperience();
   const [selectedEvent, setSelectedEvent] = useState("event_4");
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
   const [compareMode, setCompareMode] = useState<"m01" | "e05_e06">("m01");
@@ -73,9 +76,9 @@ export function EventInvestigationView({
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <ViewHeader
         icon={Search}
-        eyebrow="09 / EVENT REVIEW"
-        title="Event investigation"
-        description="Use the documented air-leak intervals to inspect sensor context, model traces, and detection timing for a focused case study."
+        eyebrow={tr(locale, "EVENT REVIEW", "INVESTIGASI KEJADIAN")}
+        title={tr(locale, "Event investigation", "Investigasi kejadian")}
+        description={tr(locale, "Use the documented air-leak intervals to inspect sensor context, model traces, and detection timing for a focused case study.", "Telusuri interval kebocoran yang dilaporkan, data sensor, jejak model, dan waktu deteksi.")}
         context={`Recommended demo path · Active global model: ${activeModel}`}
       />
       <div

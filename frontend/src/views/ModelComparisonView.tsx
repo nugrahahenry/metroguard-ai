@@ -1,3 +1,5 @@
+import { useExperience } from "../experience";
+import { tr } from "../display";
 import { useEffect, useState } from "react";
 import { GitCompare } from "lucide-react";
 import { api } from "../api";
@@ -7,6 +9,7 @@ import { formatNum, formatPct } from "../utils";
 import { ViewHeader } from "../components/ViewHeader";
 
 export function ModelComparisonView() {
+  const { locale } = useExperience();
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [tab, setTab] = useState<"frozen14" | "retro16" | "dev16">("retro16");
 
@@ -40,9 +43,9 @@ export function ModelComparisonView() {
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <ViewHeader
         icon={GitCompare}
-        eyebrow="08 / RESEARCH COMPARISON"
-        title="Model comparison"
-        description="Compare frozen benchmark evidence, retrospective exploratory results, and development-only diagnostics while keeping provenance scopes separate."
+        eyebrow={tr(locale, "RESEARCH COMPARISON", "PERBANDINGAN MODEL")}
+        title={tr(locale, "Model comparison", "Perbandingan model")}
+        description={tr(locale, "Compare frozen benchmark evidence, retrospective exploratory results, and development-only diagnostics while keeping provenance scopes separate.", "Bandingkan hasil benchmark, evaluasi historis eksploratif, dan diagnostik pengembangan secara terpisah.")}
         context="Scope-separated evidence · no final model claim"
       />
       <div
@@ -54,19 +57,19 @@ export function ModelComparisonView() {
             className={`btn ${tab === "retro16" ? "btn-primary" : ""}`}
             onClick={() => setTab("retro16")}
           >
-            Phase 1.6 Retrospective Exploratory (M00–M07 + Controls)
+            {tr(locale, "Exploratory historical evaluation", "Evaluasi historis eksploratif")}
           </button>
           <button
             className={`btn ${tab === "frozen14" ? "btn-primary" : ""}`}
             onClick={() => setTab("frozen14")}
           >
-            Phase 1.4 Frozen Benchmark (E00–E06)
+            {tr(locale, "Previously reviewed benchmark", "Benchmark yang telah ditinjau")}
           </button>
           <button
             className={`btn ${tab === "dev16" ? "btn-primary" : ""}`}
             onClick={() => setTab("dev16")}
           >
-            Phase 1.6 Development-Only (Fold A &amp; Fold B)
+            {tr(locale, "Development diagnostics (Fold A & Fold B)", "Diagnostik pengembangan (Fold A & Fold B)")}
           </button>
         </div>
         <span style={{ fontSize: 11, color: "var(--ui-muted)" }}>

@@ -1,3 +1,5 @@
+import { useExperience } from "../experience";
+import { tr } from "../display";
 import { EventSummary, ReplaySliceResponse } from "../types";
 import { History } from "lucide-react";
 import { ApuComponentId, FALLBACK_MODEL_META, TOKENS, ViewDetailMode } from "../tokens";
@@ -35,6 +37,7 @@ export function ReplayView({
   onSelectComponent,
   onJumpToEvent,
 }: ReplayViewProps) {
+  const { locale } = useExperience();
   if (!replay) {
     return (
       <div className="card" data-testid="replay-syncing-state">
@@ -107,9 +110,9 @@ export function ReplayView({
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <ViewHeader
         icon={History}
-        eyebrow="04 / TEMPORAL EVIDENCE"
-        title="Historical replay"
-        description="Move through observed windows while the asset view, model decision, and sensor tracks stay synchronized to one confirmed cursor."
+        eyebrow={tr(locale, "TEMPORAL EVIDENCE", "BUKTI HISTORIS")}
+        title={tr(locale, "Historical replay", "Replay historis")}
+        description={tr(locale, "Move through observed windows while the asset view, model decision, and sensor tracks stay synchronized to one confirmed cursor.", "Telusuri observasi historis; tampilan aset, keputusan AI dan sensor mengikuti waktu yang terkonfirmasi.")}
         context={`${spec.short_label} · ${replay.cursor_window_end} · ${replay.observed_windows_in_slice.toLocaleString()} observed windows`}
       />
       {/* Causal Replay Telemetry Bar */}

@@ -5,6 +5,7 @@ import { chartInk, useTheme, type RenderPalette } from "../theme";
 interface PlotlyChartProps {
   data: Plotly.Data[];
   layout?: Partial<Plotly.Layout>;
+  config?: Partial<Plotly.Config>;
   height?: number;
 }
 
@@ -29,7 +30,7 @@ function themeColors<T>(value: T, palette: RenderPalette, colorContext = false, 
   return value;
 }
 
-export function PlotlyChart({ data, layout, height = 340 }: PlotlyChartProps) {
+export function PlotlyChart({ data, layout, config, height = 340 }: PlotlyChartProps) {
   const divRef = useRef<HTMLDivElement | null>(null);
   const { palette } = useTheme();
 
@@ -56,8 +57,9 @@ export function PlotlyChart({ data, layout, height = 340 }: PlotlyChartProps) {
     }
     void Plotly.react(el, themeColors(data, palette), mergedLayout, {
       responsive: true, displaylogo: false, modeBarButtonsToRemove: ["lasso2d", "select2d"],
+      ...config,
     });
-  }, [data, layout, palette]);
+  }, [data, layout, config, palette]);
 
   // One observer per mounted chart, rather than a new observer for every telemetry update.
   useEffect(() => {

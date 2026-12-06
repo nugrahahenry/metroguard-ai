@@ -1,0 +1,30 @@
+/* Shared final presentation layer; no changes to historical evidence. */
+.content-body, .main-area, .topbar-heading, .topbar-actions,
+.overview-asset-column, .overview-decision-column, .view-header-copy,
+.grid-2 > *, .grid-3 > *, .grid-4 > *, .grid-asymmetric > * { min-width: 0; }
+.topbar-actions { flex-wrap: wrap; align-items: center; }
+.view-header { gap: 12px; flex-wrap: wrap; }
+.view-header-context { max-width: 100%; overflow-wrap: anywhere; }
+.card-title { gap: 8px; flex-wrap: wrap; }
+.card-title > span { min-width: 0; overflow-wrap: anywhere; }
+.card:has(> .data-table) { overflow-x: auto; }
+.card .data-table { font-variant-numeric: tabular-nums; }
+.btn:focus-visible, .nav-btn:focus-visible, .ctrl-select:focus-visible,
+.role-btn:focus-visible, .locale-btn:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--ui-cyan); outline-offset: 2px;
+}
+.product-method { background: var(--ui-surface-alt); border: 1px solid var(--ui-border);
+  border-radius: 8px; padding: 12px 14px; font-size: 12px; line-height: 1.6; color: var(--ui-soft); }
+.product-method > summary { cursor: pointer; font-weight: 600; color: var(--ui-text); }
+.product-method > div { margin-top: 8px; }
+.product-note { color: var(--ui-muted); font-size: 12px; line-height: 1.5; margin: 0; }
+.studio-render-note { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.studio-render-note strong { color: var(--ui-text); }
+@media(max-width: 1180px) {
+  .topbar-actions { justify-content: flex-start; }
+  .view-header-context { white-space: normal; }
+}
+@media(max-width: 760px) {
+  .asset-studio-toolbar .btn, .sensor-selector-group .ctrl-select { max-width: 100%; white-space: normal; }
+  .clock-bar { flex-wrap: wrap; }
+}

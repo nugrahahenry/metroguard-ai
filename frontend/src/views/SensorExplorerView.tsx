@@ -110,7 +110,7 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
           "Values summarize 60-second windows. Digital means show the fraction of samples in state 1; the low-pressure maximum indicates whether state 1 occurred. Different axes have different units and scales.",
           "Nilai merangkum window 60 detik. Rata-rata sinyal digital menunjukkan proporsi sampel bernilai 1; maksimum sinyal tekanan rendah menunjukkan apakah nilai 1 pernah muncul. Kedua sumbu memiliki satuan dan skala berbeda.")}</p>
         <SensorReadings row={currentRow} keys={[sensorA, sensorB]} />
-        <PlotlyChart height={330} data={[
+        <PlotlyChart height={330} config={{ scrollZoom: true }} data={[
           { x: sA.x, y: sA.y, name: labelA, type: "scatter", mode: "lines", connectgaps: false, line: { color: TOKENS.brand.telemetry_cyan, width: 2 } },
           { x: sB.x, y: sB.y, name: labelB, yaxis: "y2", type: "scatter", mode: "lines", connectgaps: false, line: { color: TOKENS.brand.metro_yellow, width: 1.6 } },
         ]} layout={{ hovermode: "x unified", uirevision: `${sensorA}:${sensorB}`,

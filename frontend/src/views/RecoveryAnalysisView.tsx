@@ -1,3 +1,5 @@
+import { useExperience } from "../experience";
+import { tr } from "../display";
 import { RecoveryEvidence } from "../components/RecoveryEvidence";
 import { useEffect, useState } from "react";
 import { ArrowRight, Gauge, HelpCircle } from "lucide-react";
@@ -26,6 +28,7 @@ export function RecoveryAnalysisView({
   viewMode = "simple",
   onOpenReplay,
 }: RecoveryAnalysisViewProps) {
+  const { locale } = useExperience();
   const [data, setData] = useState<Record<string, Array<Record<string, unknown>>> | null>(null);
 
   useEffect(() => {
@@ -53,9 +56,9 @@ export function RecoveryAnalysisView({
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <ViewHeader
         icon={Gauge}
-        eyebrow="07 / PRESSURE DIAGNOSTICS"
-        title="Recovery analysis"
-        description="Inspect current replay cursor recovery telemetry alongside static pre-event research diagnostics, kept strictly separated by provenance."
+        eyebrow={tr(locale, "PRESSURE DIAGNOSTICS", "PEMULIHAN TEKANAN")}
+        title={tr(locale, "Recovery analysis", "Analisis pemulihan")}
+        description={tr(locale, "Inspect current replay cursor recovery telemetry alongside static pre-event research diagnostics, kept strictly separated by provenance.", "Bandingkan pemulihan tekanan pada observasi terpilih dengan bukti penelitian statis yang disajikan terpisah.")}
         context={
           replay && !syncing
             ? `Confirmed cursor obs ${replay.cursor_idx} (${spec?.recovery_family ?? "—"}) + static pre-2020-04-18 plots`
@@ -66,7 +69,7 @@ export function RecoveryAnalysisView({
       {/* Section A: Confirmed Replay Cursor Recovery Evidence (Live-Synchronized Telemetry Slice) */}
       <section className="card" data-testid="recovery-cursor-evidence" style={{ borderColor: "rgba(0, 169, 214, 0.35)" }}>
         <div className="card-title">
-          <span>A. Confirmed Replay Cursor Recovery Evidence (Synchronized Telemetry Slice)</span>
+          <span>{tr(locale, "A. Current historical recovery evidence", "A. Bukti pemulihan pada observasi terpilih")}</span>
           {onOpenReplay && (
             <button className="btn" onClick={onOpenReplay}>
               Open in Historical Replay <ArrowRight size={13} />
@@ -155,7 +158,7 @@ export function RecoveryAnalysisView({
       <div className="grid-2">
         <div className="card">
           <div className="card-title">
-            <span>Phase 1.5 Chronological Fold MAE (Common Pairs)</span>
+            <span>{tr(locale, "Recovery estimation error · common pairs", "Galat estimasi pemulihan · pasangan bersama")}</span>
           </div>
           <PlotlyChart
             height={300}
@@ -175,7 +178,7 @@ export function RecoveryAnalysisView({
 
         <div className="card">
           <div className="card-title">
-            <span>Phase 1.6 Context Isolation: R-Global vs R0–R2 (Fold A & Fold B)</span>
+            <span>{tr(locale, "Effect of recovery context · Fold A & Fold B", "Pengaruh konteks pemulihan · Fold A & Fold B")}</span>
           </div>
           <PlotlyChart
             height={300}
@@ -200,7 +203,7 @@ export function RecoveryAnalysisView({
       <div className="grid-2">
         <div className="card">
           <div className="card-title">
-            <span>Loaded State Recovery by Pressure Bin & State Age (CAL Reference)</span>
+            <span>{tr(locale, "Loaded-state reference by pressure and state age (calibration)", "Referensi kondisi loaded berdasarkan tekanan dan usia kondisi (kalibrasi)")}</span>
           </div>
           <PlotlyChart
             height={290}
@@ -231,7 +234,7 @@ export function RecoveryAnalysisView({
 
         <div className="card">
           <div className="card-title">
-            <span>Calibration Daily Exceedance Concentration (P99.5)</span>
+            <span>{tr(locale, "Daily threshold exceedance (calibration P99.5)", "Penyimpangan harian melampaui ambang (kalibrasi P99.5)")}</span>
           </div>
           <PlotlyChart
             height={290}
