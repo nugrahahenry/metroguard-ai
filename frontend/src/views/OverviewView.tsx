@@ -78,48 +78,13 @@ export function OverviewView({
 
   return (
     <div className="overview-page">
-      <section className="overview-intro">
-        <div>
-          <div className="eyebrow"><TrainFront size={13} /> {locale === "id" ? "PEMANTAUAN ASET / APU" : "ASSET MONITORING / APU"}</div>
-          <h1 className="overview-title">
-            {role === "supervisor"
-              ? locale === "id" ? "Kondisi kereta dalam satu pandangan" : "Train condition at a glance"
-              : role === "engineer"
-              ? locale === "id" ? "Bukti kondisi aset saat ini" : "Current asset condition evidence"
-              : locale === "id" ? "Bukti replay untuk analisis" : "Replay evidence for analysis"}
-          </h1>
-          <p className="overview-lede">
-            {roleCopy.description} {locale === "id" ? "Semua mode membaca snapshot replay yang sama." : "Every mode reads the same confirmed replay snapshot."}
-          </p>
-        </div>
-        <div className="overview-intro-meta">
-          <span className="meta-label">{locale === "id" ? "PERAN AKTIF" : "ACTIVE ROLE"}</span>
-          <strong>{roleCopy.label}</strong>
-          <span className="meta-label model-meta-label">{locale === "id" ? "MODEL AKTIF" : "ACTIVE MODEL"}</span>
-          <strong>{modelLabel(activeSpec, role, locale)}</strong>
-          <span>{scopeLabel(activeSpec, locale)}</span>
-        </div>
-      </section>
-
-      <RoleDecisionSummary replay={replay} syncing={syncing || !replay} />
-
-      <div className="notice-box provenance-notice">
-        <div className="notice-heading"><ShieldAlert size={14} /> {tr(locale, "Evaluation context", "Konteks evaluasi")}</div>
-        <div>
-          <strong>{scopeLabel(activeSpec, locale)}</strong>
-          <span className="notice-footnote"> {tr(locale, "Historical evaluation, not live monitoring. Non-event alarms are not verified false positives. No active alarm does not guarantee asset health.", "Evaluasi historis, bukan pemantauan langsung. Alarm di luar laporan bukan false positive terverifikasi. Tidak ada alarm bukan jaminan aset sehat.")}</span>
-          {role === "researcher" && <p>{activeSpec?.summary_description ?? provenance.benchmark_note}</p>}
-        </div>
-      </div>
-
       <div className="overview-hero-grid">
         <div className="overview-asset-column">
           <div className="section-heading">
             <div>
-              <div className="eyebrow">01 / ASSET VIEW</div>
-              <h2>{locale === "id" ? "Inspeksi Air Production Unit" : "Air Production Unit inspection"}</h2>
+              <h2>{tr(locale, "Asset Studio", "Studio Aset")}</h2>
             </div>
-            <span className="section-caption">Replay-synchronized visual context</span>
+            <span className="section-caption">{tr(locale, "Confirmed replay context", "Konteks replay terkonfirmasi")}</span>
           </div>
           <AssetInspector3D
             current={replay?.current}
@@ -132,10 +97,9 @@ export function OverviewView({
         <div className="overview-decision-column">
           <div className="section-heading">
             <div>
-              <div className="eyebrow">02 / DECISION</div>
-              <h2>{role === "supervisor" ? locale === "id" ? "Apa yang perlu diperiksa" : "What needs attention" : locale === "id" ? "Apa yang dilihat AI sekarang" : "What the AI sees now"}</h2>
+              <h2>{role === "supervisor" ? tr(locale, "What needs attention", "Apa yang perlu diperiksa") : tr(locale, "AI decision evidence", "Bukti keputusan AI")}</h2>
             </div>
-            <span className="section-caption">Same confirmed replay snapshot</span>
+            <span className="section-caption">{tr(locale, "Same confirmed snapshot", "Snapshot terkonfirmasi yang sama")}</span>
           </div>
           <AIDecisionInspector
             context={replay?.decision_context}
@@ -147,11 +111,21 @@ export function OverviewView({
         </div>
       </div>
 
+      <RoleDecisionSummary replay={replay} syncing={syncing || !replay} />
+
+      <div className="notice-box provenance-notice">
+        <div className="notice-heading"><ShieldAlert size={14} /> {tr(locale, "Evaluation context", "Konteks evaluasi")}</div>
+        <div>
+          <strong>{scopeLabel(activeSpec, locale)}</strong>
+          <span className="notice-footnote"> {tr(locale, "Historical evaluation, not live monitoring. Non-event alarms are not verified false positives. No active alarm does not guarantee asset health.", "Evaluasi historis, bukan pemantauan langsung. Alarm di luar laporan bukan false positive terverifikasi. Tidak ada alarm bukan jaminan aset sehat.")}</span>
+          {role === "researcher" && <p>{activeSpec?.summary_description ?? provenance.benchmark_note}</p>}
+        </div>
+      </div>
+
       {role === "researcher" && <section className="overview-metrics-section" data-testid="overview-research-metrics">
         <div className="section-heading compact-heading">
           <div>
-            <div className="eyebrow">03 / RESEARCH CONTEXT</div>
-            <h2>{role === "researcher" ? terms.researchEvidence : locale === "id" ? "Bukti di balik tampilan ini" : "Evidence behind the current view"}</h2>
+            <h2>{role === "researcher" ? terms.researchEvidence : tr(locale, "Evidence behind the current view", "Bukti di balik tampilan ini")}</h2>
           </div>
           <span className="section-caption">Aggregate benchmark metrics · not live telemetry</span>
         </div>

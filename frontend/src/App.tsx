@@ -3,11 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   BarChart3,
+  CircleHelp,
   Cpu,
   Gauge,
   GitCompare,
   History,
-  Layers,
   Pause,
   Play,
   Radar,
@@ -22,8 +22,7 @@ import { ApuComponentId, TOKENS, ViewDetailMode } from "./tokens";
 import { EventSummary, ModelSpec, OverviewResponse, ReplaySliceResponse } from "./types";
 import { useExperience } from "./experience";
 import { modelLabel, scopeLabel, tr } from "./display";
-import { RoleSwitcher } from "./components/RoleSwitcher";
-import { ThemeSwitcher } from "./components/ThemeSwitcher";
+import { HelpDialog, SettingsButton, SettingsDialog } from "./components/WorkspaceDialogs";
 import { OverviewView } from "./views/OverviewView";
 import { ReplayView } from "./views/ReplayView";
 import { SensorExplorerView } from "./views/SensorExplorerView";
@@ -75,7 +74,14 @@ const NAV_LABELS = {
 export function App() {
   const { role, profile, locale, terms } = useExperience();
   const [page, setPage] = useState<PageId>("overview");
-  const [viewMode, setViewMode] = useState<ViewDetailMode>(profile.defaultViewMode);
+  const [viewMode, setViewMode] = useState<ViewDetailMode>(() => {
+    try {
+      const stored = window.localStorage.getItem("metroguard-view-mode");
+      return stored === "engineering" || stored === "simple" ? stored : profile.defaultViewMode;
+    } catch {
+      return profile.defaultViewMode;
+    }
+  });
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [model, setModel] = useState<string>("M01_R2_residual_k3");
@@ -88,15 +94,16 @@ export function App() {
   const [syncing, setSyncing] = useState<boolean>(false);
   const [selectedComponent, setSelectedComponent] = useState<ApuComponentId>("train_body");
   const [error, setError] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const reqSeqRef = useRef<number>(0);
   const seekSeqRef = useRef<number>(0);
   const seekControllerRef = useRef<AbortController | null>(null);
 
-  // Role changes adjust information depth, while the confirmed replay snapshot stays shared.
   useEffect(() => {
-    setViewMode(profile.defaultViewMode);
-  }, [role, profile.defaultViewMode]);
+    try { window.localStorage.setItem("metroguard-view-mode", viewMode); } catch { /* session preference still applies */ }
+  }, [viewMode]);
 
   // Initial load of overview, authoritative model registry, events, and initial event_4 cursor
   useEffect(() => {
@@ -241,12 +248,12 @@ export function App() {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="sidebar-footer-label"><Wifi size={12} /> HISTORICAL DATA LINK</div>
+          <div className="sidebar-footer-label"><Wifi size={12} /> {tr(locale, "HISTORICAL DATA LINK", "TAUTAN DATA HISTORIS")}</div>
           <div className="sidebar-model-line">
             <Radar size={13} /> {modelLabel(confirmedSpec, role, locale)}
           </div>
           <div className="sidebar-footer-copy">{scopeLabel(confirmedSpec, locale)}</div>
-          {role === "researcher" && <div className="sidebar-footer-copy">Exp: {confirmedSpec?.experiment_id ?? "—"}</div>}
+          {role === "researcher" && <div className="sidebar-footer-copy">{tr(locale, "Experiment", "Eksperimen")}: {confirmedSpec?.experiment_id ?? "—"}</div>}
           <div className="sidebar-footer-copy">UCI MetroPT-3 · {tr(locale, "Historical dataset", "Dataset historis")}</div>
         </div>
       </aside>
@@ -254,38 +261,20 @@ export function App() {
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-heading">
-            <div className="topbar-kicker">PORTO RAIL INTELLIGENCE / CONTROL ROOM</div>
-            <div className="font-heading topbar-title">
-              {locale === "id" ? "Workstation Pemantauan Kondisi Kereta" : "Railway Condition Monitoring Workstation"}
-            </div>
-            <div className="topbar-subtitle">
-              {locale === "id"
-                ? "Deteksi anomali historis dan bukti pemulihan tekanan Air Production Unit (APU)"
-                : "Air Production Unit (APU) historical anomaly detection and recovery evidence"}
+            <div className="topbar-brandline">
+              <div className="topbar-mark">MG</div>
+              <div>
+                <div className="topbar-title">METROGUARD AI</div>
+                <div className="topbar-page-title" data-testid="page-title">{NAV_LABELS[locale][page]}</div>
+              </div>
             </div>
           </div>
 
           <div className="topbar-actions">
-            <RoleSwitcher />
-            <ThemeSwitcher />
-            <MotionControls />
-            {/* Simple View vs Engineering View toggle */}
-            <div data-testid="view-mode-toggle" className="view-mode-toggle">
-              <button
-                data-testid="btn-simple-view"
-                className={`btn ${viewMode === "simple" ? "btn-primary" : ""}`}
-                style={{ border: "none" }}
-                onClick={() => setViewMode("simple")}
-              >
-                <Layers size={13} /> {locale === "id" ? "Tampilan Ringkas" : "Simple View"}
-              </button>
-              <button
-                data-testid="btn-engineering-view"
-                className={`btn ${viewMode === "engineering" ? "btn-primary" : ""}`}
-                style={{ border: "none" }}
-                onClick={() => setViewMode("engineering")}
-              >
-                <Cpu size={13} /> {locale === "id" ? "Tampilan Engineering" : "Engineering View"}
+            <div className="shell-utility-actions">
+              <SettingsButton onClick={() => setSettingsOpen(true)} />
+              <button type="button" className="shell-action" data-testid="help-open" onClick={() => setHelpOpen(true)} aria-label={tr(locale, "Open help", "Buka bantuan")} title={tr(locale, "Help", "Bantuan")}>
+                <CircleHelp size={15} /><span>{tr(locale, "Help", "Bantuan")}</span>
               </button>
             </div>
 
@@ -328,17 +317,17 @@ export function App() {
           <button
             className="btn clock-btn"
             onClick={() => setCursorIdx((c) => Math.max(0, c - 15))}
-            title="Step back 15 observed 60 s windows (may span >15 calendar min across gaps)"
+            title={tr(locale, "Step back 15 observed 60-second windows", "Mundur 15 window observasi 60 detik")}
           >
-            <SkipBack size={14} /> -15 obs
+            <SkipBack size={14} /> {tr(locale, "−15 obs", "−15 obs")}
           </button>
           <button
             className="btn clock-btn"
             data-testid="step-forward-btn"
             onClick={() => setCursorIdx((c) => Math.min(maxIdx, c + 15))}
-            title="Step forward 15 observed 60 s windows (may span >15 calendar min across gaps)"
+            title={tr(locale, "Step forward 15 observed 60-second windows", "Maju 15 window observasi 60 detik")}
           >
-            +15 obs <SkipForward size={14} />
+            {tr(locale, "+15 obs", "+15 obs")} <SkipForward size={14} />
           </button>
 
           <div className="clock-scrubber">
@@ -372,10 +361,10 @@ export function App() {
             value={speed}
             onChange={(e) => setSpeed(Number(e.target.value))}
           >
-            <option value={1}>1x (1 obs/tick)</option>
-            <option value={5}>5x (5 obs/tick)</option>
-            <option value={20}>20x (20 obs/tick)</option>
-            <option value={60}>60x (60 obs/tick)</option>
+            <option value={1}>1x ({tr(locale, "1 obs/tick", "1 obs/tick")})</option>
+            <option value={5}>5x ({tr(locale, "5 obs/tick", "5 obs/tick")})</option>
+            <option value={20}>20x ({tr(locale, "20 obs/tick", "20 obs/tick")})</option>
+            <option value={60}>60x ({tr(locale, "60 obs/tick", "60 obs/tick")})</option>
           </select>
 
           <select
@@ -410,12 +399,12 @@ export function App() {
         <main className="content-body">
           {error && (
             <div className="card" style={{ borderColor: "var(--ui-status-anomaly)", color: "var(--ui-status-anomaly)" }}>
-              <strong>API / Sync Notice:</strong> {error}
+              <strong>{tr(locale, "API / sync notice", "Pemberitahuan API / sinkronisasi")}:</strong> {error}
             </div>
           )}
 
           {!overview ? (
-            <div className="card">Connecting to MetroGuard Replay Engine...</div>
+            <div className="card">{tr(locale, "Connecting to MetroGuard replay engine…", "Menghubungkan ke mesin replay MetroGuard…")}</div>
           ) : (
             <>
               {page === "overview" && (
@@ -482,6 +471,14 @@ export function App() {
         </main>
         </PlaybackMotionContext.Provider>
       </div>
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        onResetDefaults={() => setViewMode("simple")}
+      />
+      <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );
 }

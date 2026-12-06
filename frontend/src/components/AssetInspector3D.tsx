@@ -482,10 +482,10 @@ export function AssetInspector3D({
             data-testid="toggle-3d-2d-btn"
             disabled={!webglAvailable}
             onClick={() => setViewMode((v) => (v === "3d" ? "2d" : "3d"))}
-            title="Switch between interactive 3D and 2D APU schematic"
+            title={tr(locale, "Switch between interactive 3D and 2D APU schematic", "Beralih antara skema APU 3D dan 2D")}
           >
             {viewMode === "3d" ? <Layers size={14} /> : <Box size={14} />}
-            {!webglAvailable ? "2D schematic · WebGL unavailable" : viewMode === "3d" ? "2D Schematic" : "3D View"}
+            {!webglAvailable ? tr(locale, "2D schematic · WebGL unavailable", "Skema 2D · WebGL tidak tersedia") : viewMode === "3d" ? tr(locale, "2D Schematic", "Skema 2D") : tr(locale, "3D View", "Tampilan 3D")}
           </button>
           <button
             className="btn"
@@ -532,53 +532,15 @@ export function AssetInspector3D({
         </button>
       </div>
       <div className="asset-studio-breadcrumb" data-testid="studio-breadcrumb">
-        <span>Rolling stock</span>
-        {studioMode !== "train" && <><span aria-hidden="true">›</span><strong>Air Production Unit</strong></>}
+        <span>{tr(locale, "Rolling stock", "Armada kereta")}</span>
+        {studioMode !== "train" && <><span aria-hidden="true">›</span><strong>{tr(locale, "Air Production Unit", "Unit produksi udara")}</strong></>}
         {studioMode === "component" && <><span aria-hidden="true">›</span><strong>{selectedSpec.name}</strong></>}
       </div>
-      <p className="asset-studio-note">
-        Illustrative geometry and pipe routing, not verified installation drawings.
-        Selection highlights identify inspected components, not diagnosed damage. The studio beacon indicates overall model status.
-      </p>
-      {fullscreenNotice && <div className="asset-studio-note" role="status">{fullscreenNotice}</div>}
-      <p className="product-note studio-render-note"><strong>{tr(locale, "Adaptive rendering", "Render adaptif")}</strong>{tr(locale, "Idle scenes sleep; camera changes and valid replay motion wake the viewport.", "Adegan diam berhenti dirender; perubahan kamera dan gerak replay yang valid mengaktifkan kembali viewport.")}</p>
-      <p className="motion-note" data-testid="asset-motion-note">
-        Illustrative motor activity and schematic airflow · animation requires confirmed operating context and active replay.
-        Not measured RPM, flow rate or pipe routing. Pause, unknown, gaps and reduced motion stop data-driven animation.
-      </p>
 
-      {/* Component Selector Pills (selecting a component does NOT alter replay timestamp) */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
-        {APU_COMPONENTS.map((comp) => {
-          const active = comp.id === selectedId && studioMode !== "apu";
-          return (
-            <button
-              key={comp.id}
-              data-testid={`apu-pill-${comp.id}`}
-              aria-pressed={active}
-              onClick={() => {
-                setAssemblyMode(false);
-                if (comp.id === "train_body") setIsolated(false);
-                onSelectComponent(comp.id);
-              }}
-              className="btn"
-              style={{
-                padding: "4px 9px",
-                fontSize: 11,
-                borderColor: active ? TOKENS.brand.metro_yellow : undefined,
-                backgroundColor: active ? "rgba(245,196,0,0.16)" : undefined,
-                color: active ? "var(--ui-accent-text)" : undefined,
-              }}
-            >
-              {comp.name}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className={compact ? "" : "grid-asymmetric"} style={{ gap: 14 }}>
+      <div className={`asset-studio-grid ${compact ? "" : "grid-asymmetric"}`} style={{ gap: 14 }}>
         {/* Viewport: 3D Three.js or 2D Schematic Fallback */}
         <div
+          className="asset-studio-viewport"
           style={{
             borderRadius: 8,
             overflow: "hidden",
@@ -652,13 +614,14 @@ export function AssetInspector3D({
             }}
           >
             {viewMode === "3d"
-              ? "Drag to orbit · Scroll to zoom · Click APU module to focus"
-              : "2D Fallback Mode (WebGL-independent) · Click module to inspect"}
+              ? tr(locale, "Drag to orbit · Scroll to zoom · Click APU module to focus", "Geser untuk orbit · Scroll untuk zoom · Klik modul APU untuk fokus")
+              : tr(locale, "2D Fallback Mode (WebGL-independent) · Click module to inspect", "Mode fallback 2D (independen dari WebGL) · Klik modul untuk memeriksa")}
           </div>
         </div>
 
         {/* Selected Component Sensor Inspector */}
         <div
+          className="asset-studio-inspector-panel"
           data-testid="component-sensor-panel"
           style={{
             background: "var(--ui-inset)",
@@ -676,7 +639,7 @@ export function AssetInspector3D({
               <div style={{ fontSize: 11, color: "var(--ui-accent-text)", fontWeight: 700 }}>
                 {selectedSpec.subsystem}
               </div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ui-text)" }}>{studioMode === "apu" ? "APU system overview" : selectedSpec.name}</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ui-text)" }}>{studioMode === "apu" ? tr(locale, "APU system overview", "Ringkasan sistem APU") : selectedSpec.name}</div>
             </div>
             {syncing && current ? (
               <span className="badge" style={{ color: "var(--ui-cyan)", backgroundColor: "rgba(0,169,214,0.14)" }}>
@@ -703,7 +666,7 @@ export function AssetInspector3D({
             <DetectionBadge status={current.detection_status} />
           )}
 
-          <div style={{ fontSize: 12, color: "var(--ui-soft)", lineHeight: 1.45 }}>{studioMode === "apu" ? "Select any component to inspect its associated historical sensor readings. Geometry and routing are illustrative." : selectedSpec.description}</div>
+          <div style={{ fontSize: 12, color: "var(--ui-soft)", lineHeight: 1.45 }}>{studioMode === "apu" ? tr(locale, "Select any component to inspect its associated historical sensor readings. Geometry and routing are illustrative.", "Pilih komponen untuk memeriksa bacaan sensor historis terkait. Geometri dan jalur bersifat ilustratif.") : selectedSpec.description}</div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {selectedSpec.sensors.map((s) => (
@@ -727,12 +690,50 @@ export function AssetInspector3D({
           </div>
 
           <div style={{ fontSize: 11, color: "var(--ui-muted)", marginTop: "auto" }}>
-            Replay Window End:{" "}
+            {tr(locale, "Replay Window End", "Akhir Window Replay")}:{" "}
             <span className="font-mono-num" data-testid="inspector-window-end">
               {current?.window_end ?? "—"}{syncing && current ? ` · ${tr(locale, "pending update", "menunggu pembaruan")}` : ""}
             </span>
           </div>
         </div>
+      </div>
+
+      {fullscreenNotice && <div className="asset-studio-note" role="status">{fullscreenNotice}</div>}
+      <p className="asset-studio-note">
+        {tr(locale, "Illustrative geometry and pipe routing, not verified installation drawings. Selection highlights identify inspected components, not diagnosed damage. The studio beacon indicates overall model status.", "Geometri dan jalur pipa bersifat ilustratif, bukan gambar instalasi terverifikasi. Sorotan seleksi menunjukkan komponen yang diperiksa, bukan kerusakan terdiagnosis. Beacon studio menunjukkan status model secara keseluruhan.")}
+      </p>
+      <p className="product-note studio-render-note"><strong>{tr(locale, "Adaptive rendering", "Render adaptif")}</strong>{tr(locale, "Idle scenes sleep; camera changes and valid replay motion wake the viewport.", "Adegan diam berhenti dirender; perubahan kamera dan gerak replay yang valid mengaktifkan kembali viewport.")}</p>
+      <p className="motion-note" data-testid="asset-motion-note">
+        {tr(locale, "Illustrative motor activity and schematic airflow · animation requires confirmed operating context and active replay. Not measured RPM, flow rate or pipe routing. Pause, unknown, gaps and reduced motion stop data-driven animation.", "Aktivitas motor dan aliran udara bersifat ilustratif · animasi memerlukan konteks operasi terkonfirmasi dan replay aktif. Bukan pengukuran RPM, laju aliran, atau jalur pipa. Pause, unknown, gap, dan mode gerak rendah menghentikan animasi berbasis data.")}
+      </p>
+
+      {/* Component Selector Pills (selecting a component does NOT alter replay timestamp) */}
+      <div className="asset-studio-pills" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {APU_COMPONENTS.map((comp) => {
+          const active = comp.id === selectedId && studioMode !== "apu";
+          return (
+            <button
+              key={comp.id}
+              data-testid={`apu-pill-${comp.id}`}
+              aria-pressed={active}
+              onClick={() => {
+                setAssemblyMode(false);
+                if (comp.id === "train_body") setIsolated(false);
+                onSelectComponent(comp.id);
+              }}
+              className="btn"
+              style={{
+                padding: "4px 9px",
+                fontSize: 11,
+                borderColor: active ? TOKENS.brand.metro_yellow : undefined,
+                backgroundColor: active ? "rgba(245,196,0,0.16)" : undefined,
+                color: active ? "var(--ui-accent-text)" : undefined,
+              }}
+            >
+              {comp.name}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

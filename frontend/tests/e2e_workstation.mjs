@@ -44,11 +44,19 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   assert.equal(selectedModel, "M01_R2_residual_k3", "Default demo model must be M01_R2_residual_k3");
 
   const simpleReason = await page.locator('[data-testid="decision-reason-text"]').innerText();
-  await page.click('[data-testid="btn-engineering-view"]');
+  await page.click('[data-testid="settings-open"]');
+  await page.waitForSelector('[data-testid="settings-dialog"]');
+  await page.selectOption('[data-testid="settings-detail-mode"]', "engineering");
+  await page.click('[data-testid="settings-dialog"] .btn-primary');
+  await page.waitForSelector('[data-testid="settings-dialog"]', { state: "detached" });
   await page.waitForTimeout(200);
   const engReason = await page.locator('[data-testid="decision-reason-text"]').innerText();
   assert.notEqual(engReason, simpleReason, "Engineering View must show distinct technical evidence from Simple View");
-  await page.click('[data-testid="btn-simple-view"]');
+  await page.click('[data-testid="settings-open"]');
+  await page.waitForSelector('[data-testid="settings-dialog"]');
+  await page.selectOption('[data-testid="settings-detail-mode"]', "simple");
+  await page.click('[data-testid="settings-dialog"] .btn-primary');
+  await page.waitForSelector('[data-testid="settings-dialog"]', { state: "detached" });
   await page.waitForTimeout(200);
 
   const canvasBox = await page.locator('[data-testid="threejs-viewport"] canvas').boundingBox();
@@ -126,7 +134,11 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
 
   // Model switching between Phase 1.6 (M01+k3) and Phase 1.4 (E06, E01, E00)
   // Technical experiment_id strings intentionally surface under Researcher role (Phase 2.6A/E)
+  await page.click('[data-testid="settings-open"]');
+  await page.waitForSelector('[data-testid="settings-dialog"]');
   await page.click('[data-testid="role-researcher"]');
+  await page.click('[data-testid="settings-dialog"] .btn-primary');
+  await page.waitForSelector('[data-testid="settings-dialog"]', { state: "detached" });
   await page.selectOption('[data-testid="model-select"]', "E06_STRL");
   await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="E06_STRL"]');
   assert((await page.locator('[data-testid="active-provenance-pill"]').innerText()).includes("phase1_4/run_001"));
@@ -144,7 +156,11 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.selectOption('[data-testid="model-select"]', "M01_R2_residual_k3");
   await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="M01_R2_residual_k3"]');
   assert((await page.locator('[data-testid="active-provenance-pill"]').innerText()).includes("phase1_6/retrospective_exploratory_001"));
+  await page.click('[data-testid="settings-open"]');
+  await page.waitForSelector('[data-testid="settings-dialog"]');
   await page.click('[data-testid="role-supervisor"]');
+  await page.click('[data-testid="settings-dialog"] .btn-primary');
+  await page.waitForSelector('[data-testid="settings-dialog"]', { state: "detached" });
 
   if (takeAllShots) await saveShot(page, "03_historical_replay.png", true);
   console.log(`PASS [${viewport.width}x${viewport.height}]: Replay, playback & E/M model switching`);
@@ -281,23 +297,31 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   if (takeAllShots) {
     await page.click('[data-testid="nav-overview"]');
     await page.waitForSelector('[data-testid="asset-inspector-card"]');
+    await page.click('[data-testid="settings-open"]');
+    await page.waitForSelector('[data-testid="settings-dialog"]');
     await page.click('[data-testid="theme-dark"]');
     await page.waitForSelector('[data-testid="theme-switcher"][data-resolved-theme="dark"]');
     await page.selectOption('[data-testid="motion-preference"]', "reduced");
     assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), "reduced");
     await page.selectOption('[data-testid="graphics-quality"]', "standard");
     assert.equal(await page.evaluate(() => document.documentElement.dataset.graphics), "standard");
+    await page.click('[data-testid="settings-dialog"] .btn-primary');
+    await page.waitForSelector('[data-testid="settings-dialog"]', { state: "detached" });
     await page.click('[data-testid="studio-apu-assembly"]');
     assert.equal(await page.locator('[data-testid="asset-inspector-card"]').getAttribute("data-studio-mode"), "apu");
     await page.click('[data-testid="apu-pill-dryer_towers"]');
     await page.click('[data-testid="studio-isolate-component"]');
     assert.equal(await page.locator('[data-testid="studio-isolate-component"]').getAttribute("aria-pressed"), "true");
+    await page.click('[data-testid="settings-open"]');
+    await page.waitForSelector('[data-testid="settings-dialog"]');
     await page.click('[data-testid="locale-id"]');
     assert.equal(await page.locator('[data-testid="workstation-experience"]').getAttribute("data-locale"), "id");
     await page.click('[data-testid="locale-en"]');
     await page.click('[data-testid="theme-light"]');
     await page.selectOption('[data-testid="graphics-quality"]', "low");
     await page.selectOption('[data-testid="motion-preference"]', "system");
+    await page.click('[data-testid="settings-dialog"] .btn-primary');
+    await page.waitForSelector('[data-testid="settings-dialog"]', { state: "detached" });
     console.log(`PASS [${viewport.width}x${viewport.height}]: Phase 2.6 theme/motion/studio/locale regression`);
   }
 
