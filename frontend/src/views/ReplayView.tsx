@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useExperience } from "../experience";
 import { tr } from "../display";
 import { EventSummary, ReplaySliceResponse } from "../types";
@@ -38,6 +39,8 @@ export function ReplayView({
   onJumpToEvent,
 }: ReplayViewProps) {
   const { locale } = useExperience();
+  const [followCursor, setFollowCursor] = useState(true);
+  const [zoomRevision, setZoomRevision] = useState(0);
   if (!replay) {
     return (
       <div className="card" data-testid="replay-syncing-state">
@@ -106,8 +109,12 @@ export function ReplayView({
       ? "R0 State-Only Recovery"
       : "No Recovery Reference Used";
 
+  const followRange = rows.length > 1
+    ? [rows[Math.max(0, rows.length - 60)].window_end, rows[rows.length - 1].window_end]
+    : undefined;
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div data-testid="replay-view" data-sync-state={syncing ? "syncing" : "confirmed"} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <ViewHeader
         icon={History}
         eyebrow={tr(locale, "TEMPORAL EVIDENCE", "BUKTI HISTORIS")}
@@ -130,7 +137,7 @@ export function ReplayView({
           )}
           {syncing && (
             <span className="badge" style={{ color: "var(--ui-cyan)", background: "rgba(0,169,214,0.14)" }}>
-              Syncing snapshot...
+              {tr(locale, "Last confirmed snapshot shown · pending", "Snapshot terakhir ditampilkan · menunggu")}
             </span>
           )}
         </div>
@@ -145,6 +152,22 @@ export function ReplayView({
             <option value={240}>240 obs windows (4h obs)</option>
             <option value={720}>720 obs windows (12h obs)</option>
           </select>
+          <button
+            className={`btn ${followCursor ? "btn-primary" : ""}`}
+            data-testid="follow-cursor-btn"
+            onClick={() => { setFollowCursor(true); setZoomRevision((value) => value + 1); }}
+            title={tr(locale, "Keep the latest confirmed cursor in view", "Pertahankan cursor terkonfirmasi terbaru dalam tampilan")}
+          >
+            {tr(locale, "Follow cursor", "Ikuti cursor")}
+          </button>
+          <button
+            className="btn"
+            data-testid="reset-replay-zoom-btn"
+            onClick={() => { setFollowCursor(false); setZoomRevision((value) => value + 1); }}
+            title={tr(locale, "Reset chart zoom", "Reset zoom grafik")}
+          >
+            {tr(locale, "Reset view", "Reset tampilan")}
+          </button>
           {events.map((ev) => (
             <button key={ev.id} className="btn" onClick={() => onJumpToEvent(ev.id)}>
               {ev.id}
@@ -270,6 +293,8 @@ export function ReplayView({
             ]}
             layout={{
               shapes,
+              uirevision: `replay-pressure-${replay.model}-${zoomRevision}`,
+              xaxis: followCursor && followRange ? { range: followRange, autorange: false } : { autorange: true },
               yaxis: { title: "Pressure (bar)", gridcolor: "rgba(220,228,234,0.1)" },
               yaxis2: {
                 title: "Rate (bar/min)",
@@ -327,6 +352,8 @@ export function ReplayView({
             ]}
             layout={{
               shapes,
+              uirevision: `replay-score-${replay.model}-${zoomRevision}`,
+              xaxis: followCursor && followRange ? { range: followRange, autorange: false } : { autorange: true },
               yaxis: { title: "Anomaly Score (Not Probability)", gridcolor: "rgba(220,228,234,0.1)" },
             }}
           />

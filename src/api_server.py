@@ -8,6 +8,7 @@ reveals future alarm status beyond the shared replay cursor.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from functools import lru_cache
 from pathlib import Path
@@ -30,6 +31,26 @@ DB_PATH = ROOT / "outputs/phase2_cache/metroguard_replay.sqlite"
 TOKENS_PATH = ROOT / "configs/design-tokens.json"
 
 ALL_MODELS = list(MODEL_REGISTRY.keys())
+
+_SEEK_TIMESTAMP_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?)$"
+)
+
+
+def _normalize_seek_timestamp(value: str) -> str:
+    """Normalize a documented naive timestamp without inventing a timezone."""
+    if not _SEEK_TIMESTAMP_RE.fullmatch(value):
+        raise HTTPException(
+            status_code=422,
+            detail="timestamp must use ISO local time YYYY-MM-DD HH:MM:SS (or T separator), without a timezone",
+        )
+    try:
+        parsed = pd.Timestamp(value.replace("T", " "))
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="timestamp is not a valid calendar time") from exc
+    if parsed.tzinfo is not None:
+        raise HTTPException(status_code=422, detail="timestamp must not include a timezone")
+    return parsed.strftime("%Y-%m-%d %H:%M:%S")
 
 
 def _get_con() -> sqlite3.Connection:
@@ -444,6 +465,7 @@ def replay_seek(
     offset_minutes: int = Query(default=-10, ge=-720, le=720),
     timestamp: str | None = Query(default=None),
 ) -> dict[str, Any]:
+    normalized_timestamp = _normalize_seek_timestamp(timestamp) if timestamp is not None else None
     art = _load_static_artifacts()
     con = _get_con()
     try:
@@ -459,7 +481,7 @@ def replay_seek(
         elif timestamp is not None:
             row = con.execute(
                 "SELECT idx, window_end FROM windows WHERE window_end >= ? ORDER BY idx ASC LIMIT 1",
-                (timestamp,),
+                (normalized_timestamp,),
             ).fetchone()
         else:
             row = con.execute("SELECT idx, window_end FROM windows ORDER BY idx ASC LIMIT 1").fetchone()
@@ -631,6 +653,9 @@ def replay_slice(
             "threshold_label": spec.threshold_label,
             "persistence_k": k,
             "cursor_idx": clamped_cursor,
+            "requested_cursor_idx": cursor_idx,
+            "requested_lookback_windows": lookback_windows,
+            "clamped": clamped_cursor != cursor_idx,
             "max_idx": max_idx,
             "cursor_window_end": cur["window_end"],
             "observed_windows_in_slice": len(annotated),
@@ -662,6 +687,10 @@ def sensors_slice(
         ).fetchall()
         return {
             "cursor_idx": clamped,
+            "requested_cursor_idx": cursor_idx,
+            "requested_lookback_windows": lookback_windows,
+            "clamped": clamped != cursor_idx,
+            "max_idx": max_idx,
             "series": _annotate_gaps([dict(r) for r in rows]),
             "sensor_describe": art["sensor_describe"],
             "sensor_correlation": art["sensor_correlation"],

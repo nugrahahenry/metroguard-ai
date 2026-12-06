@@ -35,6 +35,10 @@ export const api = {
   sensorsSlice: (cursorIdx: number, lookback = 360, signal?: AbortSignal) =>
     getJson<{
       cursor_idx: number;
+      requested_cursor_idx?: number;
+      requested_lookback_windows?: number;
+      clamped?: boolean;
+      max_idx?: number;
       series: import("./types").ReplayWindowRow[];
       sensor_describe: Array<Record<string, unknown>>;
       sensor_correlation: Array<Record<string, unknown>>;

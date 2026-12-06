@@ -66,6 +66,34 @@ class ApiServerTests(unittest.TestCase):
         self.assertEqual(rep_e01["current"]["active_recovery_family"], "none")
         self.assertIsNone(rep_e01["current"]["active_expected_rate"])
 
+    def test_seek_rejects_malformed_timestamp_without_boundary_fallback(self):
+        response = self.client.get("/api/replay/seek?timestamp=not-a-timestamp")
+        self.assertIn(response.status_code, (400, 422))
+        self.assertIn("timestamp", response.json()["detail"])
+
+        iso_t = self.client.get("/api/replay/seek?timestamp=2020-04-19T04:16:00")
+        spaced_t = self.client.get("/api/replay/seek?timestamp=2020-04-19%2004:16:00")
+        self.assertEqual(iso_t.status_code, 200)
+        self.assertEqual(iso_t.json(), spaced_t.json())
+
+    def test_replay_and_sensor_contract_reports_cursor_clamping(self):
+        replay = self.client.get(
+            "/api/replay/slice?model=M01_R2_residual_k3&cursor_idx=9999999&lookback_windows=20"
+        )
+        self.assertEqual(replay.status_code, 200)
+        replay_body = replay.json()
+        self.assertTrue(replay_body["clamped"])
+        self.assertEqual(replay_body["requested_cursor_idx"], 9999999)
+        self.assertEqual(replay_body["cursor_idx"], replay_body["max_idx"])
+        self.assertEqual(replay_body["requested_lookback_windows"], 20)
+
+        sensors = self.client.get("/api/sensors/slice?cursor_idx=9999999&lookback_windows=20")
+        self.assertEqual(sensors.status_code, 200)
+        sensor_body = sensors.json()
+        self.assertTrue(sensor_body["clamped"])
+        self.assertEqual(sensor_body["requested_cursor_idx"], 9999999)
+        self.assertEqual(sensor_body["cursor_idx"], sensor_body["max_idx"])
+
     def test_unknown_window_status_explicit(self):
         con = sqlite3.connect(DB_PATH)
         try:

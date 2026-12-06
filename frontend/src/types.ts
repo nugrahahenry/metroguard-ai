@@ -100,6 +100,9 @@ export interface ReplaySliceResponse {
   threshold_label?: string;
   persistence_k: number;
   cursor_idx: number;
+  requested_cursor_idx?: number;
+  requested_lookback_windows?: number;
+  clamped?: boolean;
   max_idx: number;
   cursor_window_end: string;
   observed_windows_in_slice: number;

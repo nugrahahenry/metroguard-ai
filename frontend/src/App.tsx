@@ -90,6 +90,8 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
 
   const reqSeqRef = useRef<number>(0);
+  const seekSeqRef = useRef<number>(0);
+  const seekControllerRef = useRef<AbortController | null>(null);
 
   // Role changes adjust information depth, while the confirmed replay snapshot stays shared.
   useEffect(() => {
@@ -117,8 +119,15 @@ export function App() {
       .replaySlice(model, cursorIdx, lookback, controller.signal)
       .then((res) => {
         if (mySeq !== reqSeqRef.current) return;
+        const expectedCursor = Math.min(cursorIdx, res.max_idx);
+        const responseLookback = res.requested_lookback_windows ?? lookback;
+        if (res.model !== model || res.cursor_idx !== expectedCursor || responseLookback !== lookback) {
+          throw new Error("Replay response did not match the requested model, cursor, or lookback.");
+        }
         setReplay(res);
         setMaxIdx(res.max_idx);
+        // The API may clamp an out-of-range cursor. Keep the shared clock canonical.
+        if (cursorIdx !== expectedCursor) setCursorIdx(expectedCursor);
         setSyncing(false);
         setError(null);
       })
@@ -150,9 +159,19 @@ export function App() {
 
   const handleJumpToEvent = useCallback(async (eventId: string) => {
     setPlaying(false);
-    const res = await api.seek({ event_id: eventId, offset_minutes: -10 });
-    setCursorIdx(res.cursor_idx);
-    setPage("replay");
+    const seq = ++seekSeqRef.current;
+    seekControllerRef.current?.abort();
+    const controller = new AbortController();
+    seekControllerRef.current = controller;
+    try {
+      const res = await api.seek({ event_id: eventId, offset_minutes: -10 }, controller.signal);
+      if (seq !== seekSeqRef.current) return;
+      setCursorIdx(res.cursor_idx);
+      setPage("replay");
+    } catch (err) {
+      if (controller.signal.aborted || (err as { name?: string })?.name === "AbortError") return;
+      if (seq === seekSeqRef.current) setError(String(err));
+    }
   }, []);
 
   const handleJumpToFirstAlarm = useCallback((cursorIdxTarget: number, targetModelId?: string) => {
@@ -167,9 +186,17 @@ export function App() {
     setSelectedComponent(id);
   }, []);
 
-  // Strict confirmed snapshot synchronization: never expose a stale replay payload under a newer model or cursor
-  const isReplayConfirmed = Boolean(replay && replay.model === model && replay.cursor_idx === cursorIdx);
-  const confirmedReplay = isReplayConfirmed ? replay : undefined;
+  // Keep the last response mounted while a newer request is pending. Its own model,
+  // cursor and timestamp remain visible; syncing state prevents it being mistaken for
+  // the newly requested snapshot.
+  const expectedReplayCursor = replay ? Math.min(cursorIdx, replay.max_idx) : cursorIdx;
+  const isReplayConfirmed = Boolean(
+    replay &&
+      replay.model === model &&
+      replay.cursor_idx === expectedReplayCursor &&
+      (replay.requested_lookback_windows ?? lookback) === lookback,
+  );
+  const confirmedReplay = replay;
   const registry: ModelSpec[] = overview?.registry ?? [];
   const requestedSpec = registry.find((m) => m.model_id === model);
   const confirmedSpec = confirmedReplay?.model_spec;
@@ -265,13 +292,18 @@ export function App() {
             <div
               className="provenance-pill"
               data-testid="active-provenance-pill"
-              data-sync-state={confirmedReplay ? "confirmed" : "syncing"}
+              data-sync-state={isReplayConfirmed ? "confirmed" : confirmedReplay ? "syncing" : "initial"}
+              data-snapshot-state={isReplayConfirmed ? "confirmed" : confirmedReplay ? "pending" : "initial"}
               data-confirmed-model={confirmedReplay?.model ?? ""}
               data-confirmed-cursor={confirmedReplay?.cursor_idx ?? ""}
+              data-requested-model={model}
+              data-requested-cursor={cursorIdx}
             >
               <BarChart3 size={13} />
-              {confirmedReplay
+              {confirmedReplay && isReplayConfirmed
                 ? `${terms.historicalReplay.toUpperCase()} · ${role === "researcher" ? confirmedReplay.model_spec.experiment_id : scopeLabel(confirmedReplay.model_spec, locale)} · ${terms.notLiveTelemetry}`
+                : confirmedReplay
+                ? `${terms.historicalReplay.toUpperCase()} · ${tr(locale, "Last confirmed snapshot", "Snapshot terakhir terkonfirmasi")} · ${confirmedReplay.model} · obs ${confirmedReplay.cursor_idx} · ${tr(locale, "pending", "menunggu")}: ${model} / obs ${cursorIdx}`
                 : `${terms.historicalReplay.toUpperCase()} · ${tr(locale, "Synchronizing", "Menyelaraskan")} · ${terms.notLiveTelemetry}`}
             </div>
           </div>
@@ -330,7 +362,7 @@ export function App() {
             data-testid="clock-timestamp"
           >
             {confirmedReplay
-              ? `${confirmedReplay.cursor_window_end} (obs ${confirmedReplay.cursor_idx})`
+              ? `${confirmedReplay.cursor_window_end} (obs ${confirmedReplay.cursor_idx})${isReplayConfirmed ? "" : ` · ${tr(locale, "pending", "menunggu")} obs ${cursorIdx}`}`
               : `Syncing snapshot (obs ${cursorIdx})...`}
           </div>
 

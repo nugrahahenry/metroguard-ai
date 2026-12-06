@@ -11,6 +11,7 @@ import { displayNumber, finiteNumber, sensorLabel, SENSORS, tr } from "../displa
 
 interface SensorSnapshot {
   cursorIdx: number;
+  maxIdx: number;
   series: ReplayWindowRow[];
   describe: Array<Record<string, unknown>>;
   corr: Array<Record<string, unknown>>;
@@ -29,6 +30,8 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
   const [sensorA, setSensorA] = useState("Reservoirs_mean");
   const [sensorB, setSensorB] = useState("Motor_current_mean");
   const [snapshot, setSnapshot] = useState<SensorSnapshot | null>(null);
+  const [reference, setReference] = useState<{ describe: Array<Record<string, unknown>>; corr: Array<Record<string, unknown>> } | null>(null);
+  const referenceLoaded = useRef(false);
   const [loading, setLoading] = useState(false);
   const [failedCursor, setFailedCursor] = useState<number | null>(null);
   const sequence = useRef(0);
@@ -41,12 +44,18 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
     api.sensorsSlice(cursorIdx, 360, controller.signal)
       .then((response) => {
         if (controller.signal.aborted || request !== sequence.current) return;
-        if (response.cursor_idx !== cursorIdx) {
+        const responseMaxIdx = response.max_idx ?? response.cursor_idx;
+        const expectedCursor = Math.min(cursorIdx, responseMaxIdx);
+        if (response.cursor_idx !== expectedCursor) {
           setFailedCursor(cursorIdx);
           setLoading(false);
           return;
         }
-        setSnapshot({ cursorIdx: response.cursor_idx, series: response.series,
+        if (!referenceLoaded.current) {
+          referenceLoaded.current = true;
+          setReference({ describe: response.sensor_describe, corr: response.sensor_correlation });
+        }
+        setSnapshot({ cursorIdx: response.cursor_idx, maxIdx: responseMaxIdx, series: response.series,
           describe: response.sensor_describe, corr: response.sensor_correlation });
         setLoading(false);
       })
@@ -58,25 +67,29 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
     return () => controller.abort();
   }, [cursorIdx]);
 
-  const isConfirmed = snapshot?.cursorIdx === cursorIdx && failedCursor !== cursorIdx;
-  const series = isConfirmed ? snapshot?.series ?? [] : [];
+  const isConfirmed = Boolean(snapshot && snapshot.cursorIdx === Math.min(cursorIdx, snapshot.maxIdx) && failedCursor !== cursorIdx);
+  // Keep the last confirmed telemetry slice mounted while a newer cursor is pending.
+  // Only the confirmed cursor may populate the current-readout card.
+  const series = snapshot?.series ?? [];
   // These summaries are training-only, independent of the replay cursor.
-  const describe = snapshot?.describe ?? [];
-  const corr = snapshot?.corr ?? [];
+  const describe = reference?.describe ?? snapshot?.describe ?? [];
+  const corr = reference?.corr ?? snapshot?.corr ?? [];
   const corrNames = corr.map((row) => String(row.sensor));
   const corrZ = corr.map((row) => corrNames.map((key) => finiteNumber(row[key])));
   const a = SENSORS.find((sensor) => sensor.key === sensorA)!;
   const b = SENSORS.find((sensor) => sensor.key === sensorB)!;
   const labelA = `${sensorLabel(a.key, locale, technical)} (${a.unit})`;
   const labelB = `${sensorLabel(b.key, locale, technical)} (${b.unit})`;
-  const sA = useMemo(() => buildGapAwareSeries(isConfirmed ? snapshot?.series ?? [] : [], (row) => extractSensor(row, sensorA)), [isConfirmed, snapshot, sensorA]);
-  const sB = useMemo(() => buildGapAwareSeries(isConfirmed ? snapshot?.series ?? [] : [], (row) => extractSensor(row, sensorB)), [isConfirmed, snapshot, sensorB]);
+  const sA = useMemo(() => buildGapAwareSeries(series, (row) => extractSensor(row, sensorA)), [series, sensorA]);
+  const sB = useMemo(() => buildGapAwareSeries(series, (row) => extractSensor(row, sensorB)), [series, sensorB]);
   // Only the last row of the confirmed causal slice may identify the current observation.
   const currentRow = isConfirmed && series.length && series[series.length - 1].idx === cursorIdx
     ? series[series.length - 1] : undefined;
   const status = failedCursor === cursorIdx
     ? tr(locale, "Sensor observations unavailable", "Observasi sensor tidak tersedia")
-    : loading || !isConfirmed
+    : loading && snapshot
+      ? `${tr(locale, "Last confirmed observations", "Observasi terakhir terkonfirmasi")}: obs ${snapshot.cursorIdx} · ${tr(locale, "refresh pending", "menunggu pembaruan")}`
+      : loading || !isConfirmed
       ? tr(locale, "Synchronizing observations…", "Menyelaraskan observasi…")
       : series.length ? tr(locale, "Confirmed historical observations", "Observasi historis terkonfirmasi")
         : tr(locale, "No observations available", "Tidak ada observasi tersedia");
@@ -90,7 +103,7 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
         description={tr(locale, "Compare recorded measurements up to the selected time. Breaks in the lines indicate missing observation continuity.", "Bandingkan pengukuran tercatat hingga waktu terpilih. Garis terputus menandakan kontinuitas observasi yang terputus.")}
         context={tr(locale, "Up to 360 observed windows · historical replay", "Hingga 360 window observasi · replay historis")}
       />
-      <section className="card" data-testid="sensor-history" data-sync-state={isConfirmed ? "confirmed" : "pending"}>
+      <section className="card" data-testid="sensor-history" data-sync-state={isConfirmed ? "confirmed" : snapshot ? "syncing" : "initial"} data-confirmed-cursor={snapshot?.cursorIdx ?? ""} data-requested-cursor={cursorIdx}>
         <div className="card-title">
           <span>{tr(locale, "Sensor history", "Riwayat sensor")}</span>
           <div className="sensor-selector-group">

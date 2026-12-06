@@ -464,7 +464,7 @@ export function AssetInspector3D({
   }, [studioMode, selectedId, viewMode, webglAvailable, onSelectComponent]);
 
   const formatMetric = (key: string, decimals: number): string => {
-    if (!current || syncing) return "—";
+    if (!current) return "—";
     const val = (current as unknown as Record<string, unknown>)[key];
     if (typeof val !== "number" || !Number.isFinite(val)) return "Unavailable";
     return formatNum(val, decimals, "Unavailable");
@@ -678,18 +678,26 @@ export function AssetInspector3D({
               </div>
               <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ui-text)" }}>{studioMode === "apu" ? "APU system overview" : selectedSpec.name}</div>
             </div>
-            {syncing || !current ? (
+            {syncing && current ? (
+              <span className="badge" style={{ color: "var(--ui-cyan)", backgroundColor: "rgba(0,169,214,0.14)" }}>
+                {tr(locale, "LAST CONFIRMED", "TERAKHIR TERKONFIRMASI")}
+              </span>
+            ) : !current ? (
               <span className="badge" style={{ color: "var(--ui-muted)", backgroundColor: "var(--ui-control)" }}>
-                SYNCING...
+                {tr(locale, "WAITING", "MENUNGGU")}
               </span>
             ) : (
               <OperatingStateBadge state={current.operating_state ?? current.window_state} />
             )}
           </div>
 
-          {syncing || !current ? (
+          {syncing && current ? (
             <span className="badge" data-testid="detection-status-badge" data-sync-state="syncing" style={{ color: "var(--ui-cyan)", backgroundColor: "rgba(0,169,214,0.14)" }}>
-              Synchronizing confirmed snapshot...
+              {tr(locale, "Last confirmed", "Terakhir terkonfirmasi")}: {current.detection_status ?? "unknown"} · {tr(locale, "pending update", "menunggu pembaruan")}
+            </span>
+          ) : !current ? (
+            <span className="badge" data-testid="detection-status-badge" data-sync-state="syncing" style={{ color: "var(--ui-cyan)", backgroundColor: "rgba(0,169,214,0.14)" }}>
+              {tr(locale, "Synchronizing confirmed snapshot...", "Menyelaraskan snapshot terkonfirmasi...")}
             </span>
           ) : (
             <DetectionBadge status={current.detection_status} />
@@ -721,7 +729,7 @@ export function AssetInspector3D({
           <div style={{ fontSize: 11, color: "var(--ui-muted)", marginTop: "auto" }}>
             Replay Window End:{" "}
             <span className="font-mono-num" data-testid="inspector-window-end">
-              {syncing ? tr(locale, "Syncing...", "Menyelaraskan...") : current?.window_end ?? "—"}
+              {current?.window_end ?? "—"}{syncing && current ? ` · ${tr(locale, "pending update", "menunggu pembaruan")}` : ""}
             </span>
           </div>
         </div>
