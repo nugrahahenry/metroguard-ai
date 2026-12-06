@@ -5,7 +5,7 @@ import path from "node:path";
 import { chromium } from "playwright";
 
 const BASE_URL = process.env.METROGUARD_URL || "http://127.0.0.1:8000";
-const SHOT_FREEZE_DIR = path.resolve("../outputs/scientific_freeze/screenshots");
+const SHOT_FREEZE_DIR = path.resolve(process.env.METROGUARD_SHOT_DIR || "../outputs/scientific_freeze/screenshots");
 fs.mkdirSync(SHOT_FREEZE_DIR, { recursive: true });
 
 function gitMeta() {
@@ -125,6 +125,8 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   }
 
   // Model switching between Phase 1.6 (M01+k3) and Phase 1.4 (E06, E01, E00)
+  // Technical experiment_id strings intentionally surface under Researcher role (Phase 2.6A/E)
+  await page.click('[data-testid="role-researcher"]');
   await page.selectOption('[data-testid="model-select"]', "E06_STRL");
   await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="E06_STRL"]');
   assert((await page.locator('[data-testid="active-provenance-pill"]').innerText()).includes("phase1_4/run_001"));
@@ -142,6 +144,7 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.selectOption('[data-testid="model-select"]', "M01_R2_residual_k3");
   await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="M01_R2_residual_k3"]');
   assert((await page.locator('[data-testid="active-provenance-pill"]').innerText()).includes("phase1_6/retrospective_exploratory_001"));
+  await page.click('[data-testid="role-supervisor"]');
 
   if (takeAllShots) await saveShot(page, "03_historical_replay.png", true);
   console.log(`PASS [${viewport.width}x${viewport.height}]: Replay, playback & E/M model switching`);
@@ -222,20 +225,27 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
     console.log(`PASS [${viewport.width}x${viewport.height}]: Delayed API race guard + Unknown R2/R0 + Negative gauge checks`);
   }
 
-  // 5. Remaining 5 Views
+  // 5. Remaining 5 Views + Phase 2.6 regression coverage
   await page.click('[data-testid="nav-sensors"]');
+  await page.waitForSelector('[data-testid="confirmed-sensor-readings"]');
   await page.waitForTimeout(650);
   assert((await page.locator(".js-plotly-plot").count()) >= 2);
+  await page.locator('[data-testid="sensor-reference-disclosure"] summary').click();
+  await page.waitForSelector('[data-testid="sensor-relationship-explorer"]');
   if (takeAllShots) await saveShot(page, "04_sensor_explorer.png", true);
 
   await page.click('[data-testid="nav-state"]');
   await page.waitForTimeout(550);
   assert((await page.locator(".js-plotly-plot").count()) >= 2);
+  // Phase 2.6E moved state inference methodology into expandable details
+  await page.locator(".product-method summary").click();
+  await page.waitForTimeout(150);
   const stateBodyText = await page.locator(".content-body").innerText();
   assert(stateBodyText.includes("mode of raw sample"), "OperatingStateView must document modal window-state aggregation");
 
   await page.click('[data-testid="nav-recovery"]');
   await page.waitForSelector('[data-testid="recovery-cursor-evidence"]');
+  await page.waitForSelector('[data-testid="recovery-rate-comparison"]');
   await page.waitForSelector('[data-testid="recovery-static-research"]');
   await page.waitForTimeout(650);
   assert((await page.locator(".js-plotly-plot").count()) >= 4);
@@ -243,18 +253,19 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
 
   await page.click('[data-testid="nav-comparison"]');
   await page.waitForTimeout(550);
-  await page.getByText("Phase 1.4 Frozen Benchmark").click();
+  await page.getByRole("button", { name: "Previously reviewed benchmark" }).click();
   await page.waitForTimeout(400);
   const tab14Text = await page.locator(".content-body").innerText();
   assert(!tab14Text.includes("Effective Variance Contribution"), "Phase 1.4 tab must NOT leak Phase 1.6 variance chart");
   assert(tab14Text.includes("Rule-Based Detection"), "Phase 1.4 table must label E00_rule as Rule-Based Detection");
-  await page.getByText("Phase 1.6 Retrospective Exploratory").click();
+  await page.getByRole("button", { name: "Exploratory historical evaluation" }).click();
   await page.waitForTimeout(400);
   if (takeAllShots) await saveShot(page, "06_model_comparison.png", true);
 
   await page.click('[data-testid="nav-events"]');
   await page.waitForTimeout(750);
   assert((await page.locator(".content-body").innerText()).includes("Event 4 Case Study"));
+  await page.waitForSelector('[data-testid="event-jump-onset-btn"]');
   await page.waitForSelector('[data-testid="event-jump-first-alarm-btn"]');
   // Switch Event 4 compare mode to frozen E05 vs E06 -> E06 missed Event 4 -> explicit missed notice
   await page.selectOption('[data-testid="event-compare-mode-select"]', "e05_e06");
@@ -265,6 +276,30 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.click('[data-testid="event-jump-first-alarm-btn"]');
   await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="M01_R2_residual_k3"]');
   assert((await page.locator('[data-testid="clock-timestamp"]').innerText()).includes("2020-07-15 15:02:00"));
+
+  // 6. Phase 2.6 Controls Regression (Theme, Motion/Quality, Studio Modes, Locale)
+  if (takeAllShots) {
+    await page.click('[data-testid="nav-overview"]');
+    await page.waitForSelector('[data-testid="asset-inspector-card"]');
+    await page.click('[data-testid="theme-dark"]');
+    await page.waitForSelector('[data-testid="theme-switcher"][data-resolved-theme="dark"]');
+    await page.selectOption('[data-testid="motion-preference"]', "reduced");
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), "reduced");
+    await page.selectOption('[data-testid="graphics-quality"]', "standard");
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.graphics), "standard");
+    await page.click('[data-testid="studio-apu-assembly"]');
+    assert.equal(await page.locator('[data-testid="asset-inspector-card"]').getAttribute("data-studio-mode"), "apu");
+    await page.click('[data-testid="apu-pill-dryer_towers"]');
+    await page.click('[data-testid="studio-isolate-component"]');
+    assert.equal(await page.locator('[data-testid="studio-isolate-component"]').getAttribute("aria-pressed"), "true");
+    await page.click('[data-testid="locale-id"]');
+    assert.equal(await page.locator('[data-testid="workstation-experience"]').getAttribute("data-locale"), "id");
+    await page.click('[data-testid="locale-en"]');
+    await page.click('[data-testid="theme-light"]');
+    await page.selectOption('[data-testid="graphics-quality"]', "low");
+    await page.selectOption('[data-testid="motion-preference"]', "system");
+    console.log(`PASS [${viewport.width}x${viewport.height}]: Phase 2.6 theme/motion/studio/locale regression`);
+  }
 
   await context.close();
   assert.equal(consoleErrors.length, 0, `Console errors [${viewport.width}x${viewport.height}]: ${consoleErrors.join(" | ")}`);
@@ -316,7 +351,8 @@ async function main() {
   try {
     await runViewportChecks(browser, { width: 1440, height: 900 }, true);
     await runViewportChecks(browser, { width: 1920, height: 1080 }, false);
-    console.log(`ALL SCIENTIFIC FREEZE GATE E2E CHECKS PASSED AT 1440x900 AND 1920x1080 WITH 0 ERRORS! (Commit ${meta.shortSha})`);
+    await runViewportChecks(browser, { width: 1280, height: 720 }, false);
+    console.log(`ALL WORKSTATION E2E CHECKS PASSED AT 1440x900, 1920x1080 AND 1280x720 WITH 0 ERRORS! (Commit ${meta.shortSha})`);
   } finally {
     await browser.close();
   }
