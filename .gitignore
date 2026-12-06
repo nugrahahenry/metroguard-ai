@@ -27,3 +27,6 @@ Thumbs.db
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# Generated Research Output Studio runs
+/outputs/research_studio/
