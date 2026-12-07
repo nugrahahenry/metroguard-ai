@@ -50,7 +50,11 @@ def _normalize_seek_timestamp(value: str) -> str:
         raise HTTPException(status_code=422, detail="timestamp is not a valid calendar time") from exc
     if parsed.tzinfo is not None:
         raise HTTPException(status_code=422, detail="timestamp must not include a timezone")
-    return parsed.strftime("%Y-%m-%d %H:%M:%S")
+    normalized = parsed.strftime("%Y-%m-%d %H:%M:%S")
+    fraction = re.search(r"\.(\d{1,6})$", value)
+    # Preserve caller precision. Dropping a fractional component would silently
+    # move a request onto the preceding second before the SQLite boundary query.
+    return f"{normalized}.{fraction.group(1)}" if fraction else normalized
 
 
 def _get_con() -> sqlite3.Connection:
@@ -199,6 +203,7 @@ def _build_decision_context(
     act_r = cur.get("active_actual_rate")
     exp_r = cur.get("active_expected_rate")
     deficit = cur.get("active_recovery_deficit")
+    supported_pairs = int(cur.get("active_supported_pairs") or 0)
     score = cur.get("score")
     known = bool(cur.get("known", True))
     raw_alarm = bool(cur.get("raw_alarm", False))
@@ -219,7 +224,8 @@ def _build_decision_context(
     if act_r is not None and exp_r is not None and recovery_family in ("R0", "R2"):
         pressure_behavior = (
             f"Reservoirs at {res:.2f} bar; actual rate {act_r:+.3f} bar/min vs "
-            f"{recovery_family} reference {exp_r:+.3f} bar/min (deficit {deficit:.3f} bar/min)."
+            f"{recovery_family} reference {exp_r:+.3f} bar/min (deficit {deficit:.3f} bar/min across "
+            f"{supported_pairs} supported reference pairs)."
             if res is not None and deficit is not None
             else "Pressure rate available."
         )

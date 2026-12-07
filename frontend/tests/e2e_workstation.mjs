@@ -90,7 +90,14 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   // Jump to First Alarm check from Overview -> opens Replay at 2020-07-15 15:02:00 with Active Anomaly Alarm
   if (takeAllShots) {
     await page.click('[data-testid="jump-first-alarm-event_4"]');
-    await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="M01_R2_residual_k3"]');
+    await page.waitForFunction(() => {
+      const pill = document.querySelector('[data-testid="active-provenance-pill"]');
+      const clock = document.querySelector('[data-testid="clock-timestamp"]');
+      return pill?.getAttribute("data-sync-state") === "confirmed"
+        && pill?.getAttribute("data-confirmed-model") === "M01_R2_residual_k3"
+        && clock?.textContent?.includes("2020-07-15 15:02:00")
+        && !clock?.textContent?.includes("pending");
+    });
     const tsAtFirstAlarm = await page.locator('[data-testid="clock-timestamp"]').innerText();
     assert(tsAtFirstAlarm.includes("2020-07-15 15:02:00"), `Expected first alarm timestamp 2020-07-15 15:02:00, got: ${tsAtFirstAlarm}`);
     const badgeText = await page.locator('[data-testid="detection-status-badge"]').first().innerText();
@@ -181,7 +188,7 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
     // While E06 response is delayed, confirmed provenance pill must explicitly be in syncing state (NOT old M01 data labeled as E06)
     await page.waitForTimeout(80);
     const pillWhileSyncing = await page.locator('[data-testid="active-provenance-pill"]').getAttribute("data-sync-state");
-    assert.equal(pillWhileSyncing, "syncing", "Must show syncing state rather than stale snapshot under new model");
+    assert(["pending", "syncing"].includes(pillWhileSyncing), `Must show pending/syncing state rather than stale snapshot under new model, got: ${pillWhileSyncing}`);
 
     // Rapidly switch cursor + model before delayed E06 resolves
     await page.click('[data-testid="step-forward-btn"]');
@@ -245,9 +252,14 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.click('[data-testid="nav-sensors"]');
   await page.waitForSelector('[data-testid="confirmed-sensor-readings"]');
   await page.waitForTimeout(650);
-  assert((await page.locator(".js-plotly-plot").count()) >= 2);
-  await page.locator('[data-testid="sensor-reference-disclosure"] summary').click();
+  assert((await page.locator(".js-plotly-plot").count()) >= 1);
+  await page.getByRole("button", { name: "Sensor relationships" }).click();
+  await page.waitForSelector('[data-testid="sensor-relationships-view"]');
   await page.waitForSelector('[data-testid="sensor-relationship-explorer"]');
+  assert((await page.locator(".js-plotly-plot").count()) >= 1);
+  await page.getByRole("button", { name: "Reference statistics" }).click();
+  await page.waitForSelector('[data-testid="sensor-reference-view"]');
+  await page.getByRole("button", { name: "Sensor history" }).click();
   if (takeAllShots) await saveShot(page, "04_sensor_explorer.png", true);
 
   await page.click('[data-testid="nav-state"]');
@@ -289,6 +301,11 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.selectOption('[data-testid="event-compare-mode-select"]', "m01");
   await page.waitForSelector('[data-testid="event-jump-first-alarm-btn"]');
   if (takeAllShots) await saveShot(page, "07_event_investigation.png", true);
+  await page.click('[data-testid="event-open-recovery-btn"]');
+  await page.waitForSelector('[data-testid="nav-recovery"].active');
+  await page.waitForSelector('[data-testid="recovery-cursor-evidence"]');
+  await page.click('[data-testid="nav-events"]');
+  await page.waitForSelector('[data-testid="event-jump-first-alarm-btn"]');
   await page.click('[data-testid="event-jump-first-alarm-btn"]');
   await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="M01_R2_residual_k3"]');
   assert((await page.locator('[data-testid="clock-timestamp"]').innerText()).includes("2020-07-15 15:02:00"));

@@ -220,6 +220,8 @@ body {
   align-items: center;
   gap: 6px;
   padding: 3px 9px;
+  min-height: 24px;
+  line-height: 1.25;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
@@ -1149,6 +1151,11 @@ select.ctrl-select {
 .sensor-selector-group { display: flex; gap: 8px; flex-wrap: wrap; }
 .sensor-selector-group select { max-width: 100%; min-width: 0; }
 .sensor-method-note { color: var(--ui-soft); font-size: 12px; line-height: 1.5; margin: 8px 0; }
+.sensor-subview-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.replay-method-note { margin: -8px 4px 0; }
+.replay-identity-grid { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; color: var(--ui-soft); font-size: 12px; }
+.replay-identity-grid strong { color: var(--ui-text); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.replay-clamped { color: var(--ui-status-warning); background: rgba(245,196,0,.14); }
 .role-btn:focus-visible, .locale-btn:focus-visible, .sensor-reference-disclosure > summary:focus-visible { outline: 2px solid var(--metro-yellow); outline-offset: 3px; }
 
 /* Adaptive theme controls and hierarchy. */

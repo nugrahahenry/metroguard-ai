@@ -20,26 +20,49 @@ interface DialogFrameProps {
 
 function DialogFrame({ open, title, labelledBy, onClose, children, testId }: DialogFrameProps) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLElement | null>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     restoreRef.current = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        "button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])",
+      ));
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       restoreRef.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (
     <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) onClose(); }}>
-      <section className="workspace-dialog" role="dialog" aria-modal="true" aria-labelledby={labelledBy} data-testid={testId}>
+      <section ref={dialogRef} className="workspace-dialog" role="dialog" aria-modal="true" aria-labelledby={labelledBy} data-testid={testId}>
         <header className="workspace-dialog-header">
           <div>
             <div className="workspace-dialog-kicker">PORTO RAIL INTELLIGENCE</div>
@@ -134,7 +157,7 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           <h3>{tr(locale, "Quick start", "Mulai cepat")}</h3>
           <p>{tr(locale, "Start on Overview, inspect the APU, then open Historical Replay to move through confirmed observed windows.", "Mulai dari Ringkasan, periksa APU, lalu buka Replay Historis untuk menelusuri window observasi yang terkonfirmasi.")}</p>
           <h3>{tr(locale, "Reading the workstation", "Membaca workstation")}</h3>
-          <p>{tr(locale, "One observation is one 60-second window. Gaps show missing continuity; they are never interpolated. Recovery deficit is max(0, expected rate − actual rate) for supported pairs.", "Satu observasi adalah satu window 60 detik. Gap menunjukkan kontinuitas yang hilang dan tidak diinterpolasi. Defisit recovery adalah max(0, laju ekspektasi − laju aktual) untuk pasangan yang didukung.")}</p>
+          <p>{tr(locale, "One observation is one 60-second window. Gaps show missing continuity; they are never interpolated. Recovery deficit is computed per supported pair as max(0, expected − actual), then averaged across supported pairs. Actual-rate summaries may use all qualifying pairs.", "Satu observasi adalah satu window 60 detik. Gap menunjukkan kontinuitas yang hilang dan tidak diinterpolasi. Defisit recovery dihitung per pasangan yang didukung sebagai max(0, ekspektasi − aktual), lalu dirata-ratakan pada pasangan yang didukung. Ringkasan laju aktual dapat memakai semua pasangan yang memenuhi syarat.")}</p>
           <h3>{tr(locale, "Scientific limits", "Batas ilmiah")}</h3>
           <p>{tr(locale, "This is historical replay evidence, not live monitoring, a diagnosis, a failure prediction, or an operational safety instruction.", "Ini adalah bukti replay historis, bukan pemantauan langsung, diagnosis, prediksi kegagalan, atau instruksi keselamatan operasional.")}</p>
         </div>

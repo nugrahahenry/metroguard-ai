@@ -1,4 +1,6 @@
 import { useTheme } from "../theme";
+import { useExperience } from "../experience";
+import { tr } from "../display";
 import {
   Activity,
   AlertCircle,
@@ -175,6 +177,7 @@ export function AIDecisionInspector({
   syncing = false,
 }: AIDecisionInspectorProps) {
   const { palette } = useTheme();
+  const { locale } = useExperience();
   if (!context || syncing) {
     return (
       <div className="card" data-testid="ai-decision-inspector" data-sync-state="syncing">
@@ -253,6 +256,13 @@ export function AIDecisionInspector({
           <div style={{ fontSize: 12, color: "var(--ui-text)", lineHeight: 1.45 }}>
             {context.pressure_behavior}
           </div>
+          {context.recovery_family !== "none" && (
+            <div className="interaction-caption">
+              {context.data_status === "supported"
+                ? tr(locale, "Deficit = mean(max(0, expected − actual)) across supported reference pairs; actual-rate aggregation may include all qualifying pairs.", "Defisit = mean(max(0, ekspektasi − aktual)) pada pasangan referensi yang didukung; agregat laju aktual dapat mencakup semua pasangan yang memenuhi syarat.")
+                : tr(locale, "Recovery reference support is unavailable for this observation; status remains Unknown.", "Referensi pemulihan tidak didukung pada observasi ini; status tetap Tidak diketahui.")}
+            </div>
+          )}
         </div>
 
         {/* 3 & 4: Deviation & Score vs Threshold Bar */}

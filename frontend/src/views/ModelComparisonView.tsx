@@ -12,6 +12,7 @@ export function ModelComparisonView() {
   const { locale } = useExperience();
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [tab, setTab] = useState<"frozen14" | "retro16" | "dev16">("retro16");
+  const [selectedModel, setSelectedModel] = useState("M01_R2_residual_k3");
 
   useEffect(() => {
     api.modelsComparison().then(setData);
@@ -38,6 +39,12 @@ export function ModelComparisonView() {
   const devContrib = (
     (p16Dev.effective_contribution as Array<Record<string, unknown>>) ?? []
   ).filter((r) => String(r.split).endsWith("_val"));
+  const frozenSelectedModel = frozenAblation.some((row) => String(row.model) === selectedModel)
+    ? selectedModel
+    : String(frozenAblation[0]?.model ?? "");
+  const retroSelectedModel = retroComp.some((row) => String(row.model) === selectedModel)
+    ? selectedModel
+    : String(retroComp[0]?.model ?? "");
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -84,6 +91,9 @@ export function ModelComparisonView() {
             <div className="card">
               <div className="card-title">
                 <span>Frozen E00–E06 Coverage vs Non-Event Alarm Burden</span>
+                <select className="ctrl-select" data-testid="comparison-frozen-selected-model" aria-label={tr(locale, "Selected model label", "Label model terpilih")} value={frozenSelectedModel} onChange={(event) => setSelectedModel(event.target.value)}>
+                  {frozenAblation.map((row) => <option key={String(row.model)} value={String(row.model)}>{String(row.model)}</option>)}
+                </select>
               </div>
               <PlotlyChart
                 height={300}
@@ -91,13 +101,16 @@ export function ModelComparisonView() {
                   {
                     x: frozenAblation.map((r) => Number(r.non_event_alarm_episodes_per_observed_day ?? 0)),
                     y: frozenAblation.map((r) => Number(r.mean_event_coverage ?? 0) * 100),
-                    text: frozenAblation.map((r) => `${r.model} (${r.detected_events}/4)`),
-                    mode: "text+markers",
+                    text: frozenAblation.map((r) => String(r.model) === frozenSelectedModel ? `${r.model} (${r.detected_events}/4)` : ""),
+                    customdata: frozenAblation.map((r) => String(r.model)),
+                    hovertemplate: "%{customdata}<br>Coverage %{y:.2f}%<br>Burden %{x:.4f}/day<extra></extra>",
+          mode: "text+markers",
                     textposition: "top center",
                     type: "scatter",
                     marker: {
-                      size: frozenAblation.map((r) => 11 + Number(r.detected_events ?? 0) * 4),
+                      size: frozenAblation.map((r) => String(r.model) === frozenSelectedModel ? 17 : 11 + Number(r.detected_events ?? 0) * 3),
                       color: frozenAblation.map((r) => FALLBACK_MODEL_META[String(r.model)]?.color ?? "#64748B"),
+                      line: { color: "#FFFFFF", width: 1 },
                     },
                   },
                 ]}
@@ -157,7 +170,7 @@ export function ModelComparisonView() {
                 {frozenAblation.map((r) => {
                   const mId = String(r.model);
                   return (
-                    <tr key={mId}>
+                    <tr key={mId} aria-selected={mId === frozenSelectedModel} style={mId === frozenSelectedModel ? { background: "var(--ui-inset)" } : undefined}>
                       <td style={{ fontWeight: 600, color: "var(--ui-text)" }}>
                         {mId === "E00_rule" ? "E00_rule (Rule-Based Detection)" : mId}
                       </td>
@@ -190,6 +203,9 @@ export function ModelComparisonView() {
             <div className="card">
               <div className="card-title">
                 <span>Phase 1.6 Retrospective Coverage vs Burden (Global P99.5)</span>
+                <select className="ctrl-select" data-testid="comparison-retro-selected-model" aria-label={tr(locale, "Selected model label", "Label model terpilih")} value={retroSelectedModel} onChange={(event) => setSelectedModel(event.target.value)}>
+                  {retroComp.map((row) => <option key={String(row.model)} value={String(row.model)}>{String(row.model)}</option>)}
+                </select>
               </div>
               <PlotlyChart
                 height={300}
@@ -197,13 +213,16 @@ export function ModelComparisonView() {
                   {
                     x: retroComp.map((r) => Number(r.non_event_alarm_episodes_per_observed_day ?? 0)),
                     y: retroComp.map((r) => Number(r.macro_event_coverage_eligible ?? 0) * 100),
-                    text: retroComp.map((r) => `${String(r.model).replace("_residual", "")} (${r.detected_events}/4)`),
-                    mode: "text+markers",
+                    text: retroComp.map((r) => String(r.model) === retroSelectedModel ? `${String(r.model).replace("_residual", "")} (${r.detected_events}/4)` : ""),
+                    customdata: retroComp.map((r) => String(r.model)),
+                    hovertemplate: "%{customdata}<br>Macro coverage %{y:.2f}%<br>Burden %{x:.4f}/day<extra></extra>",
+          mode: "text+markers",
                     textposition: "top center",
                     type: "scatter",
                     marker: {
-                      size: retroComp.map((r) => 10 + Number(r.detected_events ?? 0) * 4),
+                      size: retroComp.map((r) => String(r.model) === retroSelectedModel ? 17 : 10 + Number(r.detected_events ?? 0) * 3),
                       color: retroComp.map((r) => FALLBACK_MODEL_META[String(r.model)]?.color ?? "#00A9D6"),
+                      line: { color: "#FFFFFF", width: 1 },
                     },
                   },
                 ]}
@@ -253,7 +272,7 @@ export function ModelComparisonView() {
               </thead>
               <tbody>
                 {retroComp.map((r) => (
-                  <tr key={String(r.model)}>
+                  <tr key={String(r.model)} aria-selected={String(r.model) === retroSelectedModel} style={String(r.model) === retroSelectedModel ? { background: "var(--ui-inset)" } : undefined}>
                     <td
                       style={{
                         fontWeight: 600,

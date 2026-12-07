@@ -16,6 +16,8 @@ export interface ModelSpec {
   threshold: number | null;
 }
 
+export type ReplaySyncState = "initial" | "pending" | "confirmed" | "failed";
+
 export interface DecisionContext {
   operating_state: string;
   motor_current_mean: number | null;

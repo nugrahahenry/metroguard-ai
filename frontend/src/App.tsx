@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import { ApuComponentId, TOKENS, ViewDetailMode } from "./tokens";
-import { EventSummary, ModelSpec, OverviewResponse, ReplaySliceResponse } from "./types";
+import { EventSummary, ModelSpec, OverviewResponse, ReplaySliceResponse, ReplaySyncState } from "./types";
 import { useExperience } from "./experience";
 import { modelLabel, scopeLabel, tr } from "./display";
 import { HelpDialog, SettingsButton, SettingsDialog } from "./components/WorkspaceDialogs";
@@ -92,14 +92,18 @@ export function App() {
   const [speed, setSpeed] = useState<number>(5);
   const [replay, setReplay] = useState<ReplaySliceResponse | undefined>(undefined);
   const [syncing, setSyncing] = useState<boolean>(false);
+  const [replaySyncState, setReplaySyncState] = useState<ReplaySyncState>("initial");
   const [selectedComponent, setSelectedComponent] = useState<ApuComponentId>("train_body");
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
+  const closeHelp = useCallback(() => setHelpOpen(false), []);
 
   const reqSeqRef = useRef<number>(0);
   const seekSeqRef = useRef<number>(0);
   const seekControllerRef = useRef<AbortController | null>(null);
+  const navigationSeqRef = useRef<number>(0);
 
   useEffect(() => {
     try { window.localStorage.setItem("metroguard-view-mode", viewMode); } catch { /* session preference still applies */ }
@@ -107,45 +111,57 @@ export function App() {
 
   // Initial load of overview, authoritative model registry, events, and initial event_4 cursor
   useEffect(() => {
+    const initialNavigationSeq = navigationSeqRef.current;
     Promise.all([api.overview(), api.events(), api.seek({ event_id: "event_4", offset_minutes: 30 })])
       .then(([ov, evRes, seekRes]) => {
         setOverview(ov);
-        if (ov.default_model) setModel(ov.default_model);
         setEvents(evRes.events);
-        setCursorIdx(seekRes.cursor_idx);
+        if (navigationSeqRef.current === initialNavigationSeq) {
+          if (ov.default_model) setModel(ov.default_model);
+          setCursorIdx(seekRes.cursor_idx);
+        }
       })
       .catch((err) => setError(String(err)));
   }, []);
 
   // Load causal replay slice with AbortController + monotonic request ID to prevent stale responses
   useEffect(() => {
-    const controller = new AbortController();
     const mySeq = ++reqSeqRef.current;
     setSyncing(true);
-    api
-      .replaySlice(model, cursorIdx, lookback, controller.signal)
-      .then((res) => {
-        if (mySeq !== reqSeqRef.current) return;
-        const expectedCursor = Math.min(cursorIdx, res.max_idx);
-        const responseLookback = res.requested_lookback_windows ?? lookback;
-        if (res.model !== model || res.cursor_idx !== expectedCursor || responseLookback !== lookback) {
-          throw new Error("Replay response did not match the requested model, cursor, or lookback.");
-        }
-        setReplay(res);
-        setMaxIdx(res.max_idx);
-        // The API may clamp an out-of-range cursor. Keep the shared clock canonical.
-        if (cursorIdx !== expectedCursor) setCursorIdx(expectedCursor);
-        setSyncing(false);
-        setError(null);
-      })
-      .catch((err) => {
-        if (err?.name === "AbortError") return;
-        if (mySeq === reqSeqRef.current) {
-          setError(String(err));
+    setReplaySyncState("pending");
+    let controller: AbortController | null = null;
+    const timer = window.setTimeout(() => {
+      controller = new AbortController();
+      api
+        .replaySlice(model, cursorIdx, lookback, controller.signal)
+        .then((res) => {
+          if (mySeq !== reqSeqRef.current) return;
+          const expectedCursor = Math.min(cursorIdx, res.max_idx);
+          const responseLookback = res.requested_lookback_windows ?? lookback;
+          if (res.model !== model || res.cursor_idx !== expectedCursor || responseLookback !== lookback) {
+            throw new Error("Replay response did not match the requested model, cursor, or lookback.");
+          }
+          setReplay(res);
+          setMaxIdx(res.max_idx);
+          // The API may clamp an out-of-range cursor. Keep the shared clock canonical.
+          if (cursorIdx !== expectedCursor) setCursorIdx(expectedCursor);
           setSyncing(false);
-        }
-      });
-    return () => controller.abort();
+          setReplaySyncState("confirmed");
+          setError(null);
+        })
+        .catch((err) => {
+          if (err?.name === "AbortError") return;
+          if (mySeq === reqSeqRef.current) {
+            setError(String(err));
+            setSyncing(false);
+            setReplaySyncState("failed");
+          }
+        });
+    }, 80);
+    return () => {
+      window.clearTimeout(timer);
+      controller?.abort();
+    };
   }, [model, cursorIdx, lookback]);
 
   // Shared playback clock tick
@@ -164,10 +180,17 @@ export function App() {
     return () => window.clearInterval(timer);
   }, [playing, speed, maxIdx]);
 
+  const cancelPendingSeek = useCallback(() => {
+    seekSeqRef.current += 1;
+    seekControllerRef.current?.abort();
+    seekControllerRef.current = null;
+  }, []);
+
   const handleJumpToEvent = useCallback(async (eventId: string) => {
     setPlaying(false);
+    navigationSeqRef.current += 1;
+    cancelPendingSeek();
     const seq = ++seekSeqRef.current;
-    seekControllerRef.current?.abort();
     const controller = new AbortController();
     seekControllerRef.current = controller;
     try {
@@ -179,14 +202,25 @@ export function App() {
       if (controller.signal.aborted || (err as { name?: string })?.name === "AbortError") return;
       if (seq === seekSeqRef.current) setError(String(err));
     }
-  }, []);
+  }, [cancelPendingSeek]);
 
   const handleJumpToFirstAlarm = useCallback((cursorIdxTarget: number, targetModelId?: string) => {
     setPlaying(false);
+    navigationSeqRef.current += 1;
+    cancelPendingSeek();
     if (targetModelId) setModel(targetModelId);
     setCursorIdx(cursorIdxTarget);
     setPage("replay");
-  }, []);
+  }, [cancelPendingSeek]);
+
+  const handleInvestigationNavigate = useCallback((nextPage: PageId, cursorIdxTarget: number, targetModelId?: string) => {
+    setPlaying(false);
+    navigationSeqRef.current += 1;
+    cancelPendingSeek();
+    if (targetModelId) setModel(targetModelId);
+    setCursorIdx(cursorIdxTarget);
+    setPage(nextPage);
+  }, [cancelPendingSeek]);
 
   // Selecting an APU component NEVER alters cursorIdx
   const handleSelectComponent = useCallback((id: ApuComponentId) => {
@@ -281,8 +315,8 @@ export function App() {
             <div
               className="provenance-pill"
               data-testid="active-provenance-pill"
-              data-sync-state={isReplayConfirmed ? "confirmed" : confirmedReplay ? "syncing" : "initial"}
-              data-snapshot-state={isReplayConfirmed ? "confirmed" : confirmedReplay ? "pending" : "initial"}
+              data-sync-state={replaySyncState}
+              data-snapshot-state={isReplayConfirmed ? "confirmed" : confirmedReplay ? replaySyncState : "initial"}
               data-confirmed-model={confirmedReplay?.model ?? ""}
               data-confirmed-cursor={confirmedReplay?.cursor_idx ?? ""}
               data-requested-model={model}
@@ -291,6 +325,8 @@ export function App() {
               <BarChart3 size={13} />
               {confirmedReplay && isReplayConfirmed
                 ? `${terms.historicalReplay.toUpperCase()} · ${role === "researcher" ? confirmedReplay.model_spec.experiment_id : scopeLabel(confirmedReplay.model_spec, locale)} · ${terms.notLiveTelemetry}`
+                : replaySyncState === "failed" && confirmedReplay
+                ? `${terms.historicalReplay.toUpperCase()} · ${tr(locale, "Last confirmed snapshot", "Snapshot terakhir terkonfirmasi")} · ${tr(locale, "request failed", "permintaan gagal")} · ${confirmedReplay.model} / obs ${confirmedReplay.cursor_idx}`
                 : confirmedReplay
                 ? `${terms.historicalReplay.toUpperCase()} · ${tr(locale, "Last confirmed snapshot", "Snapshot terakhir terkonfirmasi")} · ${confirmedReplay.model} · obs ${confirmedReplay.cursor_idx} · ${tr(locale, "pending", "menunggu")}: ${model} / obs ${cursorIdx}`
                 : `${terms.historicalReplay.toUpperCase()} · ${tr(locale, "Synchronizing", "Menyelaraskan")} · ${terms.notLiveTelemetry}`}
@@ -308,7 +344,7 @@ export function App() {
           <button
             className={`btn clock-btn ${playing ? "btn-primary" : ""}`}
             data-testid="play-pause-btn"
-            onClick={() => setPlaying((p) => !p)}
+            onClick={() => { navigationSeqRef.current += 1; cancelPendingSeek(); setPlaying((p) => !p); }}
           >
             {playing ? <Pause size={14} /> : <Play size={14} />}
             {playing ? tr(locale, "Pause", "Jeda") : tr(locale, "Play", "Putar")}
@@ -316,7 +352,7 @@ export function App() {
 
           <button
             className="btn clock-btn"
-            onClick={() => setCursorIdx((c) => Math.max(0, c - 15))}
+            onClick={() => { navigationSeqRef.current += 1; cancelPendingSeek(); setCursorIdx((c) => Math.max(0, c - 15)); }}
             title={tr(locale, "Step back 15 observed 60-second windows", "Mundur 15 window observasi 60 detik")}
           >
             <SkipBack size={14} /> {tr(locale, "−15 obs", "−15 obs")}
@@ -324,7 +360,7 @@ export function App() {
           <button
             className="btn clock-btn"
             data-testid="step-forward-btn"
-            onClick={() => setCursorIdx((c) => Math.min(maxIdx, c + 15))}
+            onClick={() => { navigationSeqRef.current += 1; cancelPendingSeek(); setCursorIdx((c) => Math.min(maxIdx, c + 15)); }}
             title={tr(locale, "Step forward 15 observed 60-second windows", "Maju 15 window observasi 60 detik")}
           >
             {tr(locale, "+15 obs", "+15 obs")} <SkipForward size={14} />
@@ -339,6 +375,8 @@ export function App() {
               value={cursorIdx}
               onChange={(e) => {
                 setPlaying(false);
+                navigationSeqRef.current += 1;
+                cancelPendingSeek();
                 setCursorIdx(Number(e.target.value));
               }}
               style={{ width: "100%", accentColor: TOKENS.brand.metro_yellow }}
@@ -371,7 +409,7 @@ export function App() {
             className="ctrl-select clock-select model-select"
             data-testid="model-select"
             value={model}
-            onChange={(e) => setModel(e.target.value)}
+            onChange={(e) => { navigationSeqRef.current += 1; cancelPendingSeek(); setModel(e.target.value); }}
           >
             {phase16Models.length > 0 && (
               <optgroup label={tr(locale, "Exploratory historical models", "Model evaluasi historis eksploratif")}>
@@ -426,6 +464,7 @@ export function App() {
                 <ReplayView
                   replay={confirmedReplay}
                   syncing={!isReplayConfirmed || syncing}
+                  syncState={replaySyncState}
                   requestedModel={model}
                   requestedCursorIdx={cursorIdx}
                   events={events}
@@ -464,6 +503,9 @@ export function App() {
                   activeModel={model}
                   onLoadInReplay={handleJumpToEvent}
                   onJumpToFirstAlarm={handleJumpToFirstAlarm}
+                  onOpenRecovery={(idx, targetModel) => handleInvestigationNavigate("recovery", idx, targetModel)}
+                  onOpenSensors={(idx) => handleInvestigationNavigate("sensors", idx)}
+                  onOpenAsset={(idx, targetModel) => handleInvestigationNavigate("overview", idx, targetModel)}
                 />
               )}
             </>
@@ -473,12 +515,12 @@ export function App() {
       </div>
       <SettingsDialog
         open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
+        onClose={closeSettings}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         onResetDefaults={() => setViewMode("simple")}
       />
-      <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <HelpDialog open={helpOpen} onClose={closeHelp} />
     </div>
   );
 }

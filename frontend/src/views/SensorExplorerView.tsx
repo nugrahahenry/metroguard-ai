@@ -18,6 +18,7 @@ interface SensorSnapshot {
 }
 
 const ANALOG_SENSORS = SENSORS.filter((sensor) => sensor.unit !== "0–1");
+type SensorTab = "history" | "relationships" | "reference";
 
 /** Read the actual aggregated field; never fabricate a value for missing telemetry. */
 function extractSensor(row: ReplayWindowRow, key: string): number | null {
@@ -27,6 +28,7 @@ function extractSensor(row: ReplayWindowRow, key: string): number | null {
 export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
   const { role, locale } = useExperience();
   const technical = role === "researcher";
+  const [sensorTab, setSensorTab] = useState<SensorTab>("history");
   const [sensorA, setSensorA] = useState("Reservoirs_mean");
   const [sensorB, setSensorB] = useState("Motor_current_mean");
   const [snapshot, setSnapshot] = useState<SensorSnapshot | null>(null);
@@ -103,7 +105,19 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
         description={tr(locale, "Compare recorded measurements up to the selected time. Breaks in the lines indicate missing observation continuity.", "Bandingkan pengukuran tercatat hingga waktu terpilih. Garis terputus menandakan kontinuitas observasi yang terputus.")}
         context={tr(locale, "Up to 360 observed windows · historical replay", "Hingga 360 window observasi · replay historis")}
       />
-      <section className="card" data-testid="sensor-history" data-sync-state={isConfirmed ? "confirmed" : snapshot ? "syncing" : "initial"} data-confirmed-cursor={snapshot?.cursorIdx ?? ""} data-requested-cursor={cursorIdx}>
+      <nav className="card sensor-subview-nav" aria-label={tr(locale, "Sensor evidence views", "Tampilan bukti sensor")}>
+        {([
+          ["history", tr(locale, "Sensor history", "Riwayat sensor")],
+          ["relationships", tr(locale, "Sensor relationships", "Hubungan sensor")],
+          ["reference", tr(locale, "Reference statistics", "Statistik referensi")],
+        ] as Array<[SensorTab, string]>).map(([id, label]) => (
+          <button key={id} type="button" className={`btn ${sensorTab === id ? "btn-primary" : ""}`} aria-pressed={sensorTab === id} onClick={() => setSensorTab(id)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {sensorTab === "history" && <section className="card" data-testid="sensor-history" data-sync-state={isConfirmed ? "confirmed" : snapshot ? "syncing" : "initial"} data-confirmed-cursor={snapshot?.cursorIdx ?? ""} data-requested-cursor={cursorIdx}>
         <div className="card-title">
           <span>{tr(locale, "Sensor history", "Riwayat sensor")}</span>
           <div className="sensor-selector-group">
@@ -130,35 +144,38 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
           shapes: currentRow ? [{ type: "line", x0: currentRow.window_end, x1: currentRow.window_end, y0: 0, y1: 1, xref: "x", yref: "paper", line: { color: TOKENS.brand.metro_yellow, width: 1.5, dash: "dot" } }] : [],
           xaxis: { showspikes: true, spikemode: "across", spikesnap: "cursor" },
           yaxis: { title: labelA }, yaxis2: { title: labelB, overlaying: "y", side: "right", gridcolor: "rgba(0,0,0,0)" }, margin: { t: 36, r: 76, b: 42, l: 76 } }} />
-      </section>
+      </section>}
 
-      <details key={role} open={technical || role === "engineer"} className="sensor-reference-disclosure" data-testid="sensor-reference-disclosure">
-        <summary>{tr(locale, "Sensor relationships and reference data", "Hubungan antar sensor dan data referensi")}</summary>
-        <p className="sensor-method-note">{tr(locale, "Computed from training observations only. These are static reference statistics, not the current replay readings. Correlation does not establish causation.", "Dihitung hanya dari observasi training. Ini statistik referensi statis, bukan pembacaan pada waktu replay saat ini. Korelasi tidak membuktikan sebab-akibat.")}</p>
-        <SensorRelationships primary={sensorA} secondary={sensorB} corr={corr} onSelect={setSensorB} />
-        <div className="grid-2">
+      {sensorTab === "relationships" && <section className="grid-2" data-testid="sensor-relationships-view">
           <section className="card">
             <div className="card-title"><span>{tr(locale, "Sensor relationships", "Hubungan antar sensor")}</span></div>
-            {technical && <p className="sensor-method-note">Pearson correlation · Phase 1.4 · training only · 15 sensors</p>}
-            {corr.length ? <PlotlyChart height={380} data={[{
+            <p className="sensor-method-note">{tr(locale, "Computed from training observations only. Correlation is a relationship signal, not causation or current replay telemetry.", "Dihitung hanya dari observasi training. Korelasi adalah sinyal hubungan, bukan sebab-akibat atau telemetri replay saat ini.")}</p>
+            <SensorRelationships primary={sensorA} secondary={sensorB} corr={corr} onSelect={setSensorB} />
+          </section>
+          <section className="card">
+            <div className="card-title"><span>{tr(locale, "Correlation heatmap", "Heatmap korelasi")}</span></div>
+            {technical && <p className="sensor-method-note">Pearson · Phase 1.4 · training only · 15 sensors</p>}
+            {corr.length ? <PlotlyChart height={470} data={[{
               z: corrZ, x: corrNames.map((key) => sensorLabel(key, locale, technical)), y: corrNames.map((key) => sensorLabel(key, locale, technical)),
               type: "heatmap", zmin: -1, zmax: 1, hoverongaps: false,
               colorscale: [[0, "#2166AC"], [0.5, "#173046"], [1, "#E5484D"]],
-            }]} layout={{ margin: { t: 16, r: 16, b: 125, l: 150 }, xaxis: { tickangle: -55, automargin: true }, yaxis: { automargin: true } }} />
+              colorbar: { title: { text: "r" } },
+            }]} layout={{ margin: { t: 16, r: 24, b: 150, l: 170 }, xaxis: { tickangle: -55, automargin: true }, yaxis: { automargin: true } }} />
             : <p className="sensor-method-note">{tr(locale, "Reference correlations unavailable", "Korelasi referensi tidak tersedia")}</p>}
           </section>
-          <section className="card" style={{ overflowX: "auto" }}>
-            <div className="card-title"><span>{tr(locale, "Reference sensor statistics", "Statistik sensor referensi")}</span></div>
-            {technical && <p className="sensor-method-note">Phase 1.4 · 450,279 training raw readings</p>}
-            <table className="data-table">
-              <thead><tr><th>{tr(locale, "Statistic", "Statistik")}</th>{ANALOG_SENSORS.map((sensor) => <th key={sensor.raw} title={sensorLabel(sensor.raw, locale, true)}>{technical ? sensor.raw : sensor.label[locale]}</th>)}</tr></thead>
-              <tbody>{describe.map((row, i) => <tr key={i}>
-                <td>{String(row.stat)}</td>{ANALOG_SENSORS.map((sensor) => <td key={sensor.raw} className="font-mono-num">{displayNumber(row[sensor.raw], locale)}</td>)}
-              </tr>)}</tbody>
-            </table>
-          </section>
-        </div>
-      </details>
+      </section>}
+
+      {sensorTab === "reference" && <section className="card" style={{ overflowX: "auto" }} data-testid="sensor-reference-view">
+        <div className="card-title"><span>{tr(locale, "Reference sensor statistics", "Statistik sensor referensi")}</span></div>
+        <p className="sensor-method-note">{tr(locale, "Static training-only statistics. These tables are independent of the confirmed replay cursor and do not fabricate a current distribution.", "Statistik statis dari data training. Tabel ini tidak bergantung pada cursor replay terkonfirmasi dan tidak membuat distribusi saat ini.")}</p>
+        {technical && <p className="sensor-method-note">Phase 1.4 · 450,279 training raw readings</p>}
+        <table className="data-table">
+          <thead><tr><th>{tr(locale, "Statistic", "Statistik")}</th>{ANALOG_SENSORS.map((sensor) => <th key={sensor.raw} title={sensorLabel(sensor.raw, locale, true)}>{technical ? sensor.raw : sensor.label[locale]}</th>)}</tr></thead>
+          <tbody>{describe.map((row, i) => <tr key={i}>
+            <td>{String(row.stat)}</td>{ANALOG_SENSORS.map((sensor) => <td key={sensor.raw} className="font-mono-num">{displayNumber(row[sensor.raw], locale)}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </section>}
     </div>
   );
 }

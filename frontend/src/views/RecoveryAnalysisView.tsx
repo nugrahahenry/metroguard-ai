@@ -95,47 +95,14 @@ export function RecoveryAnalysisView({
               </span>
             </div>
 
-            <RecoveryEvidence row={cur} spec={spec} />
             {spec.recovery_family === "none" ? (
               <div className="notice-box" style={{ margin: 0 }}>
                 <HelpCircle size={14} style={{ display: "inline", marginRight: 6 }} />
-                <strong>Not Applicable for {spec.model_id}:</strong> This model scores telemetry without a
-                contextual pressure-recovery reference (<code>recovery_family = &quot;none&quot;</code>). Raw
-                reservoir pressure is <strong>{formatNum(cur.Reservoirs_mean, 2)} bar</strong>. Switch to{" "}
-                <code>M01_R2_residual_k3</code> (R2) or <code>E06_STRL</code> (R0) to inspect live recovery expectations.
+                <strong>{tr(locale, "Not applicable for this model", "Tidak berlaku untuk model ini")}:</strong>{" "}
+                {tr(locale, "This model scores telemetry without a contextual pressure-recovery reference. Raw reservoir pressure is", "Model ini menilai telemetri tanpa referensi pemulihan tekanan kontekstual. Tekanan reservoir mentah adalah")}{" "}
+                <strong>{formatNum(cur.Reservoirs_mean, 2)} bar</strong>. {tr(locale, "Choose an R2 or R0 model to inspect supported recovery evidence.", "Pilih model R2 atau R0 untuk memeriksa bukti pemulihan yang didukung.")}
               </div>
-            ) : (
-              <div className="grid-4">
-                <div style={{ background: "var(--ui-inset)", padding: 10, borderRadius: 8, border: "1px solid var(--ui-border)" }}>
-                  <div className="kpi-label">Actual Rate (bar/min)</div>
-                  <div className="kpi-value" style={{ fontSize: 20 }}>
-                    {formatNum(cur.active_actual_rate, 4, "Unknown")}
-                  </div>
-                  <div className="kpi-sub">Measured Reservoir delta within 60 s</div>
-                </div>
-                <div style={{ background: "var(--ui-inset)", padding: 10, borderRadius: 8, border: "1px solid var(--ui-border)" }}>
-                  <div className="kpi-label">Expected {spec.recovery_family} Rate</div>
-                  <div className="kpi-value" style={{ fontSize: 20, color: "var(--ui-accent-text)" }}>
-                    {formatNum(cur.active_expected_rate, 4, "Unknown")}
-                  </div>
-                  <div className="kpi-sub">Strict {spec.recovery_family} family parity</div>
-                </div>
-                <div style={{ background: "var(--ui-inset)", padding: 10, borderRadius: 8, border: "1px solid var(--ui-border)" }}>
-                  <div className="kpi-label">Recovery Deficit</div>
-                  <div className="kpi-value" style={{ fontSize: 20, color: cur.detection_status === "unknown" ? "var(--ui-status-unknown)" : "var(--ui-cyan)" }}>
-                    {cur.detection_status === "unknown" ? "Unknown" : formatNum(cur.active_recovery_deficit, 4, "Unknown")}
-                  </div>
-                  <div className="kpi-sub">max(0, expected - actual)</div>
-                </div>
-                <div style={{ background: "var(--ui-inset)", padding: 10, borderRadius: 8, border: "1px solid var(--ui-border)" }}>
-                  <div className="kpi-label">Supported Pairs</div>
-                  <div className="kpi-value" style={{ fontSize: 20 }}>
-                    {cur.active_supported_pairs ?? 0}
-                  </div>
-                  <div className="kpi-sub">0 supported pairs -&gt; Unknown (no zero-fill)</div>
-                </div>
-              </div>
-            )}
+            ) : <RecoveryEvidence row={cur} spec={spec} />}
           </div>
         )}
       </section>

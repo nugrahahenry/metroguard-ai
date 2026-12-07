@@ -14,11 +14,17 @@ export function EventInvestigationView({
   activeModel,
   onLoadInReplay,
   onJumpToFirstAlarm,
+  onOpenRecovery,
+  onOpenSensors,
+  onOpenAsset,
 }: {
   events: EventSummary[];
   activeModel: string;
   onLoadInReplay: (eventId: string) => void;
   onJumpToFirstAlarm: (cursorIdx: number, targetModel?: string) => void;
+  onOpenRecovery: (cursorIdx: number, targetModel?: string) => void;
+  onOpenSensors: (cursorIdx: number) => void;
+  onOpenAsset: (cursorIdx: number, targetModel?: string) => void;
 }) {
   const { locale } = useExperience();
   const [selectedEvent, setSelectedEvent] = useState("event_4");
@@ -71,6 +77,7 @@ export function EventInvestigationView({
   const replayableModels = new Set(Object.keys(modelScores));
   const eventSummary = events.find(ev => ev.id === selectedEvent);
   const onsetIdx = eventSummary?.start_idx;
+  const investigationCursor = typeof inspectedFirstAlarmIdx === "number" ? inspectedFirstAlarmIdx : onsetIdx;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -79,7 +86,7 @@ export function EventInvestigationView({
         eyebrow={tr(locale, "EVENT REVIEW", "INVESTIGASI KEJADIAN")}
         title={tr(locale, "Event investigation", "Investigasi kejadian")}
         description={tr(locale, "Use the documented air-leak intervals to inspect sensor context, model traces, and detection timing for a focused case study.", "Telusuri interval kebocoran yang dilaporkan, data sensor, jejak model, dan waktu deteksi.")}
-        context={`Recommended demo path · Active global model: ${activeModel}`}
+        context={`${tr(locale, "Recommended demo path", "Jalur demo yang disarankan")} · ${tr(locale, "Active global model", "Model global aktif")}: ${activeModel}`}
       />
       <div
         className="card"
@@ -138,6 +145,15 @@ export function EventInvestigationView({
               Missed ({targetInspectionModel === "E06_STRL" ? "E06_STRL" : targetInspectionModel}) — No First Alarm
             </span>
           ) : <span className="motion-note" role="status">Verified first-alarm index unavailable</span>}
+          <button type="button" className="btn" data-testid="event-open-recovery-btn" disabled={typeof investigationCursor !== "number"} onClick={() => { if (typeof investigationCursor === "number") onOpenRecovery(investigationCursor, targetInspectionModel); }}>
+            {tr(locale, "Recovery at cursor", "Recovery pada cursor")}
+          </button>
+          <button type="button" className="btn" data-testid="event-open-sensors-btn" disabled={typeof investigationCursor !== "number"} onClick={() => { if (typeof investigationCursor === "number") onOpenSensors(investigationCursor); }}>
+            {tr(locale, "Sensor context", "Konteks sensor")}
+          </button>
+          <button type="button" className="btn" data-testid="event-open-asset-btn" disabled={typeof investigationCursor !== "number"} onClick={() => { if (typeof investigationCursor === "number") onOpenAsset(investigationCursor, targetInspectionModel); }}>
+            {tr(locale, "Asset context", "Konteks aset")}
+          </button>
         </div>
       </div>
 

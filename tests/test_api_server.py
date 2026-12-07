@@ -76,6 +76,12 @@ class ApiServerTests(unittest.TestCase):
         self.assertEqual(iso_t.status_code, 200)
         self.assertEqual(iso_t.json(), spaced_t.json())
 
+        fractional = self.client.get("/api/replay/seek?timestamp=2020-04-19T04:16:00.500")
+        self.assertEqual(fractional.status_code, 200)
+        # A fractional request must be evaluated at its requested instant. It
+        # must not be normalized to the preceding whole second.
+        self.assertGreaterEqual(fractional.json()["window_end"], "2020-04-19 04:16:00.500")
+
     def test_replay_and_sensor_contract_reports_cursor_clamping(self):
         replay = self.client.get(
             "/api/replay/slice?model=M01_R2_residual_k3&cursor_idx=9999999&lookback_windows=20"

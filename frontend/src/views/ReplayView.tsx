@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useExperience } from "../experience";
 import { tr } from "../display";
-import { EventSummary, ReplaySliceResponse } from "../types";
+import { EventSummary, ReplaySliceResponse, ReplaySyncState } from "../types";
 import { History } from "lucide-react";
 import { ApuComponentId, FALLBACK_MODEL_META, TOKENS, ViewDetailMode } from "../tokens";
 import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
@@ -14,6 +14,7 @@ import { ViewHeader } from "../components/ViewHeader";
 interface ReplayViewProps {
   replay?: ReplaySliceResponse;
   syncing?: boolean;
+  syncState?: ReplaySyncState;
   requestedModel?: string;
   requestedCursorIdx?: number;
   events: EventSummary[];
@@ -28,6 +29,7 @@ interface ReplayViewProps {
 export function ReplayView({
   replay,
   syncing = false,
+  syncState = "initial",
   requestedModel,
   requestedCursorIdx,
   events,
@@ -43,9 +45,10 @@ export function ReplayView({
   const [zoomRevision, setZoomRevision] = useState(0);
   if (!replay) {
     return (
-      <div className="card" data-testid="replay-syncing-state">
-        Synchronizing confirmed historical replay slice for {requestedModel ?? "selected model"} (obs{" "}
-        {requestedCursorIdx ?? "..."})...
+      <div className="card" data-testid="replay-syncing-state" data-sync-state={syncState}>
+        {syncState === "failed"
+          ? tr(locale, "Replay request failed; the last confirmed snapshot remains available.", "Permintaan replay gagal; snapshot terakhir terkonfirmasi tetap tersedia.")
+          : tr(locale, "Synchronizing confirmed historical replay slice", "Menyelaraskan potongan replay historis terkonfirmasi")} {requestedModel ?? tr(locale, "selected model", "model terpilih")} (obs {requestedCursorIdx ?? "..."})…
       </div>
     );
   }
@@ -114,7 +117,7 @@ export function ReplayView({
     : undefined;
 
   return (
-    <div data-testid="replay-view" data-sync-state={syncing ? "syncing" : "confirmed"} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div data-testid="replay-view" data-sync-state={syncState} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <ViewHeader
         icon={History}
         eyebrow={tr(locale, "TEMPORAL EVIDENCE", "BUKTI HISTORIS")}
@@ -142,15 +145,15 @@ export function ReplayView({
           )}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, color: "var(--ui-muted)" }}>Observed Lookback:</span>
+          <span style={{ fontSize: 12, color: "var(--ui-muted)" }}>{tr(locale, "Observed lookback:", "Lookback observasi:")}</span>
           <select
             className="ctrl-select"
             value={lookback}
             onChange={(e) => onChangeLookback(Number(e.target.value))}
           >
-            <option value={120}>120 obs windows (2h obs)</option>
-            <option value={240}>240 obs windows (4h obs)</option>
-            <option value={720}>720 obs windows (12h obs)</option>
+            <option value={120}>120 {tr(locale, "observed windows", "window observasi")} (2h {tr(locale, "observed", "observasi")})</option>
+            <option value={240}>240 {tr(locale, "observed windows", "window observasi")} (4h {tr(locale, "observed", "observasi")})</option>
+            <option value={720}>720 {tr(locale, "observed windows", "window observasi")} (12h {tr(locale, "observed", "observasi")})</option>
           </select>
           <button
             className={`btn ${followCursor ? "btn-primary" : ""}`}
@@ -173,6 +176,21 @@ export function ReplayView({
               {ev.id}
             </button>
           ))}
+        </div>
+      </div>
+      <p className="sensor-method-note replay-method-note">
+        {tr(locale, "Speed advances observed windows per tick; it does not represent calendar minutes per second. Lookback is a count of observed 60-second windows and may span gaps.", "Kecepatan memajukan window observasi per tick; ini bukan menit kalender per detik. Lookback adalah jumlah window 60 detik yang teramati dan dapat melintasi gap.")}
+      </p>
+
+      <div className="card replay-identity-card" data-testid="replay-request-identity">
+        <div className="card-title"><span>{tr(locale, "Replay request identity", "Identitas permintaan replay")}</span></div>
+        <div className="replay-identity-grid">
+          <span>{tr(locale, "Confirmed cursor", "Cursor terkonfirmasi")} <strong>obs {replay.cursor_idx}</strong></span>
+          <span>{tr(locale, "Requested cursor", "Cursor diminta")} <strong>obs {replay.requested_cursor_idx ?? replay.cursor_idx}</strong></span>
+          <span>{tr(locale, "Lookback", "Lookback")} <strong>{replay.requested_lookback_windows ?? lookback} {tr(locale, "observations", "observasi")}</strong></span>
+          <span className={`badge ${replay.clamped ? "replay-clamped" : ""}`} data-clamped={replay.clamped ? "true" : "false"}>
+            {replay.clamped ? tr(locale, "Cursor clamped to dataset boundary", "Cursor dibatasi ke batas dataset") : tr(locale, "Cursor within dataset boundary", "Cursor berada dalam batas dataset")}
+          </span>
         </div>
       </div>
 
