@@ -82,6 +82,7 @@ class Evidence:
     baselines: tuple[dict, ...]
     retrospective: tuple[dict, ...]
     events: tuple[dict, ...]
+    event_results: tuple[dict, ...]
     configuration: dict
     manifest: dict
     recovery: tuple[dict, ...]
@@ -107,7 +108,7 @@ def assemble(metrics: list[dict], events: list[dict], configuration: dict, manif
     ev = tuple(one(events, model=CANDIDATE, evaluation_scope=RETRO, threshold_mode="global", support_scope="native", event_id=f"event_{i}") for i in range(1, 5))
     rec = tuple(one(recovery, fold=fold, recovery_model=model, support_scope="common")
                 for fold in ("fold_a", "fold_b") for model in ("R_global", "R0_state", "R1_pressure", "R2_phase"))
-    evidence = Evidence(baseline, retro, ev, configuration, manifest, rec)
+    evidence = Evidence(baseline, retro, ev, tuple(events), configuration, manifest, rec)
     validate(evidence)
     return evidence
 

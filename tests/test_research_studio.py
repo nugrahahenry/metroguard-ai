@@ -35,6 +35,29 @@ class ResearchStudioTest(unittest.TestCase):
         self.assertEqual(e.selected["model"], "M01_R2_residual_k3")
         self.assertEqual(len(e.events), 4)
         self.assertEqual(len(e.recovery), 8)
+        self.assertEqual(len(e.event_results), 84)
+
+    def test_visual_builders_keep_units_and_scope_panels(self):
+        root = Path(__file__).resolve().parents[1]
+        if not any((root / relative).exists() for relative, _ in SOURCES.values()):
+            self.skipTest("No repository evidence in standalone package")
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from research_studio.visuals import FIGURES, _event_matrix
+
+        evidence = load_evidence(root)
+        self.assertEqual(len(FIGURES), 6)
+        matrix = _event_matrix(evidence, ("E00_rule", "E01_IF", "E02_LOF"), "reviewed_benchmark_frozen", "all_eligible")
+        self.assertEqual(len(matrix), 3)
+        self.assertTrue(all(len(row) == 4 and all(value in (-1, 0, 1) for value in row) for row in matrix))
+        for builder in FIGURES.values():
+            figure = builder(evidence)
+            try:
+                self.assertGreaterEqual(len(figure.axes), 1)
+                self.assertTrue(any(axis.get_title(loc="left") or axis.get_title(loc="center") for axis in figure.axes))
+            finally:
+                plt.close(figure)
 
     def test_numeric_errors(self):
         with self.assertRaises(EvidenceError): number({"x":"NaN"}, "x")

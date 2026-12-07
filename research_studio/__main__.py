@@ -48,7 +48,8 @@ def main(argv=None) -> int:
             with progress_cls() as progress:
                 task = progress.add_task("Exporting verified figures", total=len(FIGURES))
                 paths = export_figures(evidence, tmp / "figures", lambda _name: progress.advance(task))
-        (tmp / "SUMMARY.md").write_text(summary_markdown(evidence), encoding="utf-8")
+        figure_names = [p.relative_to(tmp).as_posix() for p in paths]
+        (tmp / "SUMMARY.md").write_text(summary_markdown(evidence, figure_names), encoding="utf-8")
         paths.append(tmp / "SUMMARY.md")
         manifest = {"scientific_freeze_commit": FREEZE, "generated_at_utc": datetime.now(timezone.utc).isoformat(),
                     "verification_scope": "Pinned artifact integrity and aggregate parity; no raw-data recomputation",
