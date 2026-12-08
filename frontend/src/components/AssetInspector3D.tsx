@@ -1,6 +1,6 @@
 import { createFrameScheduler } from "./assetStudio/frameScheduler";
 import { useExperience } from "../experience";
-import { tr, sensorLabel } from "../display";
+import { tr } from "../display";
 import { useLayoutEffect } from "react";
 import { useMotion, usePlaybackMotion } from "../motion";
 import { createTelemetryMotion, motionGate, type MotionGate } from "./assetStudio/telemetryMotion";
@@ -10,11 +10,117 @@ import { useTheme, type RenderPalette } from "../theme";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RotateCcw, Box, Layers } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  Box,
+  ChevronRight,
+  Cog,
+  Columns2,
+  Droplets,
+  Gauge,
+  GitBranch,
+  Layers,
+  RotateCcw,
+  TrainFront,
+  Zap,
+} from "lucide-react";
 import { APU_COMPONENTS, ApuComponentId, TOKENS } from "../tokens";
 import { ReplayWindowRow } from "../types";
 import { formatNum } from "../utils";
 import { DetectionBadge, OperatingStateBadge } from "./StatusBadges";
+
+type StageImpactLevel = "high" | "watch";
+type StageImpactMap = Partial<Record<ApuComponentId, { level: StageImpactLevel; cueEn: string; cueId: string }>>;
+
+const COMPONENT_ICONS: Record<ApuComponentId, typeof TrainFront> = {
+  train_body: TrainFront,
+  motor_drive: Zap,
+  compressor_unit: Cog,
+  cyclonic_separator: Droplets,
+  dryer_towers: Columns2,
+  reservoir_tanks: Gauge,
+  pneumatic_panel: GitBranch,
+};
+
+const APU_STAGE_ORDER: Array<{ id: ApuComponentId; shortEn: string; shortId: string }> = [
+  { id: "motor_drive", shortEn: "Motor", shortId: "Motor" },
+  { id: "compressor_unit", shortEn: "Compressor", shortId: "Kompresor" },
+  { id: "cyclonic_separator", shortEn: "Separator", shortId: "Separator" },
+  { id: "dryer_towers", shortEn: "Dryer", shortId: "Pengering" },
+  { id: "reservoir_tanks", shortEn: "Reservoirs", shortId: "Tangki" },
+  { id: "pneumatic_panel", shortEn: "Panel", shortId: "Panel" },
+];
+
+/**
+ * Deterministic illustrative heuristic mapping active anomaly/warning signals to
+ * candidate APU stages for operator inspection focus. Not physical damage diagnosis.
+ */
+function inferAffectedStages(current?: ReplayWindowRow, syncing = false): StageImpactMap {
+  if (!current || syncing) return {};
+  const st = current.detection_status;
+  if (st !== "anomaly" && st !== "warning") return {};
+  const result: StageImpactMap = {};
+  const deficit = typeof current.active_recovery_deficit === "number" ? current.active_recovery_deficit : 0;
+  const res = typeof current.Reservoirs_mean === "number" ? current.Reservoirs_mean : 9;
+  const tp2 = typeof current.TP2_mean === "number" ? current.TP2_mean : 9;
+  const tp3 = typeof current.TP3_mean === "number" ? current.TP3_mean : 9;
+  const lps = typeof current.LPS_max === "number" ? current.LPS_max : 0;
+  const dv = typeof current.DV_pressure_mean === "number" ? current.DV_pressure_mean : 0;
+  const h1 = typeof current.H1_mean === "number" ? current.H1_mean : 0;
+  const motorA = typeof current.Motor_current_mean === "number" ? current.Motor_current_mean : 0;
+  const oilT = typeof current.Oil_temperature_mean === "number" ? current.Oil_temperature_mean : 70;
+  const compVal = typeof current.COMP_mean === "number" ? current.COMP_mean : 0;
+
+  if (deficit > 0.35 || res < 7.6) {
+    result.reservoir_tanks = {
+      level: st === "anomaly" ? "high" : "watch",
+      cueEn: "Pressure recovery lags behind normal expectation",
+      cueId: "Pemulihan tekanan tangki lebih lambat dari pola normal",
+    };
+  }
+  if (lps >= 0.5 || tp3 < 7.6) {
+    result.pneumatic_panel = {
+      level: lps >= 0.5 ? "high" : "watch",
+      cueEn: lps >= 0.5 ? "Low-pressure signal active (<7 bar)" : "Downstream panel pressure drop",
+      cueId: lps >= 0.5 ? "Sinyal tekanan rendah aktif (<7 bar)" : "Penurunan tekanan pada jalur distribusi",
+    };
+  }
+  if (dv > 1.2 || h1 > 1.2) {
+    result.dryer_towers = {
+      level: "watch",
+      cueEn: "Elevated dryer / separator discharge drop",
+      cueId: "Peningkatan beda tekanan regenerasi pengering",
+    };
+  }
+  if (tp2 < 7.6 || (motorA > 5.0 && compVal > 0.8 && deficit > 0.25)) {
+    result.compressor_unit = {
+      level: st === "anomaly" ? "high" : "watch",
+      cueEn: "Compression outlet pressure lagging load",
+      cueId: "Tekanan keluaran kompresor belum mengimbangi beban",
+    };
+  }
+  if (motorA >= 8.5 || oilT >= 86) {
+    result.motor_drive = {
+      level: "watch",
+      cueEn: "High motor current draw or elevated oil temperature",
+      cueId: "Arus motor tinggi atau suhu oli meningkat",
+    };
+  }
+  if (Object.keys(result).length === 0) {
+    result.reservoir_tanks = {
+      level: st === "anomaly" ? "high" : "watch",
+      cueEn: "Primary recovery monitoring target",
+      cueId: "Target utama pemantauan pemulihan tekanan",
+    };
+    result.compressor_unit = {
+      level: "watch",
+      cueEn: "Upstream air supply stage",
+      cueId: "Tahap suplai tekanan udara",
+    };
+  }
+  return result;
+}
 
 interface AssetInspector3DProps {
   current?: ReplayWindowRow;
@@ -109,8 +215,16 @@ export function AssetInspector3D({
   });
   const meshesRef = useRef<Map<ApuComponentId, THREE.Mesh[]>>(new Map());
   const statusRingRef = useRef<THREE.Mesh | null>(null);
+  const affectedRef = useRef<StageImpactMap>({});
+
+  const affectedStages = inferAffectedStages(current, syncing);
+  affectedRef.current = affectedStages;
+  const affectedKeys = Object.keys(affectedStages).sort().join(",");
+  const activeOpState = (current?.operating_state ?? current?.window_state ?? "unknown").toLowerCase();
+  const isAirflowRunning = !syncing && current && (activeOpState === "loaded" || activeOpState === "starting" || activeOpState === "offloaded");
 
   const selectedSpec = APU_COMPONENTS.find((c) => c.id === selectedId) ?? APU_COMPONENTS[0];
+  const SelectedIcon = COMPONENT_ICONS[selectedSpec.id];
 
   const triggerCameraFocus = (id: ApuComponentId) => {
     const spec = APU_COMPONENTS.find((c) => c.id === id) ?? APU_COMPONENTS[0];
@@ -337,6 +451,19 @@ export function AssetInspector3D({
         // Three.js selects the required shader variant; avoid invalidating every material.
       }
       telemetryMotion.update(delta, gateRef.current);
+      if (!gateRef.current.reduced && (motion.motor || motion.flow)) {
+        const pulse = 0.24 + 0.18 * Math.sin(now * 0.0055);
+        meshesRef.current.forEach((meshes, id) => {
+          const imp = affectedRef.current[id];
+          if (imp && id !== selectedId && id !== hoveredId && id !== "train_body") {
+            meshes.forEach((m) => {
+              const mat = m.material as THREE.MeshStandardMaterial;
+              mat.emissive.set(imp.level === "high" ? TOKENS.status.anomaly : TOKENS.status.warning);
+              mat.emissiveIntensity = pulse;
+            });
+          }
+        });
+      }
       if (transitionRef.current.active && gateRef.current.reduced) {
         camera.position.copy(transitionRef.current.targetPos);
         controls.target.copy(transitionRef.current.targetLook);
@@ -422,11 +549,13 @@ export function AssetInspector3D({
     requestRenderRef.current?.();
   }, [current?.detection_status, syncing, viewMode, webglAvailable, onSelectComponent]);
 
-  // Highlight selected/hovered meshes
+  // Highlight selected/hovered/affected meshes
   useEffect(() => {
+    const impacted = affectedRef.current;
     meshesRef.current.forEach((meshes, id) => {
       const isSel = id === selectedId && id !== "train_body";
       const isHov = id === hoveredId && id !== "train_body";
+      const imp = impacted[id];
       meshes.forEach((m) => {
         const mat = m.material as THREE.MeshStandardMaterial;
         if (isSel) {
@@ -435,6 +564,9 @@ export function AssetInspector3D({
         } else if (isHov) {
           mat.emissive.set("#00A9D6");
           mat.emissiveIntensity = 0.3;
+        } else if (imp) {
+          mat.emissive.set(imp.level === "high" ? TOKENS.status.anomaly : TOKENS.status.warning);
+          mat.emissiveIntensity = imp.level === "high" ? 0.36 : 0.24;
         } else {
           mat.emissive.set("#000000");
           mat.emissiveIntensity = 0.0;
@@ -442,7 +574,7 @@ export function AssetInspector3D({
       });
     });
     requestRenderRef.current?.();
-  }, [selectedId, hoveredId, viewMode, webglAvailable, onSelectComponent]);
+  }, [selectedId, hoveredId, affectedKeys, viewMode, webglAvailable, onSelectComponent]);
 
   // Apply visibility and focus after construction; never change replay cursor.
   useEffect(() => {
@@ -599,14 +731,15 @@ export function AssetInspector3D({
                 PORTO METRO SILVER-YELLOW CONSIST (2D APU SCHEMATIC FALLBACK)
               </text>
               {[
-                { id: "motor_drive" as ApuComponentId, x: 70, w: 95, label: "Motor Drive", col: "#475569" },
-                { id: "compressor_unit" as ApuComponentId, x: 180, w: 100, label: "Compressor", col: "#64748B" },
+                { id: "motor_drive" as ApuComponentId, x: 70, w: 95, label: tr(locale, "Motor Drive", "Motor"), col: "#475569" },
+                { id: "compressor_unit" as ApuComponentId, x: 180, w: 100, label: tr(locale, "Compressor", "Kompresor"), col: "#64748B" },
                 { id: "cyclonic_separator" as ApuComponentId, x: 295, w: 85, label: "Separator", col: "#007C82" },
-                { id: "dryer_towers" as ApuComponentId, x: 395, w: 100, label: "Dryer Towers", col: "#00A9D6" },
-                { id: "reservoir_tanks" as ApuComponentId, x: 510, w: 105, label: "Reservoirs", col: "#94A3B8" },
-                { id: "pneumatic_panel" as ApuComponentId, x: 630, w: 85, label: "Panel / LPS", col: "#354654" },
+                { id: "dryer_towers" as ApuComponentId, x: 395, w: 100, label: tr(locale, "Dryer Towers", "Pengering"), col: "#00A9D6" },
+                { id: "reservoir_tanks" as ApuComponentId, x: 510, w: 105, label: tr(locale, "Reservoirs", "Tangki"), col: "#94A3B8" },
+                { id: "pneumatic_panel" as ApuComponentId, x: 630, w: 85, label: tr(locale, "Panel / LPS", "Panel"), col: "#354654" },
               ].map((b) => {
                 const active = selectedId === b.id;
+                const impact = affectedStages[b.id];
                 return (
                   <g
                     key={b.id}
@@ -614,6 +747,7 @@ export function AssetInspector3D({
                     style={{ cursor: "pointer" }}
                   >
                     <rect
+                      className={impact ? "schematic-stage-affected" : undefined}
                       x={b.x}
                       y={165}
                       width={b.w}
@@ -621,8 +755,8 @@ export function AssetInspector3D({
                       rx={8}
                       fill={b.col}
                       fillOpacity={0.85}
-                      stroke={active ? "var(--ui-accent-text)" : "var(--ui-muted)"}
-                      strokeWidth={active ? 3 : 1}
+                      stroke={active ? "var(--ui-accent-text)" : impact ? (impact.level === "high" ? TOKENS.status.anomaly : TOKENS.status.warning) : "var(--ui-muted)"}
+                      strokeWidth={active || impact ? 3 : 1}
                     />
                     <text x={b.x + b.w / 2} y={206} textAnchor="middle" fill={b.col === "#94A3B8" || b.col === "#00A9D6" ? "#102537" : "#F5F8FA"} fontSize="11" fontWeight="bold">
                       {b.label}
@@ -630,7 +764,16 @@ export function AssetInspector3D({
                   </g>
                 );
               })}
-              <line x1="165" y1="202" x2="630" y2="202" stroke="#00A9D6" strokeWidth="2" strokeDasharray="4 3" />
+              <line
+                className={isAirflowRunning ? "schematic-flow-line" : undefined}
+                x1="165"
+                y1="202"
+                x2="630"
+                y2="202"
+                stroke={Object.keys(affectedStages).length > 0 ? TOKENS.status.warning : "#00A9D6"}
+                strokeWidth="2.4"
+                strokeDasharray="6 4"
+              />
             </svg>
           )}
           <div
@@ -669,11 +812,20 @@ export function AssetInspector3D({
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-            <div>
-              <div style={{ fontSize: 11, color: "var(--ui-accent-text)", fontWeight: 700 }}>
-                {selectedSpec.subsystem}
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+              <span className="apu-header-icon" aria-hidden="true">
+                <SelectedIcon size={17} />
+              </span>
+              <div>
+                <div style={{ fontSize: 11, color: "var(--ui-accent-text)", fontWeight: 700 }}>
+                  {tr(locale, selectedSpec.subsystem, selectedSpec.subsystemId)}
+                </div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ui-text)" }}>
+                  {studioMode === "apu"
+                    ? tr(locale, "APU system overview", "Ringkasan sistem APU")
+                    : tr(locale, selectedSpec.name, selectedSpec.nameId)}
+                </div>
               </div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ui-text)" }}>{studioMode === "apu" ? tr(locale, "APU system overview", "Ringkasan sistem APU") : selectedSpec.name}</div>
             </div>
             {syncing && current ? (
               <span className="badge" style={{ color: "var(--ui-cyan)", backgroundColor: "rgba(0,169,214,0.14)" }}>
@@ -700,7 +852,11 @@ export function AssetInspector3D({
             <DetectionBadge status={current.detection_status} />
           )}
 
-          <div style={{ fontSize: 12, color: "var(--ui-soft)", lineHeight: 1.45 }}>{studioMode === "apu" ? tr(locale, "Select any component to inspect its associated historical sensor readings. Geometry and routing are illustrative.", "Pilih komponen untuk memeriksa bacaan sensor historis terkait. Geometri dan jalur bersifat ilustratif.") : selectedSpec.description}</div>
+          <div style={{ fontSize: 12, color: "var(--ui-soft)", lineHeight: 1.45 }}>
+            {studioMode === "apu"
+              ? tr(locale, "Select any component to inspect its associated historical sensor readings. Geometry and routing are illustrative.", "Pilih komponen untuk memeriksa bacaan sensor historis terkait. Geometri dan jalur bersifat ilustratif.")
+              : tr(locale, selectedSpec.description, selectedSpec.descriptionId)}
+          </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {selectedSpec.sensors.map((s) => (
@@ -709,18 +865,85 @@ export function AssetInspector3D({
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
+                  alignItems: "center",
                   padding: "7px 10px",
                   borderRadius: 6,
                   background: "var(--ui-control)",
                   border: "1px solid rgba(220,228,234,0.08)",
                 }}
               >
-                <span style={{ fontSize: 12, color: "var(--ui-soft)" }}>{role === "researcher" ? s.label : sensorLabel(s.key, locale)}</span>
+                <span style={{ fontSize: 12, color: "var(--ui-soft)", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <Activity size={12} color="var(--ui-cyan)" />
+                  {role === "researcher" ? s.label : tr(locale, s.label, s.labelId)}
+                </span>
                 <span className="font-mono-num" style={{ fontSize: 13, fontWeight: 600, color: "var(--ui-cyan)" }}>
                   {formatMetric(s.key, s.decimals)} {s.unit}
                 </span>
               </div>
             ))}
+          </div>
+
+          {/* Interactive Pneumatic Stage Flow & Assumed Impact Pulse */}
+          <div className={`apu-impact-flow ${Object.keys(affectedStages).length > 0 ? "has-impact" : ""}`} data-testid="apu-impact-flow">
+            <div className="apu-impact-head">
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                {Object.keys(affectedStages).length > 0 ? (
+                  <AlertTriangle size={12} className="apu-impact-icon" />
+                ) : (
+                  <Activity size={12} color="var(--ui-cyan)" />
+                )}
+                {Object.keys(affectedStages).length > 0
+                  ? tr(locale, "Assumed affected stage(s) from model cues", "Indikasi komponen terdampak (asumsi engine)")
+                  : tr(locale, "Pneumatic stage flow (normal expectation)", "Alur tahap pneumatik APU (normal)")}
+              </span>
+            </div>
+            <div className="apu-flow-strip">
+              {APU_STAGE_ORDER.map((st, idx) => {
+                const StageIcon = COMPONENT_ICONS[st.id];
+                const impact = affectedStages[st.id];
+                const isSelected = selectedId === st.id;
+                return (
+                  <div key={st.id} className="apu-flow-step">
+                    <button
+                      type="button"
+                      className={`apu-stage-node ${isSelected ? "is-selected" : ""} ${impact ? `is-affected-${impact.level}` : ""}`}
+                      onClick={() => {
+                        setAssemblyMode(false);
+                        onSelectComponent(st.id);
+                      }}
+                      title={impact ? tr(locale, impact.cueEn, impact.cueId) : tr(locale, st.shortEn, st.shortId)}
+                    >
+                      <StageIcon size={13} />
+                      <span>{tr(locale, st.shortEn, st.shortId)}</span>
+                    </button>
+                    {idx < APU_STAGE_ORDER.length - 1 && (
+                      <ChevronRight
+                        size={12}
+                        className={`apu-flow-chevron ${isAirflowRunning ? "is-flowing" : ""}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {affectedStages[selectedId] ? (
+              <div className="apu-impact-caption">
+                <strong>{tr(locale, "Stage note:", "Catatan tahap:")}</strong>{" "}
+                {tr(locale, affectedStages[selectedId]!.cueEn, affectedStages[selectedId]!.cueId)}{" "}
+                <span style={{ opacity: 0.85 }}>
+                  {tr(locale, "(illustrative inference only)", "(asumsi model, bukan diagnosis fisik)")}
+                </span>
+              </div>
+            ) : Object.keys(affectedStages).length > 0 ? (
+              <div className="apu-impact-caption">
+                {tr(
+                  locale,
+                  "Highlighted stages pulse as illustrative model cues, not confirmed physical damage.",
+                  "Tahap berkedip menandai area fokus asumsi model dari sensor, bukan kerusakan fisik terdiagnosis.",
+                )}
+              </div>
+            ) : null}
           </div>
 
           <div style={{ fontSize: 11, color: "var(--ui-muted)", marginTop: "auto" }}>
@@ -745,6 +968,8 @@ export function AssetInspector3D({
       <div className="asset-studio-pills" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         {APU_COMPONENTS.map((comp) => {
           const active = comp.id === selectedId && studioMode !== "apu";
+          const PillIcon = COMPONENT_ICONS[comp.id];
+          const impact = affectedStages[comp.id];
           return (
             <button
               key={comp.id}
@@ -755,16 +980,18 @@ export function AssetInspector3D({
                 if (comp.id === "train_body") setIsolated(false);
                 onSelectComponent(comp.id);
               }}
-              className="btn"
+              className={`btn apu-pill-btn ${impact ? `is-impacted-${impact.level}` : ""}`}
               style={{
-                padding: "4px 9px",
+                padding: "5px 10px",
                 fontSize: 11,
                 borderColor: active ? TOKENS.brand.metro_yellow : undefined,
                 backgroundColor: active ? "rgba(245,196,0,0.16)" : undefined,
                 color: active ? "var(--ui-accent-text)" : undefined,
               }}
             >
-              {comp.name}
+              <PillIcon size={13} />
+              <span>{tr(locale, comp.name, comp.nameId)}</span>
+              {impact && <span className={`apu-pill-impact-dot level-${impact.level}`} aria-hidden="true" />}
             </button>
           );
         })}

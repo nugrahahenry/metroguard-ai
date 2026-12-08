@@ -70,12 +70,23 @@ export type ApuComponentId =
   | "reservoir_tanks"
   | "pneumatic_panel";
 
+export interface ApuSensorField {
+  key: string;
+  label: string;
+  labelId: string;
+  unit: string;
+  decimals: number;
+}
+
 export interface ApuComponentSpec {
   id: ApuComponentId;
   name: string;
+  nameId: string;
   subsystem: string;
+  subsystemId: string;
   description: string;
-  sensors: Array<{ key: string; label: string; unit: string; decimals: number }>;
+  descriptionId: string;
+  sensors: ApuSensorField[];
   cameraPos: [number, number, number];
   cameraTarget: [number, number, number];
 }
@@ -84,13 +95,17 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
   {
     id: "train_body",
     name: "Metro Trainset Overview",
+    nameId: "Ikhtisar Kereta Metro",
     subsystem: "Porto Silver-Yellow Consist",
+    subsystemId: "Rangkaian Silver-Yellow Porto",
     description:
       "Illustrative metro rolling-stock housing with underfloor Air Production Unit (APU) bay. Select any module to inspect synchronized MetroPT-3 sensor readings.",
+    descriptionId:
+      "Kerangka kereta ilustratif dengan kompartemen Air Production Unit (APU) di bawah lantai. Pilih modul untuk memeriksa pembacaan sensor historis secara sinkron.",
     sensors: [
-      { key: "Reservoirs_mean", label: "Reservoirs", unit: "bar", decimals: 2 },
-      { key: "Motor_current_mean", label: "Motor Current", unit: "A", decimals: 2 },
-      { key: "Oil_temperature_mean", label: "Oil Temp", unit: "°C", decimals: 1 },
+      { key: "Reservoirs_mean", label: "Reservoirs", labelId: "Tekanan Reservoir", unit: "bar", decimals: 2 },
+      { key: "Motor_current_mean", label: "Motor Current", labelId: "Arus Motor", unit: "A", decimals: 2 },
+      { key: "Oil_temperature_mean", label: "Oil Temp", labelId: "Temperatur Oli", unit: "°C", decimals: 1 },
     ],
     cameraPos: [7.6, 3.6, 8.8],
     cameraTarget: [0, 0.7, 0],
@@ -98,13 +113,17 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
   {
     id: "motor_drive",
     name: "Three-Phase Drive Motor",
+    nameId: "Motor Penggerak Tiga Fasa",
     subsystem: "APU Traction / Drive",
+    subsystemId: "Penggerak Utama APU",
     description:
-      "Drives the compressor shaft. Raw Motor_current (~0.1 Hz) defines off (<1 A), offloaded (1–5.5 A), loaded (5.5–8.5 A), and starting (>=8.5 A); 60 s window_state uses the modal raw sample state.",
+      "Drives the compressor shaft. Raw Motor_current (~0.1 Hz) defines off (<1 A), offloaded (1–5.5 A), loaded (5.5–8.5 A), and starting (>=8.5 A).",
+    descriptionId:
+      "Menggerakkan poros kompresor utama. Arus motor membedakan kondisi mati (<1 A), tanpa beban (1–5,5 A), berbeban (5,5–8,5 A), dan start awal (>=8,5 A).",
     sensors: [
-      { key: "Motor_current_mean", label: "Motor_current", unit: "A", decimals: 2 },
-      { key: "Oil_temperature_mean", label: "Oil_temperature", unit: "°C", decimals: 1 },
-      { key: "Oil_level_mean", label: "Oil_level (digital)", unit: "", decimals: 2 },
+      { key: "Motor_current_mean", label: "Motor current", labelId: "Arus Motor", unit: "A", decimals: 2 },
+      { key: "Oil_temperature_mean", label: "Oil temperature", labelId: "Temperatur Oli", unit: "°C", decimals: 1 },
+      { key: "Oil_level_mean", label: "Oil level (digital)", labelId: "Level Oli (Digital)", unit: "", decimals: 2 },
     ],
     cameraPos: [-2.8, 1.35, 3.4],
     cameraTarget: [-1.7, 0.3, 0.2],
@@ -112,13 +131,17 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
   {
     id: "compressor_unit",
     name: "Screw Compressor & Intake",
+    nameId: "Kompresor Sekrup & Intake",
     subsystem: "APU Compression Stage",
+    subsystemId: "Tahap Kompresi APU",
     description:
-      "Compresses ambient air to ~8–10 bar. COMP tracks intake valve state; MPG signals loaded startup below 8.2 bar; TP2 measures compressor outlet pressure.",
+      "Compresses ambient air to ~8–10 bar. COMP tracks intake valve state, MPG signals loaded startup below 8.2 bar, and TP2 measures compressor outlet pressure.",
+    descriptionId:
+      "Memampatkan udara luar menjadi sekitar 8–10 bar. Sinyal katup masuk (COMP), pemicu start berbeban (MPG), dan tekanan keluaran kompresor (TP2) memantau tahap ini.",
     sensors: [
-      { key: "TP2_mean", label: "TP2 Pressure", unit: "bar", decimals: 2 },
-      { key: "COMP_mean", label: "COMP Valve", unit: "", decimals: 2 },
-      { key: "MPG_mean", label: "MPG Signal", unit: "", decimals: 2 },
+      { key: "TP2_mean", label: "TP2 Pressure", labelId: "Tekanan Kompresor (TP2)", unit: "bar", decimals: 2 },
+      { key: "COMP_mean", label: "COMP Valve", labelId: "Katup Masuk (COMP)", unit: "", decimals: 2 },
+      { key: "MPG_mean", label: "MPG Signal", labelId: "Sinyal Start (MPG)", unit: "", decimals: 2 },
     ],
     cameraPos: [-1.1, 1.35, 3.3],
     cameraTarget: [-0.6, 0.32, 0.2],
@@ -126,12 +149,16 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
   {
     id: "cyclonic_separator",
     name: "Cyclonic Separator Filter",
+    nameId: "Filter Pemisah Siklon",
     subsystem: "Moisture & Oil Separation",
+    subsystemId: "Pemisahan Oli & Embun",
     description:
       "Removes condensate and oil mist downstream of compression. H1 captures pressure drop across separator discharge cycles.",
+    descriptionId:
+      "Memisahkan kondensat dan kabut oli setelah tahap kompresi. Sensor H1 merekam penurunan tekanan pada siklus pembuangan, diikuti pulsa aliran udara.",
     sensors: [
-      { key: "H1_mean", label: "H1 Pressure Drop", unit: "bar", decimals: 2 },
-      { key: "Caudal_impulses_mean", label: "Caudal_impulses", unit: "cnt", decimals: 2 },
+      { key: "H1_mean", label: "H1 Pressure Drop", labelId: "Beda Tekanan Separator (H1)", unit: "bar", decimals: 2 },
+      { key: "Caudal_impulses_mean", label: "Airflow impulses", labelId: "Pulsa Aliran Udara", unit: "cnt", decimals: 2 },
     ],
     cameraPos: [0.4, 1.35, 3.1],
     cameraTarget: [0.25, 0.3, 0.2],
@@ -139,14 +166,18 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
   {
     id: "dryer_towers",
     name: "Twin-Tower Air Dryer",
+    nameId: "Menara Pengering Ganda",
     subsystem: "Desiccant Regeneration",
+    subsystemId: "Regenerasi Pengering Udara",
     description:
-      "Alternating towers dry compressed air. Towers indicates active column; DV_pressure & Pressure_switch monitor blowdown regeneration; DV_eletric controls outlet.",
+      "Alternating towers dry compressed air. Towers marks active column while DV_pressure, Pressure_switch, and DV_eletric control blowdown and outlet flow.",
+    descriptionId:
+      "Dua menara bekerja bergantian mengeringkan udara bertekanan. Sinyal menara, katup buang (DV), dan sakelar tekanan memantau siklus regenerasi dan pengeringan.",
     sensors: [
-      { key: "DV_pressure_mean", label: "DV_pressure", unit: "bar", decimals: 3 },
-      { key: "DV_eletric_mean", label: "DV_eletric", unit: "", decimals: 2 },
-      { key: "Towers_mean", label: "Towers Active", unit: "", decimals: 2 },
-      { key: "Pressure_switch_mean", label: "Pressure_switch", unit: "", decimals: 2 },
+      { key: "DV_pressure_mean", label: "Discharge Valve Pressure", labelId: "Tekanan Katup Buang (DV)", unit: "bar", decimals: 3 },
+      { key: "DV_eletric_mean", label: "Outlet Valve Control", labelId: "Katup Keluaran (DV Electric)", unit: "", decimals: 2 },
+      { key: "Towers_mean", label: "Towers Active", labelId: "Menara Pengering Aktif", unit: "", decimals: 2 },
+      { key: "Pressure_switch_mean", label: "Pressure Switch", labelId: "Sakelar Tekanan", unit: "", decimals: 2 },
     ],
     cameraPos: [1.5, 1.55, 3.2],
     cameraTarget: [1.05, 0.35, 0.2],
@@ -154,14 +185,18 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
   {
     id: "reservoir_tanks",
     name: "Downstream Air Reservoirs",
+    nameId: "Tangki Reservoir Udara",
     subsystem: "Pneumatic Storage (Recovery Target)",
+    subsystemId: "Penyimpanan Pneumatik (Target Pemulihan)",
     description:
-      "Stores pressurized air feeding brakes and doors. Recovery rate (dReservoirs/dt) compared to the active model reference (R2 or R0) is the core physical indicator.",
+      "Stores pressurized air feeding brakes and doors. Comparing pressure recovery rate against expected reference behavior is the core anomaly indicator.",
+    descriptionId:
+      "Menyimpan udara bertekanan untuk sistem rem dan pintu kereta. Perbandingan laju pemulihan tekanan terhadap pola normal referensi menjadi indikator utama model.",
     sensors: [
-      { key: "Reservoirs_mean", label: "Reservoirs", unit: "bar", decimals: 3 },
-      { key: "active_actual_rate", label: "Actual Recovery", unit: "bar/min", decimals: 3 },
-      { key: "active_expected_rate", label: "Expected Recovery", unit: "bar/min", decimals: 3 },
-      { key: "active_recovery_deficit", label: "Deficit Residual", unit: "bar/min", decimals: 3 },
+      { key: "Reservoirs_mean", label: "Reservoirs", labelId: "Tekanan Reservoir", unit: "bar", decimals: 3 },
+      { key: "active_actual_rate", label: "Actual Recovery", labelId: "Laju Pemulihan Aktual", unit: "bar/min", decimals: 3 },
+      { key: "active_expected_rate", label: "Expected Recovery", labelId: "Laju Ekspektasi Referensi", unit: "bar/min", decimals: 3 },
+      { key: "active_recovery_deficit", label: "Deficit Residual", labelId: "Defisit Pemulihan", unit: "bar/min", decimals: 3 },
     ],
     cameraPos: [2.7, 1.45, 3.3],
     cameraTarget: [1.95, 0.28, 0.1],
@@ -169,13 +204,17 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
   {
     id: "pneumatic_panel",
     name: "Pneumatic Distribution Panel",
+    nameId: "Panel Distribusi Pneumatik",
     subsystem: "Secondary Control & LPS",
+    subsystemId: "Kontrol Sekunder & Tekanan Rendah",
     description:
-      "Distributes regulated air to train pneumatic subsystems. TP3 tracks panel pressure closely matching Reservoirs; LPS flags critical pressure below 7 bar.",
+      "Distributes regulated air to train pneumatic subsystems. TP3 tracks panel pressure closely matching Reservoirs while LPS flags critical pressure below 7 bar.",
+    descriptionId:
+      "Menyalurkan udara teregulasi ke subsistem pneumatik kereta. Tekanan panel (TP3) mengikuti tangki reservoir, sedangkan LPS menandai tekanan kritis di bawah 7 bar.",
     sensors: [
-      { key: "TP3_mean", label: "TP3 Pressure", unit: "bar", decimals: 3 },
-      { key: "LPS_max", label: "LPS (<7 bar)", unit: "", decimals: 1 },
-      { key: "Caudal_impulses_mean", label: "Caudal_impulses", unit: "cnt", decimals: 2 },
+      { key: "TP3_mean", label: "TP3 Pressure", labelId: "Tekanan Panel (TP3)", unit: "bar", decimals: 3 },
+      { key: "LPS_max", label: "LPS (<7 bar)", labelId: "Sinyal Tekanan Rendah (LPS)", unit: "", decimals: 1 },
+      { key: "Caudal_impulses_mean", label: "Airflow impulses", labelId: "Pulsa Aliran Udara", unit: "cnt", decimals: 2 },
     ],
     cameraPos: [3.4, 1.45, 3.1],
     cameraTarget: [2.65, 0.35, 0.0],

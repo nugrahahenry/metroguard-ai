@@ -290,7 +290,7 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.waitForSelector('[data-testid="recovery-cursor-evidence"]');
   await page.waitForSelector('[data-testid="recovery-rate-comparison"]');
   await page.waitForSelector('[data-testid="recovery-static-research"]');
-  await page.waitForTimeout(650);
+  await page.waitForFunction(() => document.querySelectorAll(".js-plotly-plot").length >= 4, null, { timeout: 6000 });
   assert((await page.locator(".js-plotly-plot").count()) >= 4);
   if (takeAllShots) await saveShot(page, "05_recovery_analysis.png", true);
 
