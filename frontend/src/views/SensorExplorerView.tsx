@@ -174,8 +174,8 @@ export function SensorExplorerView({
         </div>
         <p className="sensor-method-note" role="status">{status}</p>
         <p className="sensor-method-note">{tr(locale,
-          "Values summarize 60-second windows. Digital means show the fraction of samples in state 1; the low-pressure maximum indicates whether state 1 occurred. Different axes have different units and scales.",
-          "Nilai merangkum window 60 detik. Rata-rata sinyal digital menunjukkan proporsi sampel bernilai 1; maksimum sinyal tekanan rendah menunjukkan apakah nilai 1 pernah muncul. Kedua sumbu memiliki satuan dan skala berbeda.")}</p>
+          "Values summarize 60-second windows. Digital means show the active fraction and low-pressure max indicates any trigger. Axes have distinct units and scales.",
+          "Nilai merangkum jendela 60 detik. Rata-rata sinyal digital menunjukkan proporsi aktif, sedangkan tekanan rendah menunjukkan apakah pemicu sempat muncul.")}</p>
         <SensorReadings row={currentRow} keys={[sensorA, sensorB]} />
         <PlotlyChart height={330} config={{ scrollZoom: true }} data={[
           { x: sA.x, y: sA.y, name: labelA, type: "scatter", mode: "lines", connectgaps: false, line: { color: TOKENS.brand.telemetry_cyan, width: 2 } },
@@ -204,7 +204,7 @@ export function SensorExplorerView({
                 {tr(locale, "Correlation heatmap", "Heatmap korelasi")}
               </span>
             </div>
-            {technical && <p className="sensor-method-note">Pearson · Phase 1.4 · training only · 15 sensors</p>}
+            {technical && <p className="sensor-method-note">Pearson · {tr(locale, "Training baseline · 15 sensors", "Data latih referensi · 15 sensor")}</p>}
             {corr.length ? <PlotlyChart height={470} data={[{
               z: corrZ, x: corrNames.map((key) => sensorLabel(key, locale, technical)), y: corrNames.map((key) => sensorLabel(key, locale, technical)),
               type: "heatmap", zmin: -1, zmax: 1, hoverongaps: false,
@@ -218,7 +218,7 @@ export function SensorExplorerView({
       {sensorTab === "reference" && <section className="card" style={{ overflowX: "auto" }} data-testid="sensor-reference-view">
         <div className="card-title"><span>{tr(locale, "Reference sensor statistics", "Statistik sensor referensi")}</span></div>
         <p className="sensor-method-note">{tr(locale, "Static training-only statistics. These tables are independent of the confirmed replay cursor and do not fabricate a current distribution.", "Statistik statis dari data training. Tabel ini tidak bergantung pada cursor replay terkonfirmasi dan tidak membuat distribusi saat ini.")}</p>
-        {technical && <p className="sensor-method-note">Phase 1.4 · 450,279 training raw readings</p>}
+        {technical && <p className="sensor-method-note">{tr(locale, "450,279 training raw readings", "450.279 pembacaan data latih")}</p>}
         <table className="data-table">
           <thead><tr><th>{tr(locale, "Statistic", "Statistik")}</th>{ANALOG_SENSORS.map((sensor) => <th key={sensor.raw} title={sensorLabel(sensor.raw, locale, true)}>{technical ? sensor.raw : sensor.label[locale]}</th>)}</tr></thead>
           <tbody>{describe.map((row, i) => <tr key={i}>

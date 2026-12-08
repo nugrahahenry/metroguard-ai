@@ -26,10 +26,13 @@ interface AIDecisionInspectorProps {
 function ScoreThresholdGauge({
   context,
   statusColor,
+  simple = true,
 }: {
   context: DecisionContext;
   statusColor: string;
+  simple?: boolean;
 }) {
+  const { locale } = useExperience();
   const isUnknown = context.status === "unknown" || context.score === null || !Number.isFinite(context.score);
   if (isUnknown) {
     return (
@@ -41,20 +44,23 @@ function ScoreThresholdGauge({
             borderRadius: 6,
             overflow: "hidden",
             border: "1px dashed rgba(148,163,184,0.55)",
-            background:
-              "var(--ui-hatch)",
+            background: "var(--ui-hatch)",
             display: "grid",
             placeItems: "center",
           }}
         >
           <span style={{ fontSize: 10.5, fontWeight: 700, color: "var(--ui-text)", letterSpacing: 0.2 }}>
-            UNKNOWN / NOT EVALUATED (NO ZERO-FILL)
+            {simple
+              ? tr(locale, "DATA UNAVAILABLE", "DATA BELUM TERSEDIA")
+              : tr(locale, "UNKNOWN / NOT EVALUATED (NO ZERO-FILL)", "TIDAK DIKETAHUI / TIDAK DIEVALUASI")}
           </span>
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--ui-muted)", marginTop: 3 }}>
-          <span>Data status: {context.data_status ?? "unknown"}</span>
-          <span>Threshold ({formatNum(context.threshold, 4)}) not compared</span>
-        </div>
+        {!simple && (
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--ui-muted)", marginTop: 3 }}>
+            <span>Data status: {context.data_status ?? "unknown"}</span>
+            <span>Threshold ({formatNum(context.threshold, 4)}) not compared</span>
+          </div>
+        )}
       </div>
     );
   }
@@ -83,7 +89,6 @@ function ScoreThresholdGauge({
             border: "1px solid rgba(56,189,248,0.28)",
           }}
         >
-          {/* Leftward fill from 0 baseline into negative zone */}
           <div
             style={{
               position: "absolute",
@@ -95,7 +100,6 @@ function ScoreThresholdGauge({
               opacity: 0.85,
             }}
           />
-          {/* Zero median baseline line */}
           <div
             title="Zero / Calibration Median Baseline (0)"
             style={{
@@ -107,7 +111,6 @@ function ScoreThresholdGauge({
               backgroundColor: "var(--ui-muted)",
             }}
           />
-          {/* Threshold marker */}
           <div
             title={`Threshold ${formatNum(threshold, 4)}`}
             style={{
@@ -122,13 +125,19 @@ function ScoreThresholdGauge({
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--ui-muted)", marginTop: 3 }}>
           <span>{formatNum(negMin, 1)}</span>
-          <span style={{ color: "var(--ui-cyan)" }}>0 (Median)</span>
-          <span>Thr ({formatNum(threshold, 2)})</span>
+          <span style={{ color: "var(--ui-cyan)" }}>0</span>
+          <span>{tr(locale, "Limit", "Batas")} ({formatNum(threshold, 2)})</span>
           <span>{formatNum(posMax, 1)}</span>
         </div>
-        <div style={{ fontSize: 10, color: "var(--ui-cyan)", marginTop: 2 }}>
-          Negative z-score ({formatNum(score, 4)}): quieter than calibration median 0; {formatNum(threshold - score, 4)} below threshold.
-        </div>
+        {!simple && (
+          <div style={{ fontSize: 10, color: "var(--ui-cyan)", marginTop: 2 }}>
+            {tr(
+              locale,
+              `Negative z-score (${formatNum(score, 4)}), quieter than median 0 and ${formatNum(threshold - score, 4)} below threshold.`,
+              `Z-score negatif (${formatNum(score, 4)}), lebih tenang dari median 0 dan ${formatNum(threshold - score, 4)} di bawah ambang.`,
+            )}
+          </div>
+        )}
       </div>
     );
   }
@@ -162,7 +171,7 @@ function ScoreThresholdGauge({
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--ui-muted)", marginTop: 3 }}>
         <span>0</span>
-        <span>Threshold ({formatNum(threshold, 2)})</span>
+        <span>{tr(locale, "Limit", "Batas")} ({formatNum(threshold, 2)})</span>
         <span>{formatNum(posMax, 2)}</span>
       </div>
     </div>
@@ -208,12 +217,23 @@ export function AIDecisionInspector({
   }[context.status];
   const StatusIcon = statusConfig.Icon;
 
+  const isSimple = viewMode === "simple";
+  const simplePressureCue =
+    context.data_status !== "supported"
+      ? tr(locale, "Comparison data is unavailable for this minute.", "Data pembanding belum tersedia pada menit ini.")
+      : context.threshold_exceeded
+      ? tr(locale, "Pressure rose slower than normal under this operating load.", "Kenaikan tekanan lebih lambat daripada kondisi normal.")
+      : tr(locale, "Pressure behavior matches normal reference expectations.", "Perilaku tekanan sesuai dengan batas normal.");
+
   return (
-    <div className="card" data-testid="ai-decision-inspector" data-sync-state={syncing ? "pending" : "confirmed"}>
+    <div className="card" data-testid="ai-decision-inspector" data-sync-state={syncing ? "pending" : "confirmed"} data-view-mode={viewMode}>
       <div className="card-title">
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <BrainCircuit size={16} color={"var(--ui-accent-text)"} />
-          {tr(locale, "AI Decision Inspector", "Inspektur Keputusan AI")} — {viewMode === "simple" ? tr(locale, "Plain-Language Explanation", "Penjelasan Ringkas") : tr(locale, "Engineering Evidence", "Bukti Engineering")}
+          {tr(locale, "AI Decision Inspector", "Inspektur Keputusan AI")}
+          <span className={`detail-mode-badge mode-${viewMode}`}>
+            {isSimple ? tr(locale, "Simple view", "Mode Ringkas") : tr(locale, "Engineering view", "Mode Engineering")}
+          </span>
           {syncing && (
             <span className="badge" style={{ color: "var(--ui-cyan)", background: "rgba(0,169,214,0.14)", fontSize: 10 }}>
               {tr(locale, "Pending update", "Menunggu pembaruan")}
@@ -247,28 +267,44 @@ export function AIDecisionInspector({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--ui-accent-text)" }}>
-            <Zap size={14} /> {tr(locale, "1. Compressor State & Current", "1. Kondisi Kompresor & Arus")}
+            <Zap size={14} /> {isSimple ? tr(locale, "1. Compressor Status", "1. Kondisi Kompresor") : tr(locale, "1. Compressor State & Current", "1. Kondisi Kompresor & Arus")}
           </div>
-          <div style={{ fontSize: 12, color: "var(--ui-text)", lineHeight: 1.45 }}>
-            {context.compressor_activity}
-          </div>
-          <div className="font-mono-num" style={{ fontSize: 11, color: "var(--ui-muted)" }}>
-            {tr(locale, "State", "Kondisi")}: <strong>{context.operating_state.toUpperCase()}</strong> · Motor:{" "}
-            <strong>{formatNum(context.motor_current_mean, 2)} A</strong>
-          </div>
+          {isSimple ? (
+            <>
+              <div className="font-mono-num" style={{ fontSize: 12.5, color: "var(--ui-text)", fontWeight: 600 }}>
+                {context.operating_state.toUpperCase()} · {formatNum(context.motor_current_mean, 1)} A
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--ui-cyan)", marginTop: 4 }}>
+                <Gauge size={14} /> {tr(locale, "2. Pressure Summary", "2. Ringkasan Tekanan")}
+              </div>
+              <div style={{ fontSize: 12, color: "var(--ui-soft)", lineHeight: 1.45 }}>
+                {simplePressureCue}
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={{ fontSize: 12, color: "var(--ui-text)", lineHeight: 1.45 }}>
+                {context.compressor_activity}
+              </div>
+              <div className="font-mono-num" style={{ fontSize: 11, color: "var(--ui-muted)" }}>
+                {tr(locale, "State", "Kondisi")}: <strong>{context.operating_state.toUpperCase()}</strong> · Motor:{" "}
+                <strong>{formatNum(context.motor_current_mean, 2)} A</strong>
+              </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--ui-cyan)", marginTop: 4 }}>
-            <Gauge size={14} /> {tr(locale, "2. Pressure & Reference", "2. Tekanan & Referensi")} ({context.recovery_family})
-          </div>
-          <div style={{ fontSize: 12, color: "var(--ui-text)", lineHeight: 1.45 }}>
-            {context.pressure_behavior}
-          </div>
-          {context.recovery_family !== "none" && (
-            <div className="interaction-caption">
-              {context.data_status === "supported"
-                ? tr(locale, "Deficit = mean(max(0, expected − actual)) across supported reference pairs; actual-rate aggregation may include all qualifying pairs.", "Defisit = mean(max(0, ekspektasi − aktual)) pada pasangan referensi yang didukung; agregat laju aktual dapat mencakup semua pasangan yang memenuhi syarat.")
-                : tr(locale, "Recovery reference support is unavailable for this observation; status remains Unknown.", "Referensi pemulihan tidak didukung pada observasi ini; status tetap Tidak diketahui.")}
-            </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--ui-cyan)", marginTop: 4 }}>
+                <Gauge size={14} /> {tr(locale, "2. Pressure & Reference", "2. Tekanan & Referensi")} ({context.recovery_family})
+              </div>
+              <div style={{ fontSize: 12, color: "var(--ui-text)", lineHeight: 1.45 }}>
+                {context.pressure_behavior}
+              </div>
+              {context.recovery_family !== "none" && (
+                <div className="interaction-caption">
+                  {context.data_status === "supported"
+                    ? tr(locale, "Formula: Deficit = mean(max(0, expected − actual)) across supported reference pairs.", "Rumus: Defisit = rata-rata max(0, ekspektasi − aktual) pada pasangan referensi yang didukung.")
+                    : tr(locale, "Reference support is unavailable here, so status stays Unknown.", "Referensi pemulihan tidak tersedia pada titik ini sehingga status tetap Tidak diketahui.")}
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -285,30 +321,40 @@ export function AIDecisionInspector({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--ui-cyan)" }}>
-            <Activity size={14} /> {tr(locale, "3–4. Score vs Reference Threshold", "3–4. Skor vs Ambang Referensi")}
+            <Activity size={14} /> {isSimple ? tr(locale, "3. Risk Indicator", "3. Indikator Penyimpangan") : tr(locale, "3–4. Score vs Reference Threshold", "3–4. Skor vs Ambang Referensi")}
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
             <span style={{ color: "var(--ui-muted)" }}>
-              {context.threshold_type === "fixed_rule" ? tr(locale, "Rule Output (0/1):", "Output Aturan (0/1):") : tr(locale, "Current Score (not a probability):", "Skor Saat Ini (bukan probabilitas):")}
+              {isSimple
+                ? tr(locale, "Current level", "Level saat ini")
+                : context.threshold_type === "fixed_rule"
+                ? tr(locale, "Rule Output (0/1):", "Output Aturan (0/1):")
+                : tr(locale, "Current Score (not probability):", "Skor Saat Ini (bukan probabilitas):")}
             </span>
             <span className="font-mono-num" style={{ fontWeight: 700, color: statusConfig.color }}>
               {context.status === "unknown"
-                ? "Unknown"
-                : formatNum(context.score, context.threshold_type === "fixed_rule" ? 1 : 4, "Unknown")}
+                ? tr(locale, "Unavailable", "Tidak tersedia")
+                : formatNum(context.score, isSimple ? 2 : context.threshold_type === "fixed_rule" ? 1 : 4, "Unknown")}
             </span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-            <span style={{ color: "var(--ui-muted)" }}>{thresholdDisplayLabel}:</span>
+            <span style={{ color: "var(--ui-muted)" }}>
+              {isSimple
+                ? context.threshold_type === "fixed_rule"
+                  ? tr(locale, "Fixed Rule Threshold:", "Batas Aturan Tetap:")
+                  : tr(locale, "Safety limit:", "Batas aman:")
+                : `${thresholdDisplayLabel}:`}
+            </span>
             <span className="font-mono-num" style={{ fontWeight: 600 }}>
-              {formatNum(context.threshold, context.threshold_type === "fixed_rule" ? 1 : 4)}
+              {formatNum(context.threshold, isSimple ? 2 : context.threshold_type === "fixed_rule" ? 1 : 4)}
             </span>
           </div>
 
-          <ScoreThresholdGauge context={context} statusColor={statusConfig.color} />
+          <ScoreThresholdGauge context={context} statusColor={statusConfig.color} simple={isSimple} />
 
           <div style={{ fontSize: 11, color: "var(--ui-muted)", marginTop: "auto" }}>
-            {tr(locale, "Exceeds threshold now?", "Melampaui ambang saat ini?")}{" "}
+            {tr(locale, "Exceeds threshold now?", "Melewati batas saat ini?")}{" "}
             <strong
               style={{
                 color:
@@ -341,10 +387,9 @@ export function AIDecisionInspector({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--ui-accent-text)" }}>
-            <StatusIcon size={14} color={statusConfig.color} /> {tr(locale, "5–6. Persistence & Decision Logic", "5–6. Persistensi & Logika Keputusan")}
+            <StatusIcon size={14} color={statusConfig.color} /> {isSimple ? tr(locale, "4. Alarm Confirmation", "4. Konfirmasi Alarm") : tr(locale, "5–6. Persistence & Decision Logic", "5–6. Persistensi & Logika Keputusan")}
           </div>
 
-          {/* Persistence streak visual blocks */}
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             {Array.from({ length: context.persistence_k }).map((_, idx) => {
               const filled = context.status !== "unknown" && context.streak >= idx + 1;
@@ -380,12 +425,12 @@ export function AIDecisionInspector({
           </div>
 
           <div style={{ fontSize: 12, color: "var(--ui-text)", lineHeight: 1.45 }} data-testid="decision-reason-text">
-            {viewMode === "simple" ? context.decision_reason_simple : context.decision_reason_engineering}
+            {isSimple ? context.decision_reason_simple : context.decision_reason_engineering}
           </div>
 
-          {viewMode === "engineering" && (
+          {!isSimple && (
             <div className="font-mono-num" style={{ fontSize: 10.5, color: "var(--ui-muted)", marginTop: "auto" }}>
-              Model: {modelSpec?.model_id} · Exp: {modelSpec?.experiment_id} · Continuity #{continuityId ?? "—"}
+              Model: {modelSpec?.model_id} · Scope: {modelSpec?.scope} · Continuity #{continuityId ?? "—"}
             </div>
           )}
         </div>

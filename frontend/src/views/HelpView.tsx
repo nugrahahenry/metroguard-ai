@@ -1,28 +1,78 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, BarChart3, Bookmark, BookOpen, CircleHelp, Compass, Layers, ShieldAlert, Workflow } from "lucide-react";
+import {
+  Activity,
+  ArrowLeft,
+  ArrowRight,
+  BarChart3,
+  Bookmark,
+  BookOpen,
+  Compass,
+  History,
+  Layers,
+  Search,
+  ShieldAlert,
+  TrainFront,
+  Workflow,
+} from "lucide-react";
 import { useExperience } from "../experience";
 import { tr } from "../display";
-import type { AppMetadata } from "../types";
-
-declare const __APP_VERSION__: string;
-declare const __DESIGN_SYSTEM__: string;
 
 interface HelpViewProps {
-  appMetadata?: AppMetadata;
   onStartEvent4Walkthrough?: (action: "m01_first_alarm" | "e06_comparison") => void;
   onBackToOverview: () => void;
+  onNavigate?: (page: "overview" | "replay" | "sensors" | "state" | "recovery" | "comparison" | "events" | "settings") => void;
 }
 
-export function HelpView({ appMetadata, onStartEvent4Walkthrough, onBackToOverview }: HelpViewProps) {
+export function HelpView({ onStartEvent4Walkthrough, onBackToOverview, onNavigate }: HelpViewProps) {
   const { locale } = useExperience();
   const [activeTopic, setActiveTopic] = useState<string>("all");
 
-  const versionStr = appMetadata?.app_version ?? (typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "2.0.0");
-  const designSystem = appMetadata?.design_system ?? (typeof __DESIGN_SYSTEM__ !== "undefined" ? __DESIGN_SYSTEM__ : "Porto Rail Intelligence V2.0");
-  const buildCommit = appMetadata?.build_commit ?? "local";
-  const freezeCommit = appMetadata?.scientific_freeze_commit ?? "d721d17c486b94ea9ce791da7ceb5fa9c204a836";
-  const freezeTag = appMetadata?.scientific_freeze_tag ?? "release-scientific-freeze";
-  const selectedCandidate = appMetadata?.selected_candidate ?? "M01_R2_residual_k3";
+  const flowSteps = [
+    {
+      step: "01",
+      target: "overview" as const,
+      icon: TrainFront,
+      title: tr(locale, "Inspect 3D Asset & Status", "Periksa Aset 3D & Status"),
+      desc: tr(
+        locale,
+        "Start at Overview to inspect the underfloor Air Production Unit (APU) and clear alarm indicators.",
+        "Mulai di Ringkasan untuk melihat unit APU di bawah kereta dan status alarm utama.",
+      ),
+    },
+    {
+      step: "02",
+      target: "replay" as const,
+      icon: History,
+      title: tr(locale, "Play Historical Timeline", "Putar Lini Masa Historis"),
+      desc: tr(
+        locale,
+        "Use Play or drag the timeline slider at the top to watch sensor pressure and alarms move over time.",
+        "Tekan Putar atau geser bilah waktu di atas untuk memantau perubahan tekanan dan alarm secara historis.",
+      ),
+    },
+    {
+      step: "03",
+      target: "sensors" as const,
+      icon: Activity,
+      title: tr(locale, "Check Sensors & Recovery", "Cek Sensor & Pemulihan"),
+      desc: tr(
+        locale,
+        "Compare reservoir pressure against compressor current and verify whether recovery lags behind normal expectations.",
+        "Bandingkan grafik tekanan dan arus motor serta lihat apakah pemulihan tekanan melambat dari batas normal.",
+      ),
+    },
+    {
+      step: "04",
+      target: "events" as const,
+      icon: Search,
+      title: tr(locale, "Investigate Event Cases", "Investigasi Studi Kasus"),
+      desc: tr(
+        locale,
+        "Inspect the four documented air-leak intervals directly and compare detection delays across models.",
+        "Buka empat kejadian kebocoran udara terdokumentasi dan bandingkan kecepatan deteksi antar model.",
+      ),
+    },
+  ];
 
   const sections: Array<{ id: string; group: "workflow" | "semantics" | "about"; title: string; body: string }> = [
     {
@@ -31,128 +81,128 @@ export function HelpView({ appMetadata, onStartEvent4Walkthrough, onBackToOvervi
       title: tr(locale, "1. Quick start", "1. Mulai cepat"),
       body: tr(
         locale,
-        "Begin on Overview to inspect the underfloor Air Production Unit (APU) and synchronized AI decision evidence. Use Event Investigation or the timeline bar to jump to documented intervals, then trace sensor dynamics in Historical Replay, Sensor Explorer, and Recovery Analysis.",
-        "Mulai dari Ringkasan untuk memeriksa Air Production Unit (APU) di bawah lantai kereta serta bukti keputusan AI yang tersinkronisasi. Gunakan Investigasi Kejadian atau bilah lini masa untuk melompat ke interval terdokumentasi, lalu telusuri dinamika sensor di Replay Historis, Eksplorasi Sensor, dan Analisis Recovery.",
+        "Start on Overview to inspect the 3D trainset and alarm status, then press Play or jump to a documented event from Event Investigation.",
+        "Buka Ringkasan untuk memeriksa kondisi kereta 3D dan status alarm, lalu tekan Putar di bilah waktu atas atau lompat ke kejadian dari menu Investigasi Kejadian.",
       ),
     },
     {
       id: "navigation",
       group: "workflow",
-      title: tr(locale, "2. Workstation navigation", "2. Navigasi workstation"),
+      title: tr(locale, "2. Shared workstation timeline", "2. Navigasi lini masa bersama"),
       body: tr(
         locale,
-        "Seven analysis views share a single confirmed observation cursor: Overview / Asset Intelligence, Historical Replay, Sensor Explorer, Operating State, Recovery Analysis, Model Comparison, and Event Investigation. Selecting an APU component never alters the timeline cursor.",
-        "Tujuh halaman analisis berbagi satu posisi observasi terkonfirmasi: Ringkasan / Intelijen Aset, Replay Historis, Eksplorasi Sensor, Kondisi Operasi, Analisis Recovery, Perbandingan Model, dan Investigasi Kejadian. Memilih komponen APU tidak pernah mengubah posisi waktu replay.",
+        "All seven analysis pages follow the exact same observation cursor at the top bar. Clicking 3D APU parts never alters your timeline position.",
+        "Seluruh tujuh halaman analisis mengikuti satu posisi waktu yang sama di bilah atas. Memilih komponen APU 3D hanya menyorot komponen tanpa mengubah waktu replay.",
       ),
     },
     {
       id: "persona-detail",
       group: "workflow",
-      title: tr(locale, "3. Persona and detail mode", "3. Persona dan mode detail"),
+      title: tr(locale, "3. Simple vs Engineering view & Roles", "3. Mode Ringkas vs Engineering & Peran"),
       body: tr(
         locale,
-        "Supervisor highlights priority action cues; Engineer highlights physical telemetry and asset states; Researcher unlocks raw model identifiers, aggregate benchmark cards, and scope scatter plots. Detail Mode (Simple vs Engineering view) adjusts technical explanation depth independently and persists across persona switches.",
-        "Supervisor menyorot prioritas pemeriksaan; Engineer menyorot telemetri fisik dan kondisi aset; Peneliti membuka identitas model mentah, kartu benchmark agregat, dan scatter cakupan. Mode Detail (Ringkas vs Engineering) mengatur kedalaman penjelasan secara independen dan tersimpan saat persona berganti.",
+        "Simple view hides formulas and dense text for fast review. Switch to Engineering view or Peneliti role in Settings whenever you need technical equations and calibration curves.",
+        "Mode Ringkas (bawaan) menyembunyikan rumus dan penjelasan panjang agar cepat dibaca. Buka Pengaturan untuk berpindah ke Mode Engineering atau peran Peneliti bila membutuhkan rumus rinci.",
       ),
     },
     {
       id: "replay-controls",
       group: "workflow",
-      title: tr(locale, "4. Historical replay controls", "4. Kontrol replay historis"),
+      title: tr(locale, "4. Replay controls", "4. Kontrol pemutaran historis"),
       body: tr(
         locale,
-        "Play/Pause advances under bounded request backpressure so slow responses never starve confirmed snapshots. Manual −15/+15 obs steps, timeline scrubbing, lookback switches, and event jumps abort obsolete requests and keep requested vs last-confirmed state distinct until confirmed.",
-        "Putar/Jeda berjalan dengan mekanisme backpressure terukur sehingga respons lambat tidak membuat pembaruan snapshot terhenti. Langkah manual −15/+15 obs, penggeser lini masa, penggantian lookback, dan lompatan kejadian membatalkan permintaan usang serta membedakan status diminta dan terkonfirmasi terakhir.",
+        "Play advances smoothly without request pileups. Manual steps (-15 / +15 obs), slider scrubbing, and event jumps cancel older requests automatically.",
+        "Tombol Putar berjalan mulus tanpa penumpukan permintaan. Langkah manual (-15 / +15 obs), geser lini masa, dan lompat ke kejadian otomatis membatalkan permintaan lama.",
       ),
     },
     {
       id: "windows",
       group: "semantics",
-      title: tr(locale, "5. Observation and window definitions", "5. Definisi observasi dan window"),
+      title: tr(locale, "5. What one observation means", "5. Arti satu observasi (obs)"),
       body: tr(
         locale,
-        "One observation (obs) is one usable non-overlapping 60-second window (requires balanced ~0.1 Hz sampling continuity). Empty calendar intervals or rejected intervals create explicit continuity breaks; values are never interpolated across gaps.",
-        "Satu observasi (obs) adalah satu window 60 detik non-tumpang-tindih yang layak (memerlukan kontinuitas sampel ~0,1 Hz yang utuh). Interval kalender kosong atau yang ditolak memunculkan pemutusan kontinuitas eksplisit; nilai tidak pernah diinterpolasi melintasi gap.",
+        "One observation summarizes a continuous 60-second window of telemetry readings. Missing periods are kept explicit as gaps and are never filled with synthetic guesses.",
+        "Satu observasi merangkum 60 detik data sensor yang kontinu. Jika ada selang waktu kosong pada rekaman asli, grafik menampilkannya sebagai jeda tanpa angka buatan.",
       ),
     },
     {
       id: "speed-calendar",
       group: "semantics",
-      title: tr(locale, "6. Replay speed and calendar-time distinction", "6. Kecepatan replay vs waktu kalender"),
+      title: tr(locale, "6. Playback speed vs clock time", "6. Kecepatan putar vs jam kalender"),
       body: tr(
         locale,
-        "Replay speed (1x, 5x, 20x, 60x) advances N observed windows per tick—not calendar minutes per second. Because multi-hour telemetry gaps exist in UCI MetroPT-3, consecutive obs indices may jump forward across calendar time.",
-        "Kecepatan replay (1x, 5x, 20x, 60x) memajukan N window teramati per tick—bukan menit kalender per detik. Karena dataset UCI MetroPT-3 memiliki gap multi-jam, indeks obs berurutan dapat melompati selang waktu kalender.",
+        "Speed choices (1x, 5x, 20x, 60x) step forward by N recorded windows per tick. Multi-hour recording gaps in the dataset can advance the clock across several hours in one step.",
+        "Pilihan kecepatan (1x, 5x, 20x, 60x) melompat N window rekaman per langkah. Karena dataset asli memiliki jeda antar-jam, waktu jam bisa melompat melewati jeda tersebut.",
       ),
     },
     {
       id: "operating-states",
       group: "semantics",
-      title: tr(locale, "7. Operating state definitions", "7. Definisi kondisi operasi"),
+      title: tr(locale, "7. Compressor operating states", "7. Kategori kondisi operasi kompresor"),
       body: tr(
         locale,
-        "Operating states are deterministic rules on raw Motor_current (~0.1 Hz): OFF (<1.0 A), OFFLOADED (1.0–<5.5 A), LOADED (5.5–<8.5 A), STARTING (>=8.5 A). Each 60 s window uses the modal sample state inside that minute. Operating state provides operational context and is not a PLC failure label.",
-        "Kondisi operasi diturunkan secara deterministik dari arus motor mentah (~0,1 Hz): OFF (<1,0 A), OFFLOADED (1,0–<5,5 A), LOADED (5,5–<8,5 A), STARTING (>=8,5 A). Setiap window 60 detik memakai modus kondisi sampel pada menit tersebut. Kondisi operasi adalah konteks operasional, bukan label kerusakan PLC.",
+        "Operating states reflect motor current activity: OFF (<1.0 A), OFFLOADED (1.0 to <5.5 A), LOADED (5.5 to <8.5 A), and STARTING (>=8.5 A). This shows workload context, not a failure label.",
+        "Kondisi operasi membaca level arus motor: OFF (<1,0 A), OFFLOADED (1,0–<5,5 A), LOADED (5,5–<8,5 A), dan STARTING (>=8,5 A). Status ini menunjukkan konteks kerja mesin, bukan kerusakan.",
       ),
     },
     {
       id: "recovery-math",
       group: "semantics",
-      title: tr(locale, "8. Actual recovery rate, reference rate and pair-level deficit", "8. Laju recovery aktual, referensi, dan defisit per pasangan"),
+      title: tr(locale, "8. Pressure recovery deficit", "8. Cara kerja deteksi pemulihan tekanan"),
       body: tr(
         locale,
-        "Actual rate (dReservoirs/dt in bar/min) measures 60 s pressure change across continuous sample pairs. Expected reference rate comes strictly from model-matched training tables (R2 uses state + pressure_bin + age_bin; frozen E06/E03 use R0 state-only). Pair-level deficit is max(0, expected − actual) evaluated only on supported pairs.",
-        "Laju aktual (dReservoirs/dt dalam bar/menit) mengukur perubahan tekanan 60 detik pada pasangan sampel kontinu. Laju referensi berasal ketat dari tabel training sesuai famili model (R2 memakai state + bin tekanan + usia; E06/E03 terdahulu memakai R0 berbasis state). Defisit dihitung sebagai max(0, ekspektasi − aktual) hanya pada pasangan yang didukung.",
+        "The model compares actual 1-minute pressure change against expected behavior for the active state, pressure band, and compressor age. Positive deficit means pressure climbed slower than normal.",
+        "Model membandingkan perubahan tekanan aktual per menit dengan pola normal sesuai kondisi kerja, level tekanan, dan durasi operasi. Defisit muncul saat tekanan gagal pulih secepat kondisi normal.",
       ),
     },
     {
       id: "unknown-handling",
       group: "semantics",
-      title: tr(locale, "9. Data support and unknown handling", "9. Dukungan data dan penanganan status unknown"),
+      title: tr(locale, "9. Unknown status handling", "9. Penanganan data Unknown"),
       body: tr(
         locale,
-        "When 0 supported reference pairs exist (e.g., unsupported regime in review), detection_status stays explicitly UNKNOWN, score remains null (never zero-filled), and temporal persistence streaks reset to 0. Unknown never degenerates into No Alarm.",
-        "Bila terdapat 0 pasangan referensi pendukung, detection_status dipertahankan sebagai UNKNOWN, skor tetap null (tidak diisi nol), dan penghitung persistensi direset ke 0. Status Unknown tidak pernah dianggap sebagai Tidak Ada Alarm.",
+        "When an operating condition has no valid reference history, detection status stays explicitly Unknown rather than pretending there is No Alarm.",
+        "Jika sebuah kondisi kerja tidak memiliki cukup data pembanding, sistem menampilkan status Tidak Diketahui dan tidak menyamakannya dengan kondisi aman.",
       ),
     },
     {
       id: "model-comparison",
       group: "semantics",
-      title: tr(locale, "10. Model Comparison interpretation", "10. Interpretasi Perbandingan Model"),
+      title: tr(locale, "10. Separated comparison scopes", "10. Pemisahan cakupan Perbandingan Model"),
       body: tr(
         locale,
-        "Model Comparison strictly isolates three provenance scopes: Exploratory historical evaluation (retrospective global P99.5, native support), Previously reviewed benchmark (frozen E00–E06, all eligible), and Development diagnostics (pre-event Fold A / Fold B common support). Lower fold MAE does not automatically imply higher leak recall.",
-        "Perbandingan Model memisahkan tiga cakupan pembuktian: Evaluasi historis eksploratif (P99.5 global retrospektif, dukungan native), Benchmark yang telah ditinjau (E00–E06 beku, all eligible), dan Diagnostik pengembangan (Fold A/B pra-kejadian). MAE fold yang lebih kecil tidak otomatis menjamin recall kebocoran lebih tinggi.",
+        "Model Comparison keeps Exploratory evaluation, Previously reviewed benchmarks, and Pre-event diagnostics in separate tabs so different test rules are never mixed.",
+        "Halaman Perbandingan Model memisahkan Evaluasi Eksploratif, Benchmark Terdahulu, dan Diagnostik Pra-Kejadian agar hasil dari protokol uji berbeda tidak tercampur.",
       ),
     },
     {
       id: "event-walkthrough",
       group: "workflow",
-      title: tr(locale, "11. Event Investigation walkthrough (Event 4)", "11. Panduan investigasi kejadian (Event 4)"),
+      title: tr(locale, "11. Event 4 guided case study", "11. Studi kasus Kejadian 4"),
       body: tr(
         locale,
-        "Event 4 (2020-07-15 14:30:00–19:00:00) illustrates why contextual R2 recovery helps when pressure fails to recover steadily under load: M01_R2_residual_k3 triggers its first confirmed alarm at 2020-07-15 15:02:00 (+32 min delay), whereas legacy E06_STRL (k=3) records at most 2 consecutive raw hits and misses the interval. Use the guided walkthrough buttons below to jump straight to verified evidence—this reveals historical anomaly timing, not diagnosed physical component damage.",
-        "Event 4 (2020-07-15 14:30:00–19:00:00) menunjukkan peran recovery kontekstual R2 saat tekanan gagal pulih normal: M01_R2_residual_k3 mencatat alarm terkonfirmasi pertama pada 2020-07-15 15:02:00 (jeda +32 menit), sedangkan model terdahulu E06_STRL (k=3) hanya mencapai streak 2 dan melewatkan interval. Gunakan tombol panduan di bawah untuk langsung meninjau bukti terverifikasi—ini menunjukkan waktu anomali historis, bukan diagnosis kerusakan komponen fisik.",
+        "During Event 4 (2020-07-15 14:30–19:00), Contextual Recovery Detection raises its confirmed alarm at 15:02 (+32 min delay) after 3 sustained minutes, while legacy E06 reaches only 2 consecutive hits and misses the interval.",
+        "Pada Kejadian 4 (15 Jul 2020, 14:30–19:00), model Pemulihan Kontekstual mendeteksi anomali pada pukul 15:02 (jeda +32 mnt) setelah melewati 3 menit berturut-turut, sedangkan pembanding E06 terhenti di streak 2 sehingga terlewat.",
       ),
     },
     {
       id: "limitations",
       group: "about",
-      title: tr(locale, "12. Scientific limitations", "12. Keterbatasan ilmiah"),
+      title: tr(locale, "12. Scope & limitations", "12. Batasan ilmiah sistem"),
       body: tr(
         locale,
-        "All results come from historical UCI MetroPT-3 evaluation where four failure intervals were previously inspected (not an untouched prospective test set). Non-event alarms are not verified false positives, No Active Alarm never guarantees asset health, and the workstation is a research & inspection demonstrator rather than a live safety system.",
-        "Seluruh hasil berasal dari evaluasi historis dataset UCI MetroPT-3 di mana empat interval kejadian telah ditinjau sebelumnya (bukan set uji prospektif baru). Alarm di luar kejadian bukan false positive terverifikasi, status Tanpa Alarm tidak menjamin aset sehat, dan workstation ini adalah alat riset/inspeksi, bukan sistem keselamatan langsung.",
+        "Metrics come from historical evaluation of UCI MetroPT-3 telemetry rather than a live train sensor stream. Alarms signal historical behavior anomalies and do not diagnose broken physical hardware.",
+        "Seluruh angka berasal dari evaluasi data historis UCI MetroPT-3 dan bukan aliran sensor kereta langsung. Peringatan alarm menunjukkan penyimpangan pola historis, bukan diagnosis komponen fisik yang rusak.",
       ),
     },
     {
       id: "about",
       group: "about",
-      title: tr(locale, "13. Application version and About", "13. Versi aplikasi dan Tentang"),
+      title: tr(locale, "13. About MetroGuard AI", "13. Tentang MetroGuard AI"),
       body: tr(
         locale,
-        `Application: MetroGuard AI Workstation v${versionStr} (${designSystem}) · Build commit: ${buildCommit} · Scientific configuration: ${freezeTag} (${freezeCommit.slice(0, 7)}), candidate ${selectedCandidate} (Global P99.5 = 0.96134 bar/min, persistence k=3).`,
-        `Aplikasi: MetroGuard AI Workstation v${versionStr} (${designSystem}) · Commit build: ${buildCommit} · Konfigurasi ilmiah: ${freezeTag} (${freezeCommit.slice(0, 7)}), kandidat terpilih ${selectedCandidate} (P99.5 Global = 0.96134 bar/menit, persistensi k=3).`,
+        "MetroGuard AI is a predictive-maintenance inspection demonstrator designed around Porto metro compressor telemetry and contextual pressure-recovery detection.",
+        "MetroGuard AI adalah workstation demonstrator inspeksi prediktif berbasis telemetri kompresor kereta metro dan deteksi defisit pemulihan tekanan kontekstual.",
       ),
     },
   ];
@@ -163,12 +213,12 @@ export function HelpView({ appMetadata, onStartEvent4Walkthrough, onBackToOvervi
     <div className="workspace-page" data-testid="help-page">
       <div className="view-header">
         <div className="view-header-copy">
-          <h1>{tr(locale, "Help Center & Guided Walkthrough", "Pusat Bantuan & Panduan Terarah")}</h1>
+          <h1>{tr(locale, "Help Center & Guided Flow", "Pusat Bantuan & Alur Penggunaan")}</h1>
           <p>
             {tr(
               locale,
-              "Usage guide, dataset definitions, model interpretation, scientific limitations, and interactive Event 4 walkthrough.",
-              "Panduan penggunaan, definisi data historis, interpretasi model, batasan ilmiah, dan tur interaktif studi kasus Event 4.",
+              "Step-by-step interactive workflow, plain definitions, and case walkthroughs for using MetroGuard AI easily.",
+              "Alur kerja interaktif, penjelasan konsep tanpa istilah berbelit, serta panduan tur studi kasus untuk memahami seluruh fitur dashboard.",
             )}
           </p>
         </div>
@@ -185,17 +235,54 @@ export function HelpView({ appMetadata, onStartEvent4Walkthrough, onBackToOvervi
         </div>
       </div>
 
+      {/* Animated Visual Workflow Diagram */}
+      <section className="card help-flow-panel" data-testid="help-workflow-flow">
+        <div className="card-title">
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+            <Workflow size={16} color="var(--ui-cyan)" />
+            {tr(locale, "Recommended Analysis Flow (Click any step to jump)", "Alur Penggunaan Dashboard (Klik langkah untuk langsung menuju halaman)")}
+          </span>
+        </div>
+        <div className="help-flow-grid">
+          {flowSteps.map((item, idx) => {
+            const StepIcon = item.icon;
+            return (
+              <div key={item.step} className="help-flow-item-wrap">
+                <button
+                  type="button"
+                  className="help-flow-card"
+                  style={{ animationDelay: `${idx * 80}ms` }}
+                  onClick={() => onNavigate?.(item.target)}
+                >
+                  <div className="help-flow-top">
+                    <span className="help-flow-badge">{item.step}</span>
+                    <StepIcon size={16} color="var(--ui-cyan)" />
+                  </div>
+                  <strong>{item.title}</strong>
+                  <p>{item.desc}</p>
+                </button>
+                {idx < flowSteps.length - 1 && (
+                  <div className="help-flow-connector" aria-hidden="true">
+                    <ArrowRight size={16} className="help-flow-arrow-icon" />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Guided Event 4 Walkthrough Action Box */}
       <section className="help-walkthrough-box" data-testid="help-event4-walkthrough">
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: 13 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: 13.5 }}>
           <Compass size={16} color="var(--ui-accent-text)" />
-          <span>{tr(locale, "Interactive Event 4 Guided Walkthrough", "Panduan Interaktif Studi Kasus Event 4")}</span>
+          <span>{tr(locale, "Interactive Event 4 Case Walkthrough", "Tur Interaktif Studi Kasus Kejadian 4")}</span>
         </div>
         <p>
           {tr(
             locale,
-            "Verify the historical comparison on Event 4 directly: M01_R2_residual_k3 triggers first alarm at 2020-07-15 15:02:00 (+32 min delay), while E06_STRL misses the interval (historical anomaly evidence, not physical component damage diagnosis).",
-            "Tinjau perbandingan historis pada Event 4 secara langsung: M01_R2_residual_k3 memicu alarm pertama pada 2020-07-15 15:02:00 (jeda +32 menit), sedangkan E06_STRL melewatkan interval (bukti anomali historis, bukan diagnosis kerusakan komponen fisik).",
+            "Jump straight into Event 4 to verify how Contextual Recovery Detection catches the leak at 15:02 (+32 min delay), while the older E06 comparator misses it.",
+            "Coba langsung pada Kejadian 4 untuk membandingkan bagaimana model Pemulihan Kontekstual mendeteksi anomali pukul 15:02 (+32 mnt), sementara pembanding terdahulu terlewat.",
           )}
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -206,7 +293,7 @@ export function HelpView({ appMetadata, onStartEvent4Walkthrough, onBackToOvervi
             onClick={() => onStartEvent4Walkthrough?.("m01_first_alarm")}
           >
             <BookOpen size={14} />
-            {tr(locale, "Inspect M01+k3 First Alarm (15:02:00, +32m)", "Periksa Alarm Pertama M01+k3 (15:02:00, +32m)")}
+            {tr(locale, "Inspect First Alarm (15:02:00, +32m)", "Periksa Alarm Pertama (15:02:00, +32m)")}
             <ArrowRight size={13} />
           </button>
           <button
@@ -215,7 +302,7 @@ export function HelpView({ appMetadata, onStartEvent4Walkthrough, onBackToOvervi
             data-testid="help-walkthrough-e06"
             onClick={() => onStartEvent4Walkthrough?.("e06_comparison")}
           >
-            {tr(locale, "Compare with E06_STRL Missed Event", "Bandingkan dengan E06_STRL (Terlewat)")}
+            {tr(locale, "Compare with Missed E06 Baseline", "Bandingkan dengan Pembanding Terlewat (E06)")}
             <ArrowRight size={13} />
           </button>
         </div>
@@ -223,10 +310,10 @@ export function HelpView({ appMetadata, onStartEvent4Walkthrough, onBackToOvervi
 
       <div className="help-topic-tabs" role="tablist" aria-label={tr(locale, "Help topics", "Topik bantuan")}>
         {([
-          ["all", tr(locale, "All 13 sections", "Semua 13 bagian"), Layers],
-          ["workflow", tr(locale, "Workflow & guides", "Alur kerja & panduan"), Workflow],
-          ["semantics", tr(locale, "Metrics & data semantics", "Metrik & semantik data"), BarChart3],
-          ["about", tr(locale, "Limitations & version", "Batasan & versi"), ShieldAlert],
+          ["all", tr(locale, "All 13 sections", "Semua 13 panduan"), Layers],
+          ["workflow", tr(locale, "Workflow & usage", "Alur penggunaan"), Workflow],
+          ["semantics", tr(locale, "Data & concepts", "Konsep & data"), BarChart3],
+          ["about", tr(locale, "Scope & about", "Batasan & info"), ShieldAlert],
         ] as const).map(([key, label, TabIcon]) => (
           <button
             key={key}
@@ -243,8 +330,13 @@ export function HelpView({ appMetadata, onStartEvent4Walkthrough, onBackToOvervi
       </div>
 
       <div className="help-sections-grid">
-        {visibleSections.map((sec) => (
-          <article key={sec.id} className="help-section-card" data-testid={`help-section-${sec.id}`}>
+        {visibleSections.map((sec, idx) => (
+          <article
+            key={sec.id}
+            className="help-section-card help-card-animated"
+            style={{ animationDelay: `${Math.min(idx, 8) * 35}ms` }}
+            data-testid={`help-section-${sec.id}`}
+          >
             <h3 style={{ display: "flex", alignItems: "center", gap: 7 }}>
               <Bookmark size={14} color="var(--ui-cyan)" style={{ flexShrink: 0 }} />
               <span>{sec.title}</span>
@@ -254,14 +346,31 @@ export function HelpView({ appMetadata, onStartEvent4Walkthrough, onBackToOvervi
         ))}
       </div>
 
-      <div className="card settings-footer-bar">
-        <div className="settings-inline-note" data-testid="help-version-footer">
-          <CircleHelp size={12} style={{ display: "inline", marginRight: 5 }} />
-          App v{versionStr} ({buildCommit}) · Scientific Freeze {freezeCommit.slice(0, 7)} ({selectedCandidate})
+      <div className="card settings-footer-bar help-cta-footer" data-testid="help-next-actions">
+        <div>
+          <strong style={{ fontSize: 13.5, display: "block", color: "var(--ui-text)" }}>
+            {tr(locale, "Ready to explore MetroGuard AI?", "Siap menjelajahi MetroGuard AI?")}
+          </strong>
+          <span className="product-note">
+            {tr(
+              locale,
+              "Head back to the 3D Asset Overview to watch live historical playback or tailor views in Settings.",
+              "Kembali ke Ringkasan Aset 3D untuk memutar lini masa historis, atau sesuaikan tampilan di Pengaturan.",
+            )}
+          </span>
         </div>
-        <button type="button" className="btn btn-primary" onClick={onBackToOverview}>
-          {tr(locale, "Return to Overview", "Kembali ke Ringkasan")}
-        </button>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <button type="button" className="btn" onClick={() => onNavigate?.("settings")}>
+            {tr(locale, "Open Settings", "Buka Pengaturan")}
+          </button>
+          <button type="button" className="btn" onClick={() => onNavigate?.("replay")}>
+            {tr(locale, "Open Replay", "Buka Replay")}
+          </button>
+          <button type="button" className="btn btn-primary" data-testid="help-cta-overview" onClick={onBackToOverview}>
+            {tr(locale, "Back to Overview", "Kembali ke Ringkasan")}
+            <ArrowRight size={14} />
+          </button>
+        </div>
       </div>
     </div>
   );

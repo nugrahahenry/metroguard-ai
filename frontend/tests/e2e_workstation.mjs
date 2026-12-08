@@ -157,7 +157,7 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.waitForSelector('[data-testid="active-provenance-pill"][data-sync-state="confirmed"]');
   await page.selectOption('[data-testid="model-select"]', "E06_STRL");
   await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="E06_STRL"]');
-  assert((await page.locator('[data-testid="active-provenance-pill"]').innerText()).includes("phase1_4/run_001"));
+  assert.equal(await page.locator('[data-testid="active-provenance-pill"]').getAttribute("data-experiment-id"), "phase1_4/run_001");
   await page.selectOption('[data-testid="model-select"]', "E01_IF");
   await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="E01_IF"]');
   assert((await page.locator(".content-body").innerText()).includes("Not Applicable"));
@@ -171,7 +171,7 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
 
   await page.selectOption('[data-testid="model-select"]', "M01_R2_residual_k3");
   await page.waitForSelector('[data-testid="active-provenance-pill"][data-confirmed-model="M01_R2_residual_k3"]');
-  assert((await page.locator('[data-testid="active-provenance-pill"]').innerText()).includes("phase1_6/retrospective_exploratory_001"));
+  assert.equal(await page.locator('[data-testid="active-provenance-pill"]').getAttribute("data-experiment-id"), "phase1_6/retrospective_exploratory_001");
   await page.click('[data-testid="nav-settings"]');
   await page.waitForSelector('[data-testid="settings-page"]');
   await page.click('[data-testid="role-supervisor"]');
@@ -271,12 +271,18 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
   await page.getByRole("button", { name: "Sensor history" }).click();
   if (takeAllShots) await saveShot(page, "04_sensor_explorer.png", true);
 
+  // Switch temporarily to Engineering View to inspect deep technical charts & methodology
+  await page.click('[data-testid="nav-settings"]');
+  await page.waitForSelector('[data-testid="settings-page"]');
+  await page.selectOption('[data-testid="settings-detail-mode"]', "engineering");
   await page.click('[data-testid="nav-state"]');
   await page.waitForTimeout(550);
   assert((await page.locator(".js-plotly-plot").count()) >= 2);
-  // Phase 2.6E moved state inference methodology into expandable details
-  await page.locator(".product-method summary").click();
-  await page.waitForTimeout(150);
+  const detailsOpen = await page.locator(".product-method").getAttribute("open");
+  if (detailsOpen === null) {
+    await page.locator(".product-method summary").click();
+    await page.waitForTimeout(150);
+  }
   const stateBodyText = await page.locator(".content-body").innerText();
   assert(stateBodyText.includes("mode of raw sample"), "OperatingStateView must document modal window-state aggregation");
 
@@ -369,12 +375,16 @@ async function runViewportChecks(browser, viewport, takeAllShots) {
     assert.equal(await page.locator('[data-testid="workstation-experience"]').getAttribute("data-locale"), "id");
     await page.click('[data-testid="locale-en"]');
     await page.click('[data-testid="theme-light"]');
+    await page.selectOption('[data-testid="settings-detail-mode"]', "simple");
     await page.selectOption('[data-testid="graphics-quality"]', "low");
     await page.selectOption('[data-testid="motion-preference"]', "system");
     await page.click('[data-testid="settings-back-overview"]');
     await page.waitForSelector('[data-testid="asset-inspector-card"]');
     console.log(`PASS [${viewport.width}x${viewport.height}]: Phase 2.6 theme/motion/studio/locale regression`);
   }
+  await page.click('[data-testid="nav-settings"]');
+  await page.waitForSelector('[data-testid="settings-page"]');
+  await page.selectOption('[data-testid="settings-detail-mode"]', "simple");
 
   await context.close();
   assert.equal(consoleErrors.length, 0, `Console errors [${viewport.width}x${viewport.height}]: ${consoleErrors.join(" | ")}`);

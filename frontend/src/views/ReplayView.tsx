@@ -47,7 +47,7 @@ export function ReplayView({
     return (
       <div className="card" data-testid="replay-syncing-state" data-sync-state={syncState}>
         {syncState === "failed"
-          ? tr(locale, "Replay request failed; the last confirmed snapshot remains available.", "Permintaan replay gagal; snapshot terakhir terkonfirmasi tetap tersedia.")
+          ? tr(locale, "Replay request failed and the last confirmed snapshot remains available.", "Permintaan replay gagal namun snapshot terkonfirmasi terakhir tetap tersedia.")
           : tr(locale, "Synchronizing confirmed historical replay slice", "Menyelaraskan potongan replay historis terkonfirmasi")} {requestedModel ?? tr(locale, "selected model", "model terpilih")} (obs {requestedCursorIdx ?? "..."})…
       </div>
     );
@@ -122,7 +122,9 @@ export function ReplayView({
         icon={History}
         eyebrow={tr(locale, "TEMPORAL EVIDENCE", "BUKTI HISTORIS")}
         title={tr(locale, "Historical replay", "Replay historis")}
-        description={tr(locale, "Move through observed windows while the asset view, model decision, and sensor tracks stay synchronized to one confirmed cursor.", "Telusuri observasi historis; tampilan aset, keputusan AI dan sensor mengikuti waktu yang terkonfirmasi.")}
+        description={viewMode === "simple"
+          ? tr(locale, "Step through recorded minutes while 3D visuals and alarms follow along.", "Telusuri rekaman historis sementara tampilan 3D dan status alarm bergerak sinkron.")
+          : tr(locale, "Move through observed windows while the asset view, model decision, and sensor tracks stay synchronized to one confirmed cursor.", "Telusuri observasi historis agar tampilan aset, keputusan AI, dan sensor mengikuti waktu terkonfirmasi.")}
         context={`${spec.short_label} · ${replay.cursor_window_end} · ${replay.observed_windows_in_slice.toLocaleString()} observed windows`}
       />
       {/* Causal Replay Telemetry Bar */}
@@ -189,25 +191,29 @@ export function ReplayView({
           ))}
         </div>
       </div>
-      <p className="sensor-method-note replay-method-note">
-        {tr(locale, "Speed advances observed windows per tick; it does not represent calendar minutes per second. Lookback is a count of observed 60-second windows and may span gaps.", "Kecepatan memajukan window observasi per tick; ini bukan menit kalender per detik. Lookback adalah jumlah window 60 detik yang teramati dan dapat melintasi gap.")}
-      </p>
+      {viewMode === "engineering" && (
+        <>
+          <p className="sensor-method-note replay-method-note">
+            {tr(locale, "Speed advances observed windows per tick rather than calendar minutes per second. Lookback counts observed 60-second windows and may span gaps.", "Kecepatan memajukan window observasi per tick, bukan menit kalender per detik. Lookback menghitung jumlah window 60 detik yang dapat melintasi jeda data.")}
+          </p>
 
-      <div className="card replay-identity-card" data-testid="replay-request-identity">
-        <div className="card-title">
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-            <Fingerprint size={15} color="var(--ui-cyan)" />
-            {tr(locale, "Replay request identity", "Identitas permintaan replay")}
-          </span>
-        </div>
-        <div className="replay-identity-grid">
-          <span>{tr(locale, "Confirmed", "Terkonfirmasi")}: <strong>{replay.model} · obs {replay.cursor_idx} · {replay.cursor_window_end} · {replay.requested_lookback_windows ?? lookback}w</strong></span>
-          <span>{tr(locale, "Requested", "Diminta")}: <strong>{requestedModel ?? replay.model} · obs {requestedCursorIdx ?? replay.requested_cursor_idx ?? replay.cursor_idx} · {lookback}w</strong></span>
-          <span className={`badge ${replay.clamped ? "replay-clamped" : ""}`} data-clamped={replay.clamped ? "true" : "false"}>
-            {replay.clamped ? tr(locale, "Cursor clamped to dataset boundary", "Cursor dibatasi ke batas dataset") : tr(locale, "Cursor within dataset boundary", "Cursor berada dalam batas dataset")}
-          </span>
-        </div>
-      </div>
+          <div className="card replay-identity-card" data-testid="replay-request-identity">
+            <div className="card-title">
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+                <Fingerprint size={15} color="var(--ui-cyan)" />
+                {tr(locale, "Replay request identity", "Identitas permintaan replay")}
+              </span>
+            </div>
+            <div className="replay-identity-grid">
+              <span>{tr(locale, "Confirmed", "Terkonfirmasi")}: <strong>{replay.model} · obs {replay.cursor_idx} · {replay.cursor_window_end} · {replay.requested_lookback_windows ?? lookback}w</strong></span>
+              <span>{tr(locale, "Requested", "Diminta")}: <strong>{requestedModel ?? replay.model} · obs {requestedCursorIdx ?? replay.requested_cursor_idx ?? replay.cursor_idx} · {lookback}w</strong></span>
+              <span className={`badge ${replay.clamped ? "replay-clamped" : ""}`} data-clamped={replay.clamped ? "true" : "false"}>
+                {replay.clamped ? tr(locale, "Cursor clamped to dataset boundary", "Cursor dibatasi ke batas dataset") : tr(locale, "Cursor within dataset boundary", "Cursor berada dalam batas dataset")}
+              </span>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Synchronized Telemetry Readout Cards */}
       <div className="grid-4">

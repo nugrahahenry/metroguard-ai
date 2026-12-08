@@ -166,11 +166,11 @@ export function RecoveryAnalysisView({
       {/* Section B: Static Pre-Event Research Diagnostics (Independent of Replay Cursor) */}
       <section data-testid="recovery-static-research" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div className="notice-box">
-          <strong>{tr(locale, "B. Static Development-Only Research Benchmarks (Pre-2020-04-18 · NOT Live Cursor Telemetry):", "B. Benchmark Pengembangan Statis (Pra-2020-04-18 · BUKAN Telemetri Cursor Langsung):")}</strong>{" "}
+          <strong>{tr(locale, "B. Static Pre-Event Diagnostics (Before 2020-04-18 · Non-Live Reference):", "B. Diagnostik Pengembangan Pra-Kejadian (Sebelum 2020-04-18 · Referensi Statis):")}</strong>{" "}
           {tr(
             locale,
-            "Charts below summarize static offline experiments (phase1_5/run_001 & phase1_6/dev_run_001) and do not change with the replay cursor. Lower Fold MAE does not always hold in every fold (Fold A shows loaded shift) and does not guarantee better failure recall.",
-            "Grafik di bawah merangkum eksperimen pengembangan offline statis (phase1_5/run_001 & phase1_6/dev_run_001) dan tidak berubah mengikuti cursor replay. MAE Fold yang lebih rendah tidak selalu berlaku di setiap fold dan tidak menjamin recall kegagalan lebih tinggi.",
+            "Charts below summarize offline validation splits and stay fixed across replay scrubbing. Lower fold error alone does not guarantee higher leak detection recall.",
+            "Grafik di bawah merangkum evaluasi offline pra-kejadian dan tidak berubah saat waktu replay digeser. Galat fold yang kecil tidak otomatis menjamin deteksi kebocoran lebih baik.",
           )}
         </div>
 
@@ -179,6 +179,16 @@ export function RecoveryAnalysisView({
             <div className="skeleton-line skeleton-title" />
             <div className="skeleton-line" />
             <div className="skeleton-line skeleton-short" />
+          </div>
+        ) : viewMode === "simple" ? (
+          <div className="card">
+            <p className="product-note">
+              {tr(
+                locale,
+                "Switch to Engineering view in Settings to inspect offline calibration curves and fold-by-fold model error diagnostics.",
+                "Aktifkan Mode Engineering di Pengaturan jika ingin melihat grafik kalibrasi offline dan galat estimasi per fold.",
+              )}
+            </p>
           </div>
         ) : (
           <>

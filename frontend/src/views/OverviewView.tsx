@@ -153,8 +153,12 @@ export function OverviewView({
               {tr(locale, `Pending model change: ${activeModel}`, `Menunggu pergantian model: ${activeModel}`)}
             </span>
           )}
-          <span className="notice-footnote"> {tr(locale, "Historical evaluation, not live monitoring. Non-event alarms are not verified false positives. No active alarm does not guarantee asset health.", "Evaluasi historis, bukan pemantauan langsung. Alarm di luar laporan bukan false positive terverifikasi. Tidak ada alarm bukan jaminan aset sehat.")}</span>
-          {role === "researcher" && <p>{confirmedSpec?.summary_description ?? provenance.benchmark_note}</p>}
+          <span className="notice-footnote">
+            {viewMode === "simple"
+              ? tr(locale, " Historical playback mode, not a live sensor feed.", " Pemutaran data historis, bukan pemantauan langsung.")
+              : tr(locale, " Historical evaluation, not live monitoring. Non-event alarms are not verified false positives, and no active alarm does not guarantee asset health.", " Evaluasi historis, bukan pemantauan langsung. Alarm di luar laporan bukan false positive terverifikasi, dan tanpa alarm bukan jaminan aset sehat.")}
+          </span>
+          {role === "researcher" && viewMode === "engineering" && <p>{confirmedSpec?.summary_description ?? provenance.benchmark_note}</p>}
         </div>
       </div>
 
@@ -283,7 +287,7 @@ export function OverviewView({
                           <span
                             data-testid={`missed-no-first-alarm-${ev.id}`}
                             style={{ fontSize: 11, color: "var(--ui-muted)", alignSelf: "center" }}
-                            title="This model did not detect this event; no verified first-alarm timestamp exists."
+                            title="This model did not detect this event and no verified first-alarm timestamp exists."
                           >
                             {tr(locale, "Missed — No Alarm", "Tidak terdeteksi — tanpa alarm")}
                           </span>
@@ -302,8 +306,8 @@ export function OverviewView({
             <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
               <BarChart3 size={15} color="var(--ui-cyan)" />
               {confirmedSpec?.scope === "retrospective_exploratory"
-                ? tr(locale, "Phase 1.6 Retrospective Coverage vs Burden (Global P99.5)", "Evaluasi Retrospektif Phase 1.6: Cakupan vs Beban (P99.5 Global)")
-                : tr(locale, "Frozen Phase 1.4 Coverage vs Alarm Burden (E00–E06)", "Benchmark Beku Phase 1.4: Cakupan vs Beban Alarm (E00–E06)")}
+                ? tr(locale, "Exploratory Historical Coverage vs Alarm Burden (Global P99.5)", "Evaluasi Historis Eksploratif: Cakupan vs Beban Alarm (P99.5 Global)")
+                : tr(locale, "Reviewed Benchmark Coverage vs Alarm Burden (E00–E06)", "Benchmark Terdahulu: Cakupan vs Beban Alarm (E00–E06)")}
             </span>
             <select
               className="ctrl-select"
@@ -352,7 +356,7 @@ export function OverviewView({
             }}
           />
           <p className="sensor-method-note" style={{ marginTop: 6 }}>
-            {tr(locale, `Label highlights selected model (${effectiveHighlight}); hover any point for exact metrics without label overlap.`, `Label menyorot model terpilih (${effectiveHighlight}); arahkan kursor ke titik mana saja untuk metrik lengkap tanpa tumpang-tindih label.`)}
+            {tr(locale, `Label highlights selected model (${effectiveHighlight}). Hover any point for exact metrics.`, `Label menyorot model terpilih (${effectiveHighlight}). Arahkan kursor ke titik mana saja untuk metrik lengkap.`)}
           </p>
         </div>}
       </section>

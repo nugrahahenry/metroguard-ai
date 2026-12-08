@@ -38,31 +38,24 @@ export function OperatingStateView({
         icon={Cpu}
         eyebrow={tr(locale, "OPERATING CONTEXT", "KONDISI OPERASI")}
         title={tr(locale, "Operating state", "Kondisi operasi")}
-        description={tr(locale, "Read compressor activity as operational context for the anomaly detector, with explicit separation from alarm status.", "Pahami aktivitas kompresor sebagai konteks deteksi; kondisi operasi berbeda dari status alarm.")}
+        description={viewMode === "simple"
+          ? tr(locale, "See whether the compressor is off, idling, pumping, or starting.", "Lihat apakah kompresor sedang mati, idle, bekerja mengisi tekanan, atau start awal.")
+          : tr(locale, "Read compressor activity as operational context for the anomaly detector, separated clearly from alarm status.", "Pahami aktivitas kompresor sebagai konteks deteksi yang terpisah dari status alarm.")}
         context={replay ? `${replay.current.operating_state ?? replay.current.window_state} · obs ${replay.cursor_idx}` : tr(locale, "Awaiting confirmed replay", "Menunggu replay terkonfirmasi")}
       />
-      <p className="product-note">{tr(locale, "Operating state is inferred from motor current, not a confirmed failure label.", "Kondisi operasi diestimasi dari arus motor, bukan label kerusakan terkonfirmasi.")}</p>
-      <details className="product-method"><summary>{tr(locale, "How operating state is inferred", "Cara kondisi operasi ditentukan")}</summary><div>
+      <p className="product-note">{tr(locale, "Operating state is estimated from motor current and is not a confirmed failure label.", "Kondisi operasi diestimasi dari arus motor, bukan label kerusakan terkonfirmasi.")}</p>
+      <details className="product-method" open={viewMode === "engineering"}><summary>{tr(locale, "How operating state is inferred", "Cara kondisi operasi ditentukan")}</summary><div>
         {locale === "id" ? (
           <>
-            <strong>Kondisi Operasi != Status Alarm (Metode Agregasi):</strong> Setiap sampel telemetri mentah (~0.1 Hz)
-            diklasifikasikan dengan aturan heuristik <code>Motor_current</code> (<code>&lt;1.0 A</code> off,{" "}
+            <strong>Metode Agregasi Kondisi Operasi:</strong> Setiap sampel telemetri mentah (~0.1 Hz) diklasifikasikan menggunakan aturan arus motor (<code>&lt;1.0 A</code> off,{" "}
             <code>1.0–&lt;5.5 A</code> offloaded, <code>5.5–&lt;8.5 A</code> loaded, <code>&gt;=8.5 A</code> starting).
-            Pada setiap window 60 detik, <code>window_state</code> diagregasikan secara deterministik menggunakan{" "}
-            <strong>modus (mode)</strong> kondisi sampel mentah di dalam <code>[window_start, window_end)</code> (seri
-            diputus ke sampel terakhir) — <strong>bukan</strong> ambang rata-rata <code>Motor_current_mean</code>. Ini
-            adalah konteks operasi, bukan label kerusakan PLC.
+            Pada setiap window 60 detik, kondisi dihitung menggunakan modus sampel pada interval tersebut, bukan rata-rata sederhana.
           </>
         ) : (
           <>
-            <strong>Operating State != Anomaly Status (Aggregation Method):</strong> Each raw telemetry sample
-            (~0.1 Hz) is classified by <code>Motor_current</code> heuristics (<code>&lt;1.0 A</code> off,{" "}
+            <strong>Aggregation Method:</strong> Each raw telemetry sample (~0.1 Hz) is classified by <code>Motor_current</code> rules (<code>&lt;1.0 A</code> off,{" "}
             <code>1.0–&lt;5.5 A</code> offloaded, <code>5.5–&lt;8.5 A</code> loaded,{" "}
-            <code>&gt;=8.5 A</code> starting). In Phase 1.6 &amp; Historical Replay, each 60 s{" "}
-            <code>window_state</code> is aggregated as the deterministic <strong>mode</strong> of raw sample
-            states inside <code>[window_start, window_end)</code> (breaking ties to the last sample&apos;s state) —{" "}
-            <strong>not</strong> by thresholding <code>Motor_current_mean</code>. Operating state is context, not a
-            PLC failure label.
+            <code>&gt;=8.5 A</code> starting). Each 60 s window uses the deterministic mode of raw sample states inside that window.
           </>
         )}
       </div></details>

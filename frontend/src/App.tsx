@@ -15,6 +15,7 @@ import {
   Settings2,
   SkipBack,
   SkipForward,
+  Tag,
   TrainFront,
   X,
 } from "lucide-react";
@@ -423,6 +424,13 @@ export function App() {
             );
           })}
         </nav>
+
+        <div className="sidebar-app-version" data-testid="sidebar-app-version">
+          <Tag size={12} />
+          <span>
+            MetroGuard AI · {tr(locale, `Version ${overview?.app_metadata?.app_version ?? "2.0.0"}`, `Versi ${overview?.app_metadata?.app_version ?? "2.0.0"}`)}
+          </span>
+        </div>
       </aside>
 
       <div className="main-area">
@@ -455,6 +463,7 @@ export function App() {
               data-sync-state={replaySyncState}
               data-evidence-state={confirmedReplay ? (isEvidenceUnavailable ? "unavailable" : "available") : "initial"}
               data-snapshot-state={isReplayConfirmed ? "confirmed" : confirmedReplay ? replaySyncState : "initial"}
+              data-experiment-id={confirmedReplay?.model_spec.experiment_id ?? ""}
               data-confirmed-model={confirmedReplay?.model ?? ""}
               data-confirmed-cursor={confirmedReplay?.cursor_idx ?? ""}
               data-confirmed-timestamp={confirmedReplay?.cursor_window_end ?? ""}
@@ -479,8 +488,8 @@ export function App() {
               {confirmedReplay && (isReplayConfirmed || (!showPendingUi && replaySyncState !== "failed"))
                 ? tr(
                     locale,
-                    `UCI MetroPT-3 · ${role === "researcher" ? confirmedReplay.model_spec.experiment_id : modelLabel(confirmedReplay.model_spec, role, locale)} · ${playing ? "Playing historical timeline" : "Historical data (non-live)"}`,
-                    `UCI MetroPT-3 · ${role === "researcher" ? confirmedReplay.model_spec.experiment_id : modelLabel(confirmedReplay.model_spec, role, locale)} · ${playing ? "Memutar lini masa historis" : "Data historis (bukan live)"}`,
+                    `UCI MetroPT-3 · ${modelLabel(confirmedReplay.model_spec, role, locale)} · ${playing ? "Playing historical timeline" : "Historical data (non-live)"}`,
+                    `UCI MetroPT-3 · ${modelLabel(confirmedReplay.model_spec, role, locale)} · ${playing ? "Memutar lini masa historis" : "Data historis (bukan live)"}`,
                   )
                 : replaySyncState === "failed" && confirmedReplay
                 ? tr(
@@ -741,9 +750,9 @@ export function App() {
               )}
               {page === "help" && (
                 <HelpView
-                  appMetadata={overview?.app_metadata}
                   onStartEvent4Walkthrough={handleEvent4Walkthrough}
                   onBackToOverview={() => navigateToPage("overview")}
+                  onNavigate={(target) => navigateToPage(target)}
                 />
               )}
             </>

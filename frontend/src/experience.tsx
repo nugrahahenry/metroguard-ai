@@ -70,7 +70,7 @@ export const ROLE_PROFILES: Record<WorkstationRole, RoleProfile> = {
     shortLabel: "Engineer",
     description: "Trace telemetry, operating state, pressure recovery, sensors, and APU components.",
     focus: "Asset evidence",
-    defaultViewMode: "engineering",
+    defaultViewMode: "simple",
   },
   researcher: {
     id: "researcher",
@@ -78,7 +78,7 @@ export const ROLE_PROFILES: Record<WorkstationRole, RoleProfile> = {
     shortLabel: "Researcher",
     description: "Review models, benchmark scope, thresholds, calibration, ablation, and limitations.",
     focus: "Research evidence",
-    defaultViewMode: "engineering",
+    defaultViewMode: "simple",
   },
 };
 
