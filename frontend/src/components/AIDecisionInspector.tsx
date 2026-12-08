@@ -178,17 +178,17 @@ export function AIDecisionInspector({
 }: AIDecisionInspectorProps) {
   const { palette } = useTheme();
   const { locale } = useExperience();
-  if (!context || syncing) {
+  if (!context) {
     return (
-      <div className="card" data-testid="ai-decision-inspector" data-sync-state="syncing">
+      <div className="card" data-testid="ai-decision-inspector" data-sync-state="pending">
         <div className="card-title">
           <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
             <BrainCircuit size={16} color={"var(--ui-accent-text)"} />
-            AI Decision Inspector
+            {tr(locale, "AI Decision Inspector", "Inspektur Keputusan AI")}
           </span>
         </div>
         <div style={{ fontSize: 12, color: "var(--ui-muted)" }}>
-          Synchronizing confirmed replay snapshot for {modelSpec?.model_id ?? "selected model"}...
+          {tr(locale, `Synchronizing confirmed replay snapshot for ${modelSpec?.model_id ?? "selected model"}...`, `Menyelaraskan snapshot replay terkonfirmasi untuk ${modelSpec?.model_id ?? "model terpilih"}...`)}
         </div>
       </div>
     );
@@ -196,22 +196,29 @@ export function AIDecisionInspector({
 
   const thresholdDisplayLabel =
     context.threshold_label ??
-    (context.threshold_type === "fixed_rule" ? "Fixed Rule Threshold" : "P99.5 Threshold");
+    (context.threshold_type === "fixed_rule"
+      ? tr(locale, "Fixed Rule Threshold", "Ambang Aturan Tetap")
+      : tr(locale, "P99.5 Threshold", "Ambang P99.5"));
 
   const statusConfig = {
-    anomaly: { color: palette.anomaly, Icon: AlertCircle, title: "Active Anomaly Alarm" },
-    warning: { color: palette.warning, Icon: AlertTriangle, title: "Threshold Exceeded (Pending)" },
-    no_alarm: { color: palette.normal, Icon: CheckCircle2, title: "No Active Alarm" },
-    unknown: { color: palette.unknown, Icon: HelpCircle, title: "Unknown / Unsupported" },
+    anomaly: { color: palette.anomaly, Icon: AlertCircle, title: tr(locale, "Active Anomaly Alarm", "Alarm Anomali Aktif") },
+    warning: { color: palette.warning, Icon: AlertTriangle, title: tr(locale, "Threshold Exceeded (Pending)", "Ambang Terlampaui (Menunggu)") },
+    no_alarm: { color: palette.normal, Icon: CheckCircle2, title: tr(locale, "No Active Alarm", "Tidak Ada Alarm Aktif") },
+    unknown: { color: palette.unknown, Icon: HelpCircle, title: tr(locale, "Unknown / Unsupported", "Tidak Diketahui / Tidak Didukung") },
   }[context.status];
   const StatusIcon = statusConfig.Icon;
 
   return (
-    <div className="card" data-testid="ai-decision-inspector" data-sync-state="confirmed">
+    <div className="card" data-testid="ai-decision-inspector" data-sync-state={syncing ? "pending" : "confirmed"}>
       <div className="card-title">
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <BrainCircuit size={16} color={"var(--ui-accent-text)"} />
-          AI Decision Inspector — {viewMode === "simple" ? "Plain-Language Explanation" : "Engineering Evidence"}
+          {tr(locale, "AI Decision Inspector", "Inspektur Keputusan AI")} — {viewMode === "simple" ? tr(locale, "Plain-Language Explanation", "Penjelasan Ringkas") : tr(locale, "Engineering Evidence", "Bukti Engineering")}
+          {syncing && (
+            <span className="badge" style={{ color: "var(--ui-cyan)", background: "rgba(0,169,214,0.14)", fontSize: 10 }}>
+              {tr(locale, "Pending update", "Menunggu pembaruan")}
+            </span>
+          )}
         </span>
         <span
           className="badge"
@@ -240,18 +247,18 @@ export function AIDecisionInspector({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--ui-accent-text)" }}>
-            <Zap size={14} /> 1. Compressor State &amp; Current
+            <Zap size={14} /> {tr(locale, "1. Compressor State & Current", "1. Kondisi Kompresor & Arus")}
           </div>
           <div style={{ fontSize: 12, color: "var(--ui-text)", lineHeight: 1.45 }}>
             {context.compressor_activity}
           </div>
           <div className="font-mono-num" style={{ fontSize: 11, color: "var(--ui-muted)" }}>
-            State: <strong>{context.operating_state.toUpperCase()}</strong> · Motor:{" "}
+            {tr(locale, "State", "Kondisi")}: <strong>{context.operating_state.toUpperCase()}</strong> · Motor:{" "}
             <strong>{formatNum(context.motor_current_mean, 2)} A</strong>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--ui-cyan)", marginTop: 4 }}>
-            <Gauge size={14} /> 2. Pressure &amp; Reference ({context.recovery_family})
+            <Gauge size={14} /> {tr(locale, "2. Pressure & Reference", "2. Tekanan & Referensi")} ({context.recovery_family})
           </div>
           <div style={{ fontSize: 12, color: "var(--ui-text)", lineHeight: 1.45 }}>
             {context.pressure_behavior}
@@ -278,12 +285,12 @@ export function AIDecisionInspector({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--ui-cyan)" }}>
-            <Activity size={14} /> 3–4. Score vs Reference Threshold
+            <Activity size={14} /> {tr(locale, "3–4. Score vs Reference Threshold", "3–4. Skor vs Ambang Referensi")}
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
             <span style={{ color: "var(--ui-muted)" }}>
-              {context.threshold_type === "fixed_rule" ? "Rule Output (0/1):" : "Current Score (not a probability):"}
+              {context.threshold_type === "fixed_rule" ? tr(locale, "Rule Output (0/1):", "Output Aturan (0/1):") : tr(locale, "Current Score (not a probability):", "Skor Saat Ini (bukan probabilitas):")}
             </span>
             <span className="font-mono-num" style={{ fontWeight: 700, color: statusConfig.color }}>
               {context.status === "unknown"
@@ -301,7 +308,7 @@ export function AIDecisionInspector({
           <ScoreThresholdGauge context={context} statusColor={statusConfig.color} />
 
           <div style={{ fontSize: 11, color: "var(--ui-muted)", marginTop: "auto" }}>
-            Exceeds threshold now?{" "}
+            {tr(locale, "Exceeds threshold now?", "Melampaui ambang saat ini?")}{" "}
             <strong
               style={{
                 color:
@@ -312,7 +319,11 @@ export function AIDecisionInspector({
                     : palette.normal,
               }}
             >
-              {context.status === "unknown" ? "Unknown" : context.threshold_exceeded ? "YES" : "NO"}
+              {context.status === "unknown"
+                ? tr(locale, "Unknown", "Tidak diketahui")
+                : context.threshold_exceeded
+                ? tr(locale, "YES", "YA")
+                : tr(locale, "NO", "TIDAK")}
             </strong>
           </div>
         </div>
@@ -330,7 +341,7 @@ export function AIDecisionInspector({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--ui-accent-text)" }}>
-            <StatusIcon size={14} color={statusConfig.color} /> 5–6. Persistence &amp; Decision Logic
+            <StatusIcon size={14} color={statusConfig.color} /> {tr(locale, "5–6. Persistence & Decision Logic", "5–6. Persistensi & Logika Keputusan")}
           </div>
 
           {/* Persistence streak visual blocks */}

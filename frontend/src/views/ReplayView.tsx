@@ -138,11 +138,19 @@ export function ReplayView({
               REPORTED INTERVAL: {replay.active_reported_events.join(", ")}
             </span>
           )}
-          {syncing && (
+          {syncState === "failed" ? (
+            <span className="badge" style={{ color: "var(--ui-status-anomaly)", background: "rgba(229,72,77,0.14)" }}>
+              {tr(locale, "Last confirmed shown · request failed", "Snapshot terakhir ditampilkan · permintaan gagal")}
+            </span>
+          ) : syncing ? (
             <span className="badge" style={{ color: "var(--ui-cyan)", background: "rgba(0,169,214,0.14)" }}>
               {tr(locale, "Last confirmed snapshot shown · pending", "Snapshot terakhir ditampilkan · menunggu")}
             </span>
-          )}
+          ) : cur.detection_status === "unknown" || cur.known === false ? (
+            <span className="badge" data-evidence-state="unavailable" style={{ color: "var(--ui-status-unknown)", background: "rgba(148,163,184,0.18)" }}>
+              {tr(locale, "Confirmed window · evaluation unavailable", "Window terkonfirmasi · evaluasi tidak tersedia")}
+            </span>
+          ) : null}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           <span style={{ fontSize: 12, color: "var(--ui-muted)" }}>{tr(locale, "Observed lookback:", "Lookback observasi:")}</span>
@@ -185,9 +193,8 @@ export function ReplayView({
       <div className="card replay-identity-card" data-testid="replay-request-identity">
         <div className="card-title"><span>{tr(locale, "Replay request identity", "Identitas permintaan replay")}</span></div>
         <div className="replay-identity-grid">
-          <span>{tr(locale, "Confirmed cursor", "Cursor terkonfirmasi")} <strong>obs {replay.cursor_idx}</strong></span>
-          <span>{tr(locale, "Requested cursor", "Cursor diminta")} <strong>obs {replay.requested_cursor_idx ?? replay.cursor_idx}</strong></span>
-          <span>{tr(locale, "Lookback", "Lookback")} <strong>{replay.requested_lookback_windows ?? lookback} {tr(locale, "observations", "observasi")}</strong></span>
+          <span>{tr(locale, "Confirmed", "Terkonfirmasi")}: <strong>{replay.model} · obs {replay.cursor_idx} · {replay.cursor_window_end} · {replay.requested_lookback_windows ?? lookback}w</strong></span>
+          <span>{tr(locale, "Requested", "Diminta")}: <strong>{requestedModel ?? replay.model} · obs {requestedCursorIdx ?? replay.requested_cursor_idx ?? replay.cursor_idx} · {lookback}w</strong></span>
           <span className={`badge ${replay.clamped ? "replay-clamped" : ""}`} data-clamped={replay.clamped ? "true" : "false"}>
             {replay.clamped ? tr(locale, "Cursor clamped to dataset boundary", "Cursor dibatasi ke batas dataset") : tr(locale, "Cursor within dataset boundary", "Cursor berada dalam batas dataset")}
           </span>
@@ -198,7 +205,7 @@ export function ReplayView({
       <div className="grid-4">
         <div className="card">
           <div className="kpi-label">
-            {spec?.threshold_type === "fixed_rule" ? "Rule Output" : "Model Score"} ({spec?.short_label ?? fallback.short})
+            {spec?.threshold_type === "fixed_rule" ? tr(locale, "Rule Output", "Output Aturan") : tr(locale, "Model Score", "Skor Model")} ({spec?.short_label ?? fallback.short})
           </div>
           <div className="kpi-value" style={{ color: "var(--ui-text)" }}>
             {cur.detection_status === "unknown"
@@ -245,10 +252,10 @@ export function ReplayView({
         </div>
 
         <div className="card">
-          <div className="kpi-label">Window Exposure &amp; Gaps</div>
+          <div className="kpi-label">{tr(locale, "Window Exposure & Gaps", "Cakupan Window & Gap")}</div>
           <div className="kpi-value">{replay.observed_windows_in_slice} obs</div>
           <div className="kpi-sub">
-            Calendar span: {formatNum(replay.calendar_span_minutes, 0)}m · Gaps: {replay.continuity_gaps_in_slice}
+            {tr(locale, "Calendar span", "Rentang kalender")}: {formatNum(replay.calendar_span_minutes, 0)}m · {tr(locale, "Gaps", "Gap")}: {replay.continuity_gaps_in_slice}
           </div>
         </div>
       </div>

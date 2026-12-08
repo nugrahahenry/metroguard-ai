@@ -41,9 +41,9 @@ STYLE = {
 
 def canvas(title: str, subtitle: str, source: str, count: int = 2, height: float = 5.4):
     """Create a consistent, portable canvas with room for titles and source notes."""
-    width = 12 if count == 1 else 4.55 * count
+    width = 12 if count == 1 else 4.65 * count
     fig, axes = plt.subplots(1, count, figsize=(width, height), squeeze=False)
-    fig.subplots_adjust(left=.15, right=.965, top=.70, bottom=.30, wspace=.48)
+    fig.subplots_adjust(left=.145, right=.945, top=.70, bottom=.30, wspace=.50)
     fig.text(.055, .95, "METROGUARD AI  /  RESEARCH OUTPUT STUDIO", color=TEAL, fontsize=9, weight="bold")
     fig.text(.055, .885, title, fontsize=20, weight="bold")
     fig.text(.055, .82, subtitle, fontsize=10, color=MUTED)
@@ -73,27 +73,39 @@ def dumbbell(ax, labels: Sequence[str], before: Sequence[float], after: Sequence
     y = list(range(len(labels)))
     for yi, left, right in zip(y, before, after):
         ax.plot([left, right], [yi, yi], color=GRAPHITE, linewidth=2, zorder=1)
-    ax.scatter(before, y, s=52, color=GRAPHITE, edgecolor="white", linewidth=1, label="k=1", zorder=2)
-    ax.scatter(after, y, s=58, color=YELLOW, edgecolor=NAVY, linewidth=1, label="k=3", zorder=3)
-    for yi, value in zip(y, after):
+    ax.scatter(before, y, s=54, color=GRAPHITE, edgecolor="white", linewidth=1, label="k=1", zorder=2)
+    ax.scatter(after, y, s=62, color=YELLOW, edgecolor=NAVY, linewidth=1.1, label="k=3", zorder=3)
+    for yi, left, right in zip(y, before, after):
         ax.annotate(
-            formatter(value),
-            (value, yi),
+            formatter(left),
+            (left, yi),
+            xytext=(0, -13),
+            textcoords="offset points",
+            ha="center",
+            va="top",
+            fontsize=8.5,
+            color=MUTED,
+            bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.86, "pad": 1.2},
+        )
+        ax.annotate(
+            formatter(right),
+            (right, yi),
             xytext=(0, 10),
             textcoords="offset points",
             ha="center",
             va="bottom",
             fontsize=9,
             color=NAVY,
+            weight="bold",
             bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.86, "pad": 1.5},
         )
     ax.set_yticks(y, labels)
     ax.invert_yaxis()
     ax.set_xlabel(unit)
-    ax.set_title(title, loc="left", pad=12, fontsize=12)
+    ax.set_title(title, loc="left", pad=12, fontsize=11.5)
     ax.xaxis.grid(True, color=SILVER, alpha=.75)
     ax.set_axisbelow(True)
-    ax.set_xlim(0, max((*before, *after), default=1) * 1.35 or 1)
+    ax.set_xlim(0, max((*before, *after), default=1) * 1.28 or 1)
     ax.legend(frameon=False, loc="lower right", fontsize=8)
     ax.tick_params(length=0)
 
@@ -149,7 +161,7 @@ def dataset(e: Evidence) -> Figure:
         axes[1].xaxis.set_major_locator(mdates.MonthLocator(interval=1))
         axes[1].xaxis.set_major_formatter(mdates.DateFormatter("%b\n%Y"))
         axes[1].set_xlabel("Batas kronologis aktual")
-        axes[1].set_title("Timeline train / calibration / review", loc="left", pad=12, fontsize=12)
+        axes[1].set_title("Timeline train / cal / review", loc="left", pad=12, fontsize=11.5)
         for event in e.configuration["events"]:
             start = datetime.fromisoformat(event["start"])
             end = datetime.fromisoformat(event["end"])
@@ -209,22 +221,13 @@ def persistence(e: Evidence) -> Figure:
     with plt.rc_context(STYLE):
         fig, axes = canvas(
             "RM3 · Trade-off temporal persistence",
-            f"R2, global P99.5, native support · episode non-event turun {e.reduction:.2%} · recall {e.selected['detected_events']}/{e.selected['observable_events']}",
+            f"R2, global P99.5, native support · episode non-event turun {e.reduction:.2%} ({number(e.before, 'non_event_alarm_episodes'):.0f} -> {number(e.selected, 'non_event_alarm_episodes'):.0f}) · recall {e.selected['detected_events']}/{e.selected['observable_events']}",
             "Sumber: MASTER-METRICS.csv · retrospective exploratory; coverage dapat turun dan delay dapat naik saat k=3.",
             count=3,
         )
         before_episode = number(e.before, "non_event_alarm_episodes")
         after_episode = number(e.selected, "non_event_alarm_episodes")
-        axes[0].plot([before_episode, after_episode], [0, 0], color=GRAPHITE, linewidth=2)
-        axes[0].scatter([before_episode], [0], s=52, color=GRAPHITE, edgecolor="white", linewidth=1, label="k=1", zorder=3)
-        axes[0].scatter([after_episode], [0], s=58, color=YELLOW, edgecolor=NAVY, linewidth=1, label="k=3", zorder=3)
-        axes[0].set_yticks([0], ["R2"])
-        axes[0].set_xlabel("Episode")
-        axes[0].set_title("Episode non-event", loc="left", pad=12, fontsize=12)
-        axes[0].legend(frameon=False, fontsize=8)
-        axes[0].xaxis.grid(True, color=SILVER, alpha=.75)
-        axes[0].set_xlim(0, before_episode * 1.15)
-        axes[0].tick_params(length=0)
+        dumbbell(axes[0], ["R2"], [before_episode], [after_episode], "Episode non-event", "Episode", lambda v: f"{v:.0f}")
         dumbbell(axes[1], ["R2"], [number(e.before, "macro_event_coverage_eligible") * 100], [number(e.selected, "macro_event_coverage_eligible") * 100], "Macro coverage", "% eligible event windows", lambda v: f"{v:.2f}%")
         dumbbell(axes[2], ["R2"], [number(e.before, "median_detection_delay_minutes")], [number(e.selected, "median_detection_delay_minutes")], "Median detection delay", "Minutes", lambda v: f"{v:g}")
         return fig
@@ -272,13 +275,40 @@ def tradeoffs(e: Evidence) -> Figure:
             "M01_R2_residual": "R2 (k=1)", "M01_R2_residual_k3": "R2 (k=3)",
             "M04_IF_R2_k3": "IF + R2", "M05_LOF_R2_k3": "LOF + R2", "M07_M06_k3": "IF + LOF + R2",
         }
-        offsets = [(5, 5), (5, -13), (5, 5), (5, -13), (5, 7), (5, -14), (5, 7)]
-        for index, row in enumerate(e.retrospective):
+        offsets = {
+            "M00_R0_residual": (8, 8),
+            "M00_R0_residual_k3": (8, 8),
+            "M01_R2_residual": (-48, -14),
+            "M01_R2_residual_k3": (-58, -22),
+            "M04_IF_R2_k3": (-42, 16),
+            "M05_LOF_R2_k3": (10, -18),
+            "M07_M06_k3": (10, 14),
+        }
+        for row in e.retrospective:
             model = row["model"]
             x = number(row, "non_event_alarm_episodes_per_observed_day")
             y = number(row, "macro_event_coverage_eligible") * 100
-            ax.scatter(x, y, s=70, color=MODEL_COLORS.get(model, TEAL), edgecolor="white", linewidth=1.1, zorder=3)
-            ax.annotate(short_labels.get(model, LABELS.get(model, model)), (x, y), xytext=offsets[index], textcoords="offset points", fontsize=8, color=NAVY)
+            is_selected = model == "M01_R2_residual_k3"
+            ax.scatter(
+                x,
+                y,
+                s=118 if is_selected else (48 if model == "M04_IF_R2_k3" else 70),
+                color=MODEL_COLORS.get(model, TEAL),
+                edgecolor=NAVY if is_selected else "white",
+                linewidth=1.3 if is_selected else 1.1,
+                zorder=2 if is_selected else 4 if model == "M04_IF_R2_k3" else 3,
+            )
+            dx, dy = offsets.get(model, (6, 6))
+            ax.annotate(
+                short_labels.get(model, LABELS.get(model, model)),
+                (x, y),
+                xytext=(dx, dy),
+                textcoords="offset points",
+                fontsize=8.5,
+                weight="bold" if is_selected else "normal",
+                color=NAVY,
+                arrowprops={"arrowstyle": "-", "color": SILVER, "lw": 0.8},
+            )
         ax.set_xlabel("Episode non-event / hari observasi")
         ax.set_ylabel("Macro event coverage (% eligible windows)")
         ax.set_title("Coverage vs alarm burden", loc="left", pad=12, fontsize=12)

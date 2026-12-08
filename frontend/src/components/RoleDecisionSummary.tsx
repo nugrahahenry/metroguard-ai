@@ -6,15 +6,19 @@ import type { ReplaySliceResponse } from "../types";
 interface Props {
   replay?: ReplaySliceResponse;
   syncing: boolean;
+  pending?: boolean;
+  failed?: boolean;
 }
 
 /** The persona layer only explains the confirmed API decision. It never recomputes alarms. */
-export function RoleDecisionSummary({ replay, syncing }: Props) {
+export function RoleDecisionSummary({ replay, syncing, pending = false, failed = false }: Props) {
   const { role, locale } = useExperience();
   if (role === "researcher") return null;
   if (syncing || !replay) {
     return <section className="card role-evidence" data-testid="role-summary" aria-live="polite">
-      <HelpCircle size={20} /> {tr(locale, "Waiting for a confirmed historical observation.", "Menunggu observasi historis yang terkonfirmasi.")}
+      <HelpCircle size={20} /> {failed
+        ? tr(locale, "Replay request failed while awaiting initial historical observation.", "Permintaan replay gagal saat menunggu observasi historis awal.")
+        : tr(locale, "Waiting for a confirmed historical observation.", "Menunggu observasi historis yang terkonfirmasi.")}
     </section>;
   }
   const { current, decision_context: decision } = replay;

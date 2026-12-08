@@ -1,5 +1,5 @@
-import { MotionControls, PlaybackMotionContext } from "./motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { PlaybackMotionContext } from "./motion";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   BarChart3,
@@ -8,21 +8,22 @@ import {
   Gauge,
   GitCompare,
   History,
+  Menu,
   Pause,
   Play,
-  Radar,
   Search,
+  Settings2,
   SkipBack,
   SkipForward,
   TrainFront,
-  Wifi,
+  X,
 } from "lucide-react";
 import { api } from "./api";
+import { createBoundedReplayController } from "./replayScheduler";
 import { ApuComponentId, TOKENS, ViewDetailMode } from "./tokens";
 import { EventSummary, ModelSpec, OverviewResponse, ReplaySliceResponse, ReplaySyncState } from "./types";
 import { useExperience } from "./experience";
-import { modelLabel, scopeLabel, tr } from "./display";
-import { HelpDialog, SettingsButton, SettingsDialog } from "./components/WorkspaceDialogs";
+import { modelLabel, tr } from "./display";
 import { OverviewView } from "./views/OverviewView";
 import { ReplayView } from "./views/ReplayView";
 import { SensorExplorerView } from "./views/SensorExplorerView";
@@ -30,6 +31,8 @@ import { OperatingStateView } from "./views/OperatingStateView";
 import { RecoveryAnalysisView } from "./views/RecoveryAnalysisView";
 import { ModelComparisonView } from "./views/ModelComparisonView";
 import { EventInvestigationView } from "./views/EventInvestigationView";
+import { SettingsView } from "./views/SettingsView";
+import { HelpView } from "./views/HelpView";
 
 type PageId =
   | "overview"
@@ -38,16 +41,23 @@ type PageId =
   | "state"
   | "recovery"
   | "comparison"
-  | "events";
+  | "events"
+  | "settings"
+  | "help";
 
-const NAV_ITEMS: Array<{ id: PageId; label: string; icon: typeof TrainFront }> = [
-  { id: "overview", label: "Overview / Asset Intelligence", icon: TrainFront },
-  { id: "replay", label: "Historical Replay", icon: History },
-  { id: "sensors", label: "Sensor Explorer", icon: Activity },
-  { id: "state", label: "Operating State", icon: Cpu },
-  { id: "recovery", label: "Recovery Analysis", icon: Gauge },
-  { id: "comparison", label: "Model Comparison", icon: GitCompare },
-  { id: "events", label: "Event Investigation", icon: Search },
+const NAV_ITEMS: Array<{ id: PageId; icon: typeof TrainFront }> = [
+  { id: "overview", icon: TrainFront },
+  { id: "replay", icon: History },
+  { id: "sensors", icon: Activity },
+  { id: "state", icon: Cpu },
+  { id: "recovery", icon: Gauge },
+  { id: "comparison", icon: GitCompare },
+  { id: "events", icon: Search },
+];
+
+const UTILITY_NAV_ITEMS: Array<{ id: PageId; icon: typeof Settings2 }> = [
+  { id: "settings", icon: Settings2 },
+  { id: "help", icon: CircleHelp },
 ];
 
 const NAV_LABELS = {
@@ -59,6 +69,8 @@ const NAV_LABELS = {
     recovery: "Recovery Analysis",
     comparison: "Model Comparison",
     events: "Event Investigation",
+    settings: "Settings",
+    help: "Help Center",
   },
   id: {
     overview: "Ringkasan / Intelijen Aset",
@@ -68,6 +80,8 @@ const NAV_LABELS = {
     recovery: "Analisis Recovery",
     comparison: "Perbandingan Model",
     events: "Investigasi Kejadian",
+    settings: "Pengaturan",
+    help: "Bantuan",
   },
 } as const;
 
@@ -95,15 +109,113 @@ export function App() {
   const [replaySyncState, setReplaySyncState] = useState<ReplaySyncState>("initial");
   const [selectedComponent, setSelectedComponent] = useState<ApuComponentId>("train_body");
   const [error, setError] = useState<string | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const closeSettings = useCallback(() => setSettingsOpen(false), []);
-  const closeHelp = useCallback(() => setHelpOpen(false), []);
+  const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
+
+  // Preserved investigation, sensor, and comparison context across view navigation
+  const [investigationEvent, setInvestigationEvent] = useState<string>("event_4");
+  const [investigationCompareMode, setInvestigationCompareMode] = useState<"m01" | "e05_e06">("m01");
+  const [comparisonTab, setComparisonTab] = useState<"frozen14" | "retro16" | "dev16">("retro16");
+  const [comparisonSelectedModel, setComparisonSelectedModel] = useState<string>("M01_R2_residual_k3");
+  const [sensorTab, setSensorTab] = useState<"history" | "relationships" | "reference">("history");
+  const [sensorA, setSensorA] = useState<string>("Reservoirs_mean");
+  const [sensorB, setSensorB] = useState<string>("Motor_current_mean");
 
   const reqSeqRef = useRef<number>(0);
+  const fetchControllerRef = useRef<AbortController | null>(null);
   const seekSeqRef = useRef<number>(0);
   const seekControllerRef = useRef<AbortController | null>(null);
   const navigationSeqRef = useRef<number>(0);
+  const playbackAdvancePendingRef = useRef<boolean>(false);
+  const speedRef = useRef<number>(speed);
+  const maxIdxRef = useRef<number>(maxIdx);
+  speedRef.current = speed;
+  maxIdxRef.current = maxIdx;
+
+  const cancelPendingSeek = useCallback(() => {
+    seekSeqRef.current += 1;
+    seekControllerRef.current?.abort();
+    seekControllerRef.current = null;
+  }, []);
+
+  const navigateToPage = useCallback((nextPage: PageId) => {
+    navigationSeqRef.current += 1;
+    cancelPendingSeek();
+    setPage(nextPage);
+    setMobileNavOpen(false);
+  }, [cancelPendingSeek]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileNavOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileNavOpen]);
+
+  const replayController = useMemo(
+    () =>
+      createBoundedReplayController({
+        targetIntervalMs: 650,
+        debounceMs: 80,
+        minFrameGapMs: 80,
+        onDispatch: (req, seq) => {
+          reqSeqRef.current = seq;
+          fetchControllerRef.current?.abort();
+          const controller = new AbortController();
+          fetchControllerRef.current = controller;
+          api
+            .replaySlice(req.model, req.cursorIdx, req.lookback, controller.signal)
+            .then((res) => {
+              if (controller.signal.aborted || seq !== reqSeqRef.current) return;
+              const expectedCursor = Math.min(req.cursorIdx, res.max_idx);
+              const responseLookback = res.requested_lookback_windows ?? req.lookback;
+              if (res.model !== req.model || res.cursor_idx !== expectedCursor || responseLookback !== req.lookback) {
+                throw new Error("Replay response did not match the requested model, cursor, or lookback.");
+              }
+              setReplay(res);
+              setMaxIdx(res.max_idx);
+              if (req.cursorIdx !== expectedCursor) setCursorIdx(expectedCursor);
+              setSyncing(false);
+              setReplaySyncState("confirmed");
+              setError(null);
+            })
+            .catch((err) => {
+              if (controller.signal.aborted || err?.name === "AbortError") return;
+              if (seq === reqSeqRef.current) {
+                setError(String(err));
+                setSyncing(false);
+                setReplaySyncState("failed");
+              }
+            })
+            .finally(() => {
+              if (fetchControllerRef.current === controller) {
+                fetchControllerRef.current = null;
+              }
+              replayController.notifySettled(seq);
+            });
+        },
+        onAdvancePlayback: () => {
+          playbackAdvancePendingRef.current = true;
+          setCursorIdx((prev) => {
+            const next = prev + speedRef.current;
+            if (next >= maxIdxRef.current) {
+              setPlaying(false);
+              return maxIdxRef.current;
+            }
+            return next;
+          });
+        },
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      fetchControllerRef.current?.abort();
+      replayController.dispose();
+    };
+  }, [replayController]);
 
   useEffect(() => {
     try { window.localStorage.setItem("metroguard-view-mode", viewMode); } catch { /* session preference still applies */ }
@@ -124,72 +236,25 @@ export function App() {
       .catch((err) => setError(String(err)));
   }, []);
 
-  // Load causal replay slice with AbortController + monotonic request ID to prevent stale responses
+  // Coordinate bounded causal replay requests (manual coalesce vs backpressured playback)
   useEffect(() => {
-    const mySeq = ++reqSeqRef.current;
+    const isPlaybackStep = playbackAdvancePendingRef.current;
+    playbackAdvancePendingRef.current = false;
     setSyncing(true);
     setReplaySyncState("pending");
-    let controller: AbortController | null = null;
-    const timer = window.setTimeout(() => {
-      controller = new AbortController();
-      api
-        .replaySlice(model, cursorIdx, lookback, controller.signal)
-        .then((res) => {
-          if (mySeq !== reqSeqRef.current) return;
-          const expectedCursor = Math.min(cursorIdx, res.max_idx);
-          const responseLookback = res.requested_lookback_windows ?? lookback;
-          if (res.model !== model || res.cursor_idx !== expectedCursor || responseLookback !== lookback) {
-            throw new Error("Replay response did not match the requested model, cursor, or lookback.");
-          }
-          setReplay(res);
-          setMaxIdx(res.max_idx);
-          // The API may clamp an out-of-range cursor. Keep the shared clock canonical.
-          if (cursorIdx !== expectedCursor) setCursorIdx(expectedCursor);
-          setSyncing(false);
-          setReplaySyncState("confirmed");
-          setError(null);
-        })
-        .catch((err) => {
-          if (err?.name === "AbortError") return;
-          if (mySeq === reqSeqRef.current) {
-            setError(String(err));
-            setSyncing(false);
-            setReplaySyncState("failed");
-          }
-        });
-    }, 80);
-    return () => {
-      window.clearTimeout(timer);
-      controller?.abort();
-    };
-  }, [model, cursorIdx, lookback]);
+    replayController.requestSlice({ model, cursorIdx, lookback }, isPlaybackStep);
+  }, [model, cursorIdx, lookback, replayController]);
 
-  // Shared playback clock tick
+  // Synchronize active playback state with backpressure controller
   useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(() => {
-      setCursorIdx((prev) => {
-        const next = prev + speed;
-        if (next >= maxIdx) {
-          setPlaying(false);
-          return maxIdx;
-        }
-        return next;
-      });
-    }, 650);
-    return () => window.clearInterval(timer);
-  }, [playing, speed, maxIdx]);
-
-  const cancelPendingSeek = useCallback(() => {
-    seekSeqRef.current += 1;
-    seekControllerRef.current?.abort();
-    seekControllerRef.current = null;
-  }, []);
+    replayController.setPlaying(playing);
+  }, [playing, replayController]);
 
   const handleJumpToEvent = useCallback(async (eventId: string) => {
     setPlaying(false);
     navigationSeqRef.current += 1;
     cancelPendingSeek();
+    setInvestigationEvent(eventId);
     const seq = ++seekSeqRef.current;
     const controller = new AbortController();
     seekControllerRef.current = controller;
@@ -222,6 +287,31 @@ export function App() {
     setPage(nextPage);
   }, [cancelPendingSeek]);
 
+  const handleEvent4Walkthrough = useCallback(
+    (action: "m01_first_alarm" | "e06_comparison") => {
+      setPlaying(false);
+      navigationSeqRef.current += 1;
+      cancelPendingSeek();
+      setInvestigationEvent("event_4");
+      const ev4 = events.find((e) => e.id === "event_4");
+      const m01Row = ev4?.per_model_phase1_6.find((r) => String(r.model) === "M01_R2_residual_k3");
+      const m01Idx = typeof m01Row?.first_alarm_idx === "number" ? m01Row.first_alarm_idx : 101673;
+      if (action === "m01_first_alarm") {
+        setInvestigationCompareMode("m01");
+        setModel("M01_R2_residual_k3");
+        setCursorIdx(m01Idx);
+        setPage("events");
+      } else {
+        setInvestigationCompareMode("e05_e06");
+        setModel("E06_STRL");
+        if (typeof ev4?.start_idx === "number") setCursorIdx(ev4.start_idx);
+        setPage("events");
+      }
+      setMobileNavOpen(false);
+    },
+    [cancelPendingSeek, events],
+  );
+
   // Selecting an APU component NEVER alters cursorIdx
   const handleSelectComponent = useCallback((id: ApuComponentId) => {
     setSelectedComponent(id);
@@ -238,28 +328,46 @@ export function App() {
       (replay.requested_lookback_windows ?? lookback) === lookback,
   );
   const confirmedReplay = replay;
+  const isEvidenceUnavailable = Boolean(
+    confirmedReplay &&
+      (confirmedReplay.current.known === false || confirmedReplay.current.detection_status === "unknown"),
+  );
   const registry: ModelSpec[] = overview?.registry ?? [];
   const requestedSpec = registry.find((m) => m.model_id === model);
-  const confirmedSpec = confirmedReplay?.model_spec;
   const phase16Models = registry.filter((m) => m.scope === "retrospective_exploratory");
   const phase14Models = registry.filter((m) => m.scope === "reviewed_benchmark");
 
   return (
     <div
-      className={`app-shell experience-${role}`}
+      className={`app-shell experience-${role} ${mobileNavOpen ? "sidebar-open" : ""}`}
       data-testid="workstation-experience"
       data-role={role}
       data-locale={locale}
     >
-      <aside className="sidebar">
+      {mobileNavOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={() => setMobileNavOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside className={`sidebar ${mobileNavOpen ? "open" : ""}`} aria-label={tr(locale, "Main navigation", "Navigasi utama")}>
         <div className="brand-mark">
           <div className="brand-badge">MG</div>
-          <div>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <div className="font-display brand-title">
               METROGUARD AI
             </div>
-            <div className="brand-subtitle">Railway Asset Intelligence</div>
+            <div className="brand-subtitle">{tr(locale, "Railway Asset Intelligence", "Intelijen Aset Perkeretaapian")}</div>
           </div>
+          <button
+            type="button"
+            className="sidebar-close-btn"
+            onClick={() => setMobileNavOpen(false)}
+            aria-label={tr(locale, "Close menu", "Tutup menu")}
+          >
+            <X size={16} />
+          </button>
         </div>
 
         <nav className="nav-list">
@@ -271,7 +379,7 @@ export function App() {
                 key={item.id}
                 data-testid={`nav-${item.id}`}
                 className={`nav-btn ${page === item.id ? "active" : ""}`}
-                onClick={() => setPage(item.id)}
+                onClick={() => navigateToPage(item.id)}
                 aria-current={page === item.id ? "page" : undefined}
               >
                 <Icon size={16} />
@@ -281,55 +389,88 @@ export function App() {
           })}
         </nav>
 
-        <div className="sidebar-footer">
-          <div className="sidebar-footer-label"><Wifi size={12} /> {tr(locale, "HISTORICAL DATA LINK", "TAUTAN DATA HISTORIS")}</div>
-          <div className="sidebar-model-line">
-            <Radar size={13} /> {modelLabel(confirmedSpec, role, locale)}
-          </div>
-          <div className="sidebar-footer-copy">{scopeLabel(confirmedSpec, locale)}</div>
-          {role === "researcher" && <div className="sidebar-footer-copy">{tr(locale, "Experiment", "Eksperimen")}: {confirmedSpec?.experiment_id ?? "—"}</div>}
-          <div className="sidebar-footer-copy">UCI MetroPT-3 · {tr(locale, "Historical dataset", "Dataset historis")}</div>
-        </div>
+        <nav className="nav-list nav-list-utility" aria-label={tr(locale, "Preferences and help", "Preferensi dan bantuan")}>
+          <div className="nav-section-label">{tr(locale, "Workspace & Help", "Preferensi & Bantuan")}</div>
+          {UTILITY_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                data-testid={`nav-${item.id}`}
+                className={`nav-btn ${page === item.id ? "active" : ""}`}
+                onClick={() => navigateToPage(item.id)}
+                aria-current={page === item.id ? "page" : undefined}
+              >
+                <Icon size={16} />
+                <span>{NAV_LABELS[locale][item.id]}</span>
+              </button>
+            );
+          })}
+        </nav>
       </aside>
 
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-heading">
-            <div className="topbar-brandline">
-              <div className="topbar-mark">MG</div>
-              <div>
-                <div className="topbar-title">METROGUARD AI</div>
-                <div className="topbar-page-title" data-testid="page-title">{NAV_LABELS[locale][page]}</div>
+            <button
+              type="button"
+              className="mobile-nav-toggle"
+              data-testid="mobile-nav-toggle"
+              aria-label={tr(locale, "Toggle navigation menu", "Buka menu navigasi")}
+              aria-expanded={mobileNavOpen}
+              onClick={() => setMobileNavOpen((prev) => !prev)}
+            >
+              <Menu size={18} />
+            </button>
+            <div className="topbar-page-wrap">
+              <div className="topbar-section-kicker">
+                {page === "settings" || page === "help"
+                  ? tr(locale, "Preferences & Guide", "Preferensi & Panduan")
+                  : terms.workstation}
               </div>
+              <h1 className="topbar-page-title-main" data-testid="page-title">{NAV_LABELS[locale][page]}</h1>
             </div>
           </div>
 
           <div className="topbar-actions">
-            <div className="shell-utility-actions">
-              <SettingsButton onClick={() => setSettingsOpen(true)} />
-              <button type="button" className="shell-action" data-testid="help-open" onClick={() => setHelpOpen(true)} aria-label={tr(locale, "Open help", "Buka bantuan")} title={tr(locale, "Help", "Bantuan")}>
-                <CircleHelp size={15} /><span>{tr(locale, "Help", "Bantuan")}</span>
-              </button>
-            </div>
-
             <div
               className="provenance-pill"
               data-testid="active-provenance-pill"
               data-sync-state={replaySyncState}
+              data-evidence-state={confirmedReplay ? (isEvidenceUnavailable ? "unavailable" : "available") : "initial"}
               data-snapshot-state={isReplayConfirmed ? "confirmed" : confirmedReplay ? replaySyncState : "initial"}
               data-confirmed-model={confirmedReplay?.model ?? ""}
               data-confirmed-cursor={confirmedReplay?.cursor_idx ?? ""}
+              data-confirmed-timestamp={confirmedReplay?.cursor_window_end ?? ""}
+              data-confirmed-lookback={confirmedReplay?.requested_lookback_windows ?? ""}
               data-requested-model={model}
               data-requested-cursor={cursorIdx}
+              data-requested-lookback={lookback}
             >
               <BarChart3 size={13} />
               {confirmedReplay && isReplayConfirmed
-                ? `${terms.historicalReplay.toUpperCase()} · ${role === "researcher" ? confirmedReplay.model_spec.experiment_id : scopeLabel(confirmedReplay.model_spec, locale)} · ${terms.notLiveTelemetry}`
+                ? tr(
+                    locale,
+                    `UCI MetroPT-3 · ${role === "researcher" ? confirmedReplay.model_spec.experiment_id : modelLabel(confirmedReplay.model_spec, role, locale)} · Historical data (non-live)`,
+                    `UCI MetroPT-3 · ${role === "researcher" ? confirmedReplay.model_spec.experiment_id : modelLabel(confirmedReplay.model_spec, role, locale)} · Data historis (bukan live)`,
+                  )
                 : replaySyncState === "failed" && confirmedReplay
-                ? `${terms.historicalReplay.toUpperCase()} · ${tr(locale, "Last confirmed snapshot", "Snapshot terakhir terkonfirmasi")} · ${tr(locale, "request failed", "permintaan gagal")} · ${confirmedReplay.model} / obs ${confirmedReplay.cursor_idx}`
+                ? tr(
+                    locale,
+                    `Showing last snapshot · Update failed · ${confirmedReplay.model} (obs ${confirmedReplay.cursor_idx})`,
+                    `Menampilkan snapshot terakhir · Gagal memperbarui · ${confirmedReplay.model} (obs ${confirmedReplay.cursor_idx})`,
+                  )
                 : confirmedReplay
-                ? `${terms.historicalReplay.toUpperCase()} · ${tr(locale, "Last confirmed snapshot", "Snapshot terakhir terkonfirmasi")} · ${confirmedReplay.model} · obs ${confirmedReplay.cursor_idx} · ${tr(locale, "pending", "menunggu")}: ${model} / obs ${cursorIdx}`
-                : `${terms.historicalReplay.toUpperCase()} · ${tr(locale, "Synchronizing", "Menyelaraskan")} · ${terms.notLiveTelemetry}`}
+                ? tr(
+                    locale,
+                    `Showing ${confirmedReplay.model} (obs ${confirmedReplay.cursor_idx}) · Updating to ${model} (obs ${cursorIdx})`,
+                    `Menampilkan ${confirmedReplay.model} (obs ${confirmedReplay.cursor_idx}) · Memuat ${model} (obs ${cursorIdx})`,
+                  )
+                : tr(
+                    locale,
+                    "UCI MetroPT-3 · Loading historical dataset…",
+                    "UCI MetroPT-3 · Memuat data historis…",
+                  )}
             </div>
           </div>
         </header>
@@ -337,8 +478,8 @@ export function App() {
         {/* Shared Synchronized Playback Clock Bar */}
         <div className="clock-bar" data-testid="shared-clock-bar">
           <div className="clock-context">
-            <div className="clock-context-label">{terms.historicalReplay}</div>
-            <div className="clock-context-value">{terms.sharedObservationClock}</div>
+            <div className="clock-context-label">{tr(locale, "Observation Timeline", "Lini Masa Observasi")}</div>
+            <div className="clock-context-value">{tr(locale, "Synced across views", "Sinkron antarhalaman")}</div>
           </div>
           <div className="clock-controls">
           <button
@@ -451,6 +592,7 @@ export function App() {
                   events={events}
                   replay={confirmedReplay}
                   syncing={!isReplayConfirmed || syncing}
+                  syncState={replaySyncState}
                   activeModel={model}
                   activeSpec={requestedSpec}
                   viewMode={viewMode}
@@ -470,18 +612,32 @@ export function App() {
                   events={events}
                   lookback={lookback}
                   viewMode={viewMode}
-                  onChangeLookback={setLookback}
+                  onChangeLookback={(nextLookback) => { navigationSeqRef.current += 1; cancelPendingSeek(); setLookback(nextLookback); }}
                   selectedComponent={selectedComponent}
                   onSelectComponent={handleSelectComponent}
                   onJumpToEvent={handleJumpToEvent}
                 />
               )}
-              {page === "sensors" && <SensorExplorerView cursorIdx={cursorIdx} />}
+              {page === "sensors" && (
+                <SensorExplorerView
+                  cursorIdx={cursorIdx}
+                  activeModel={model}
+                  activeSpec={requestedSpec}
+                  replaySyncState={replaySyncState}
+                  sensorTab={sensorTab}
+                  onSensorTabChange={setSensorTab}
+                  sensorA={sensorA}
+                  onSensorAChange={setSensorA}
+                  sensorB={sensorB}
+                  onSensorBChange={setSensorB}
+                />
+              )}
               {page === "state" && (
                 <OperatingStateView
                   overview={overview}
                   replay={confirmedReplay}
                   syncing={!isReplayConfirmed || syncing}
+                  syncState={replaySyncState}
                   requestedCursorIdx={cursorIdx}
                   viewMode={viewMode}
                 />
@@ -490,22 +646,49 @@ export function App() {
                 <RecoveryAnalysisView
                   replay={confirmedReplay}
                   syncing={!isReplayConfirmed || syncing}
+                  syncState={replaySyncState}
                   requestedModel={model}
                   requestedCursorIdx={cursorIdx}
                   viewMode={viewMode}
-                  onOpenReplay={() => setPage("replay")}
+                  onOpenReplay={() => navigateToPage("replay")}
                 />
               )}
-              {page === "comparison" && <ModelComparisonView />}
+              {page === "comparison" && (
+                <ModelComparisonView
+                  tab={comparisonTab}
+                  onTabChange={setComparisonTab}
+                  selectedModel={comparisonSelectedModel}
+                  onSelectModel={setComparisonSelectedModel}
+                />
+              )}
               {page === "events" && (
                 <EventInvestigationView
                   events={events}
                   activeModel={model}
+                  selectedEvent={investigationEvent}
+                  onSelectEvent={setInvestigationEvent}
+                  compareMode={investigationCompareMode}
+                  onCompareModeChange={setInvestigationCompareMode}
                   onLoadInReplay={handleJumpToEvent}
                   onJumpToFirstAlarm={handleJumpToFirstAlarm}
                   onOpenRecovery={(idx, targetModel) => handleInvestigationNavigate("recovery", idx, targetModel)}
-                  onOpenSensors={(idx) => handleInvestigationNavigate("sensors", idx)}
+                  onOpenSensors={(idx, targetModel) => handleInvestigationNavigate("sensors", idx, targetModel)}
                   onOpenAsset={(idx, targetModel) => handleInvestigationNavigate("overview", idx, targetModel)}
+                />
+              )}
+              {page === "settings" && (
+                <SettingsView
+                  viewMode={viewMode}
+                  onViewModeChange={setViewMode}
+                  onResetDefaults={() => setViewMode("simple")}
+                  onBackToOverview={() => navigateToPage("overview")}
+                />
+              )}
+              {page === "help" && (
+                <HelpView
+                  appMetadata={overview?.app_metadata}
+                  onStartEvent4Walkthrough={handleEvent4Walkthrough}
+                  onBackToOverview={() => navigateToPage("overview")}
                 />
               )}
             </>
@@ -513,14 +696,6 @@ export function App() {
         </main>
         </PlaybackMotionContext.Provider>
       </div>
-      <SettingsDialog
-        open={settingsOpen}
-        onClose={closeSettings}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        onResetDefaults={() => setViewMode("simple")}
-      />
-      <HelpDialog open={helpOpen} onClose={closeHelp} />
     </div>
   );
 }

@@ -531,9 +531,41 @@ export function AssetInspector3D({
           {expanded ? tr(locale, "Exit fullscreen", "Keluar layar penuh") : tr(locale, "Fullscreen", "Layar penuh")}
         </button>
       </div>
-      <div className="asset-studio-breadcrumb" data-testid="studio-breadcrumb">
-        <span>{tr(locale, "Rolling stock", "Armada kereta")}</span>
-        {studioMode !== "train" && <><span aria-hidden="true">›</span><strong>{tr(locale, "Air Production Unit", "Unit produksi udara")}</strong></>}
+      <div className="asset-studio-breadcrumb" data-testid="studio-breadcrumb" aria-label={tr(locale, "Inspection hierarchy", "Hierarki inspeksi")}>
+        <button
+          type="button"
+          className={studioMode === "train" ? "" : "breadcrumb-link"}
+          disabled={studioMode === "train"}
+          style={studioMode === "train" ? { background: "transparent", border: "none", padding: 0, font: "inherit", fontWeight: 700, color: "var(--ui-text)" } : undefined}
+          onClick={() => {
+            setAssemblyMode(false);
+            setIsolated(false);
+            onSelectComponent("train_body");
+            triggerCameraFocus("train_body");
+          }}
+        >
+          {tr(locale, "Rolling stock (APU underfloor)", "Armada kereta (APU di bawah lantai)")}
+        </button>
+        {studioMode !== "train" && (
+          <>
+            <span aria-hidden="true">›</span>
+            {studioMode === "component" ? (
+              <button
+                type="button"
+                className="breadcrumb-link"
+                onClick={() => {
+                  setAssemblyMode(true);
+                  setIsolated(false);
+                  onSelectComponent("train_body");
+                }}
+              >
+                {tr(locale, "Air Production Unit", "Unit produksi udara")}
+              </button>
+            ) : (
+              <strong>{tr(locale, "Air Production Unit", "Unit produksi udara")}</strong>
+            )}
+          </>
+        )}
         {studioMode === "component" && <><span aria-hidden="true">›</span><strong>{selectedSpec.name}</strong></>}
       </div>
 
@@ -614,7 +646,9 @@ export function AssetInspector3D({
             }}
           >
             {viewMode === "3d"
-              ? tr(locale, "Drag to orbit · Scroll to zoom · Click APU module to focus", "Geser untuk orbit · Scroll untuk zoom · Klik modul APU untuk fokus")
+              ? studioMode === "train"
+                ? tr(locale, "APU mounted underneath train floor · Click APU assembly or drag to orbit · Scroll to zoom", "APU berada di bawah lantai kereta · Klik Sistem APU atau geser untuk orbit · Scroll untuk zoom")
+                : tr(locale, "Drag to orbit · Scroll to zoom · Click APU module to focus", "Geser untuk orbit · Scroll untuk zoom · Klik modul APU untuk fokus")
               : tr(locale, "2D Fallback Mode (WebGL-independent) · Click module to inspect", "Mode fallback 2D (independen dari WebGL) · Klik modul untuk memeriksa")}
           </div>
         </div>

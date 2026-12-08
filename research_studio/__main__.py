@@ -9,7 +9,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from .evidence import EvidenceError, FREEZE, SOURCES, find_root, load_evidence
-from .report import print_report, summary_markdown
+from .report import figure_data_payload, print_report, summary_markdown
 
 
 def main(argv=None) -> int:
@@ -51,6 +51,8 @@ def main(argv=None) -> int:
         figure_names = [p.relative_to(tmp).as_posix() for p in paths]
         (tmp / "SUMMARY.md").write_text(summary_markdown(evidence, figure_names), encoding="utf-8")
         paths.append(tmp / "SUMMARY.md")
+        (tmp / "figure-data.json").write_text(json.dumps(figure_data_payload(evidence), indent=2) + "\n", encoding="utf-8")
+        paths.append(tmp / "figure-data.json")
         manifest = {"scientific_freeze_commit": FREEZE, "generated_at_utc": datetime.now(timezone.utc).isoformat(),
                     "verification_scope": "Pinned artifact integrity and aggregate parity; no raw-data recomputation",
                     "source_git_blobs": {p: sha for p, sha in SOURCES.values()},

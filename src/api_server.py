@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+import subprocess
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -29,8 +30,55 @@ PHASE16_RETRO_DIR = ROOT / "outputs/phase1_6/retrospective_exploratory_001"
 PHASE24_DIR = ROOT / "outputs/phase2_4"
 DB_PATH = ROOT / "outputs/phase2_cache/metroguard_replay.sqlite"
 TOKENS_PATH = ROOT / "configs/design-tokens.json"
+PACKAGE_JSON_PATH = ROOT / "frontend/package.json"
+FREEZE_CONFIG_PATH = ROOT / "outputs/scientific_freeze/MODEL-CONFIGURATION.json"
 
 ALL_MODELS = list(MODEL_REGISTRY.keys())
+
+
+@lru_cache(maxsize=1)
+def get_app_metadata() -> dict[str, Any]:
+    """Single authoritative application metadata source separating app version, build, and freeze."""
+    app_version = "2.0.0"
+    if PACKAGE_JSON_PATH.is_file():
+        try:
+            app_version = str(json.loads(PACKAGE_JSON_PATH.read_text(encoding="utf-8")).get("version") or app_version)
+        except Exception:
+            pass
+    build_commit = "unknown"
+    try:
+        build_commit = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=str(ROOT),
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=2,
+        ).strip() or "unknown"
+    except Exception:
+        pass
+    freeze_commit = "d721d17c486b94ea9ce791da7ceb5fa9c204a836"
+    freeze_tag = "release-scientific-freeze"
+    selected_candidate = DEFAULT_DEMO_MODEL
+    if FREEZE_CONFIG_PATH.is_file():
+        try:
+            cfg = json.loads(FREEZE_CONFIG_PATH.read_text(encoding="utf-8"))
+            freeze_commit = str(cfg.get("scientific_freeze_commit") or freeze_commit)
+            freeze_tag = str(cfg.get("scientific_freeze_tag") or freeze_tag)
+            cand = cfg.get("selected_demonstration_candidate", {})
+            if isinstance(cand, dict) and cand.get("model_id"):
+                selected_candidate = str(cand["model_id"])
+        except Exception:
+            pass
+    return {
+        "app_name": "MetroGuard AI Workstation",
+        "app_version": app_version,
+        "design_system": "Porto Rail Intelligence V2.0",
+        "build_commit": build_commit,
+        "scientific_freeze_tag": freeze_tag,
+        "scientific_freeze_commit": freeze_commit,
+        "selected_candidate": selected_candidate,
+    }
+
 
 _SEEK_TIMESTAMP_RE = re.compile(
     r"^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?)$"
@@ -52,9 +100,11 @@ def _normalize_seek_timestamp(value: str) -> str:
         raise HTTPException(status_code=422, detail="timestamp must not include a timezone")
     normalized = parsed.strftime("%Y-%m-%d %H:%M:%S")
     fraction = re.search(r"\.(\d{1,6})$", value)
-    # Preserve caller precision. Dropping a fractional component would silently
-    # move a request onto the preceding second before the SQLite boundary query.
-    return f"{normalized}.{fraction.group(1)}" if fraction else normalized
+    # Zero fractional components (.000) denote the exact second boundary in SQLite;
+    # non-zero fractions (.500) must sort after that second so >= advances past it.
+    if fraction and int(fraction.group(1)) > 0:
+        return f"{normalized}.{fraction.group(1)}"
+    return normalized
 
 
 def _get_con() -> sqlite3.Connection:
@@ -331,9 +381,9 @@ def _build_decision_context(
 
 app = FastAPI(
     title="MetroGuard AI — Historical Replay & Scientific Data API",
-    version="2.4.0",
+    version=get_app_metadata()["app_version"],
     description=(
-        "Porto Rail Intelligence V1.0 Workstation API serving frozen Phase 1.4 benchmarks and "
+        "Porto Rail Intelligence V2.0 Workstation API serving frozen Phase 1.4 benchmarks and "
         "verified Phase 1.6 retrospective candidates (M01_R2_residual_k3, M04_IF_R2_k3, M07_M06_k3)."
     ),
 )
@@ -362,6 +412,7 @@ def health() -> dict[str, Any]:
     return {
         "status": "ok",
         "mode": "historical_replay",
+        "app_metadata": get_app_metadata(),
         "default_model": DEFAULT_DEMO_MODEL,
         "raw_sha256": art["protocol"]["raw_sha256"],
         "review_windows": int(row["n"]),
@@ -378,6 +429,7 @@ def health() -> dict[str, Any]:
 def overview() -> dict[str, Any]:
     art = _load_static_artifacts()
     return {
+        "app_metadata": get_app_metadata(),
         "default_model": DEFAULT_DEMO_MODEL,
         "registry": art["registry"],
         "phase24_provenance": art["phase24_provenance"],

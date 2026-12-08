@@ -23,8 +23,11 @@ class ApiServerTests(unittest.TestCase):
         self.assertEqual(h["review_windows"], 158852)
         self.assertEqual(h["models"], ALL_MODELS)
         self.assertEqual(len(h["registry"]), len(ALL_MODELS))
+        self.assertEqual(h["app_metadata"]["app_version"], "2.0.0")
+        self.assertEqual(h["app_metadata"]["selected_candidate"], DEFAULT_DEMO_MODEL)
 
         ov = self.client.get("/api/overview").json()
+        self.assertEqual(ov["app_metadata"], h["app_metadata"])
         self.assertEqual(len(ov["ablation"]), 7)
         self.assertEqual(len(ov["event_results"]), 28)
         self.assertGreaterEqual(len(ov["phase1_6_retro_comparison"]), 8)
@@ -73,14 +76,19 @@ class ApiServerTests(unittest.TestCase):
 
         iso_t = self.client.get("/api/replay/seek?timestamp=2020-04-19T04:16:00")
         spaced_t = self.client.get("/api/replay/seek?timestamp=2020-04-19%2004:16:00")
+        zero_frac = self.client.get("/api/replay/seek?timestamp=2020-04-19T04:16:00.000")
         self.assertEqual(iso_t.status_code, 200)
         self.assertEqual(iso_t.json(), spaced_t.json())
+        self.assertEqual(zero_frac.status_code, 200)
+        self.assertEqual(zero_frac.json(), iso_t.json())
+        self.assertEqual(zero_frac.json()["window_end"], "2020-04-19 04:16:00")
 
         fractional = self.client.get("/api/replay/seek?timestamp=2020-04-19T04:16:00.500")
         self.assertEqual(fractional.status_code, 200)
-        # A fractional request must be evaluated at its requested instant. It
-        # must not be normalized to the preceding whole second.
-        self.assertGreaterEqual(fractional.json()["window_end"], "2020-04-19 04:16:00.500")
+        # Non-zero fractional requests must be evaluated at their requested instant
+        # and advance strictly past the :00 window boundary.
+        self.assertGreater(fractional.json()["window_end"], "2020-04-19 04:16:00")
+        self.assertEqual(fractional.json()["cursor_idx"], iso_t.json()["cursor_idx"] + 1)
 
     def test_replay_and_sensor_contract_reports_cursor_clamping(self):
         replay = self.client.get(

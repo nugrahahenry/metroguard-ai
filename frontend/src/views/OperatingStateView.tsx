@@ -1,7 +1,7 @@
 import { useExperience } from "../experience";
 import { tr } from "../display";
 import { useTheme, chartInk } from "../theme";
-import { OverviewResponse, ReplaySliceResponse } from "../types";
+import { OverviewResponse, ReplaySliceResponse, ReplaySyncState } from "../types";
 import { Cpu } from "lucide-react";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { TOKENS, ViewDetailMode } from "../tokens";
@@ -13,12 +13,14 @@ export function OperatingStateView({
   overview,
   replay,
   syncing = false,
+  syncState = "initial",
   requestedCursorIdx,
   viewMode,
 }: {
   overview: OverviewResponse;
   replay?: ReplaySliceResponse;
   syncing?: boolean;
+  syncState?: ReplaySyncState;
   requestedCursorIdx?: number;
   viewMode: ViewDetailMode;
 }) {
@@ -37,39 +39,63 @@ export function OperatingStateView({
         eyebrow={tr(locale, "OPERATING CONTEXT", "KONDISI OPERASI")}
         title={tr(locale, "Operating state", "Kondisi operasi")}
         description={tr(locale, "Read compressor activity as operational context for the anomaly detector, with explicit separation from alarm status.", "Pahami aktivitas kompresor sebagai konteks deteksi; kondisi operasi berbeda dari status alarm.")}
-        context={replay && !syncing ? `${replay.current.operating_state ?? replay.current.window_state} · obs ${replay.cursor_idx}` : "Awaiting confirmed replay"}
+        context={replay ? `${replay.current.operating_state ?? replay.current.window_state} · obs ${replay.cursor_idx}` : tr(locale, "Awaiting confirmed replay", "Menunggu replay terkonfirmasi")}
       />
       <p className="product-note">{tr(locale, "Operating state is inferred from motor current, not a confirmed failure label.", "Kondisi operasi diestimasi dari arus motor, bukan label kerusakan terkonfirmasi.")}</p>
       <details className="product-method"><summary>{tr(locale, "How operating state is inferred", "Cara kondisi operasi ditentukan")}</summary><div>
-        <strong>Operating State != Anomaly Status (Aggregation Method):</strong> Each raw telemetry sample
-        (~0.1 Hz) is classified by <code>Motor_current</code> heuristics (<code>&lt;1.0 A</code> off,{" "}
-        <code>1.0–&lt;5.5 A</code> offloaded, <code>5.5–&lt;8.5 A</code> loaded,{" "}
-        <code>&gt;=8.5 A</code> starting). In Phase 1.6 &amp; Historical Replay, each 60 s{" "}
-        <code>window_state</code> is aggregated as the deterministic <strong>mode</strong> of raw sample
-        states inside <code>[window_start, window_end)</code> (breaking ties to the last sample&apos;s state) —{" "}
-        <strong>not</strong> by thresholding <code>Motor_current_mean</code>. Operating state is context, not a
-        PLC failure label.
+        {locale === "id" ? (
+          <>
+            <strong>Kondisi Operasi != Status Alarm (Metode Agregasi):</strong> Setiap sampel telemetri mentah (~0.1 Hz)
+            diklasifikasikan dengan aturan heuristik <code>Motor_current</code> (<code>&lt;1.0 A</code> off,{" "}
+            <code>1.0–&lt;5.5 A</code> offloaded, <code>5.5–&lt;8.5 A</code> loaded, <code>&gt;=8.5 A</code> starting).
+            Pada setiap window 60 detik, <code>window_state</code> diagregasikan secara deterministik menggunakan{" "}
+            <strong>modus (mode)</strong> kondisi sampel mentah di dalam <code>[window_start, window_end)</code> (seri
+            diputus ke sampel terakhir) — <strong>bukan</strong> ambang rata-rata <code>Motor_current_mean</code>. Ini
+            adalah konteks operasi, bukan label kerusakan PLC.
+          </>
+        ) : (
+          <>
+            <strong>Operating State != Anomaly Status (Aggregation Method):</strong> Each raw telemetry sample
+            (~0.1 Hz) is classified by <code>Motor_current</code> heuristics (<code>&lt;1.0 A</code> off,{" "}
+            <code>1.0–&lt;5.5 A</code> offloaded, <code>5.5–&lt;8.5 A</code> loaded,{" "}
+            <code>&gt;=8.5 A</code> starting). In Phase 1.6 &amp; Historical Replay, each 60 s{" "}
+            <code>window_state</code> is aggregated as the deterministic <strong>mode</strong> of raw sample
+            states inside <code>[window_start, window_end)</code> (breaking ties to the last sample&apos;s state) —{" "}
+            <strong>not</strong> by thresholding <code>Motor_current_mean</code>. Operating state is context, not a
+            PLC failure label.
+          </>
+        )}
       </div></details>
 
-      {replay && !syncing ? (
+      {replay ? (
         <div
           className="card"
+          data-testid="operating-state-confirmed-card"
+          data-sync-state={syncState}
           style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}
         >
           <div>
-            <div className="kpi-label">Confirmed Replay Window ({replay.cursor_window_end} · obs {replay.cursor_idx})</div>
+            <div className="kpi-label">
+              {syncState === "failed"
+                ? tr(locale, `Last Confirmed Window (${replay.cursor_window_end} · obs ${replay.cursor_idx}) · Request Failed`, `Window Terkonfirmasi Terakhir (${replay.cursor_window_end} · obs ${replay.cursor_idx}) · Permintaan Gagal`)
+                : syncing
+                ? tr(locale, `Last Confirmed Window (${replay.cursor_window_end} · obs ${replay.cursor_idx}) · Updating to obs ${requestedCursorIdx ?? "..."}`, `Window Terkonfirmasi Terakhir (${replay.cursor_window_end} · obs ${replay.cursor_idx}) · Menunggu obs ${requestedCursorIdx ?? "..."}`)
+                : tr(locale, `Confirmed Replay Window (${replay.cursor_window_end} · obs ${replay.cursor_idx})`, `Window Replay Terkonfirmasi (${replay.cursor_window_end} · obs ${replay.cursor_idx})`)}
+            </div>
             <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
               <OperatingStateBadge state={replay.current.operating_state ?? replay.current.window_state} />
               <DetectionBadge status={replay.current.detection_status} simple={viewMode === "simple"} />
             </div>
           </div>
           <div className="font-mono-num" style={{ fontSize: 13 }}>
-            Motor_current_mean: <strong>{formatNum(replay.current.Motor_current_mean, 3)} A</strong>
+            {tr(locale, "Motor current mean", "Rata-rata arus motor")}: <strong>{formatNum(replay.current.Motor_current_mean, 3)} A</strong>
           </div>
         </div>
       ) : (
         <div className="card" style={{ color: "var(--ui-muted)", fontSize: 12 }}>
-          Synchronizing confirmed operating-state snapshot for obs {requestedCursorIdx ?? "..."}...
+          {syncState === "failed"
+            ? tr(locale, `Failed to synchronize initial operating-state snapshot for obs ${requestedCursorIdx ?? "..."}.`, `Gagal menyelaraskan snapshot kondisi operasi awal untuk obs ${requestedCursorIdx ?? "..."}.`)
+            : tr(locale, `Synchronizing confirmed operating-state snapshot for obs ${requestedCursorIdx ?? "..."}...`, `Menyelaraskan snapshot kondisi operasi terkonfirmasi untuk obs ${requestedCursorIdx ?? "..."}...`)}
         </div>
       )}
 
@@ -105,11 +131,11 @@ export function OperatingStateView({
           <table className="data-table">
             <thead>
               <tr>
-                <th>State</th>
-                <th>Motor Current Rule</th>
-                <th>Train Rows</th>
-                <th>R0 Median Rate (bar/min)</th>
-                <th>Supported</th>
+                <th>{tr(locale, "State", "Kondisi")}</th>
+                <th>{tr(locale, "Motor Current Rule", "Aturan Arus Motor")}</th>
+                <th>{tr(locale, "Train Rows", "Baris Training")}</th>
+                <th>{tr(locale, "R0 Median Rate (bar/min)", "Laju Median R0 (bar/mnt)")}</th>
+                <th>{tr(locale, "Supported", "Didukung")}</th>
               </tr>
             </thead>
             <tbody>
@@ -129,9 +155,9 @@ export function OperatingStateView({
                     <td className="font-mono-num">{spec.rule}</td>
                     <td className="font-mono-num">{cnt.toLocaleString()}</td>
                     <td className="font-mono-num">
-                      {ref ? formatNum(ref.median, 4) : "Unsupported (<30)"}
+                      {ref ? formatNum(ref.median, 4) : tr(locale, "Unsupported (<30)", "Tidak didukung (<30)")}
                     </td>
-                    <td>{ref ? "Yes" : "No (6 rows)"}</td>
+                    <td>{ref ? tr(locale, "Yes", "Ya") : tr(locale, "No (6 rows)", "Tidak (6 baris)")}</td>
                   </tr>
                 );
               })}

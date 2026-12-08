@@ -47,6 +47,16 @@ class ResearchStudioTest(unittest.TestCase):
         from research_studio.visuals import FIGURES, _event_matrix
 
         evidence = load_evidence(root)
+        from research_studio.report import figure_data_payload, summary_markdown
+        md = summary_markdown(evidence)
+        self.assertIn("Executive summary", md)
+        self.assertIn("317", md)
+        self.assertIn("51", md)
+        pdata = figure_data_payload(evidence)
+        self.assertEqual(len(pdata["executive_summary"]["findings"]), 3)
+        self.assertEqual(len(pdata["executive_summary"]["caveats"]), 3)
+        self.assertEqual(len(pdata["figures"]), 6)
+
         self.assertEqual(len(FIGURES), 6)
         matrix = _event_matrix(evidence, ("E00_rule", "E01_IF", "E02_LOF"), "reviewed_benchmark_frozen", "all_eligible")
         self.assertEqual(len(matrix), 3)

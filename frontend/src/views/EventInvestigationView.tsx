@@ -12,6 +12,10 @@ import { ViewHeader } from "../components/ViewHeader";
 export function EventInvestigationView({
   events,
   activeModel,
+  selectedEvent: controlledEvent,
+  onSelectEvent,
+  compareMode: controlledCompareMode,
+  onCompareModeChange,
   onLoadInReplay,
   onJumpToFirstAlarm,
   onOpenRecovery,
@@ -20,16 +24,24 @@ export function EventInvestigationView({
 }: {
   events: EventSummary[];
   activeModel: string;
+  selectedEvent?: string;
+  onSelectEvent?: (eventId: string) => void;
+  compareMode?: "m01" | "e05_e06";
+  onCompareModeChange?: (mode: "m01" | "e05_e06") => void;
   onLoadInReplay: (eventId: string) => void;
   onJumpToFirstAlarm: (cursorIdx: number, targetModel?: string) => void;
   onOpenRecovery: (cursorIdx: number, targetModel?: string) => void;
-  onOpenSensors: (cursorIdx: number) => void;
+  onOpenSensors: (cursorIdx: number, targetModel?: string) => void;
   onOpenAsset: (cursorIdx: number, targetModel?: string) => void;
 }) {
   const { locale } = useExperience();
-  const [selectedEvent, setSelectedEvent] = useState("event_4");
+  const [localSelectedEvent, setLocalSelectedEvent] = useState("event_4");
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
-  const [compareMode, setCompareMode] = useState<"m01" | "e05_e06">("m01");
+  const [localCompareMode, setLocalCompareMode] = useState<"m01" | "e05_e06">("m01");
+  const selectedEvent = controlledEvent ?? localSelectedEvent;
+  const setSelectedEvent = onSelectEvent ?? setLocalSelectedEvent;
+  const compareMode = controlledCompareMode ?? localCompareMode;
+  const setCompareMode = onCompareModeChange ?? setLocalCompareMode;
   const seqRef = useRef<number>(0);
 
   useEffect(() => {
@@ -93,7 +105,7 @@ export function EventInvestigationView({
         style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}
       >
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, color: "var(--ui-muted)" }}>Inspect Event:</span>
+          <span style={{ fontSize: 12, color: "var(--ui-muted)" }}>{tr(locale, "Inspect Event:", "Periksa Kejadian:")}</span>
           {events.map((ev) => (
             <button
               key={ev.id}
@@ -110,21 +122,21 @@ export function EventInvestigationView({
             value={compareMode}
             onChange={(e) => setCompareMode(e.target.value as "m01" | "e05_e06")}
           >
-            <option value="m01">Show M01+k3 (Phase 1.6 Selected Demo)</option>
-            <option value="e05_e06">Show Frozen E05 vs E06 (Phase 1.4)</option>
+            <option value="m01">{tr(locale, "Show M01+k3 (Phase 1.6 Selected Demo)", "Tampilkan M01+k3 (Kandidat Demo Terpilih)")}</option>
+            <option value="e05_e06">{tr(locale, "Show Frozen E05 vs E06 (Phase 1.4)", "Tampilkan Benchmark E05 vs E06 (Terdahulu)")}</option>
           </select>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           <button className="btn" onClick={() => onLoadInReplay(selectedEvent)}>
-            <Play size={14} /> Replay {selectedEvent} (-10m)
+            <Play size={14} /> {tr(locale, `Replay ${selectedEvent} (-10m)`, `Putar ulang ${selectedEvent} (-10m)`)}
           </button>
           <button type="button" className="btn" data-testid="event-jump-onset-btn"
             disabled={typeof onsetIdx !== "number" || onsetIdx < 0 || !Number.isInteger(onsetIdx)}
             onClick={() => { if (typeof onsetIdx === "number" && onsetIdx >= 0 && Number.isInteger(onsetIdx)) onJumpToFirstAlarm(onsetIdx, targetInspectionModel); }}>
-            <Play size={14} /> First observed event window
+            <Play size={14} /> {tr(locale, "First observed event window", "Window kejadian teramati pertama")}
           </button>
           {!confirmedDetail || !inspectedRow ? (
-            <span className="motion-note" role="status">Awaiting confirmed event evidence</span>
+            <span className="motion-note" role="status">{tr(locale, "Awaiting confirmed event evidence", "Menunggu bukti kejadian terkonfirmasi")}</span>
           ) : inspectedDetected && typeof inspectedFirstAlarmIdx === "number" ? (
             <button
               className="btn btn-primary"
@@ -132,7 +144,7 @@ export function EventInvestigationView({
               onClick={() => onJumpToFirstAlarm(inspectedFirstAlarmIdx, targetInspectionModel)}
               title={`Jump to verified first alarm for ${targetInspectionModel} at ${String(inspectedRow?.first_alarm ?? "")}`}
             >
-              <Play size={14} /> Jump to {targetInspectionModel === "M01_R2_residual_k3" ? "M01+k3" : "E06"} First Alarm (+
+              <Play size={14} /> {tr(locale, "Jump to", "Lompat ke")} {targetInspectionModel === "M01_R2_residual_k3" ? "M01+k3" : "E06"} {tr(locale, "First Alarm", "Alarm Pertama")} (+
               {formatNum(inspectedDelay, 0)}m)
             </button>
           ) : inspectedRow?.detected === false ? (
@@ -142,13 +154,13 @@ export function EventInvestigationView({
               style={{ color: "var(--ui-status-anomaly)", backgroundColor: "rgba(229,72,77,0.16)", border: "1px solid rgba(229,72,77,0.45)" }}
               title={`${targetInspectionModel} missed ${selectedEvent}; no first-alarm timestamp exists.`}
             >
-              Missed ({targetInspectionModel === "E06_STRL" ? "E06_STRL" : targetInspectionModel}) — No First Alarm
+              {tr(locale, "Missed", "Tidak terdeteksi")} ({targetInspectionModel === "E06_STRL" ? "E06_STRL" : targetInspectionModel}) — {tr(locale, "No First Alarm", "Tanpa Alarm Pertama")}
             </span>
-          ) : <span className="motion-note" role="status">Verified first-alarm index unavailable</span>}
+          ) : <span className="motion-note" role="status">{tr(locale, "Verified first-alarm index unavailable", "Indeks alarm pertama terverifikasi tidak tersedia")}</span>}
           <button type="button" className="btn" data-testid="event-open-recovery-btn" disabled={typeof investigationCursor !== "number"} onClick={() => { if (typeof investigationCursor === "number") onOpenRecovery(investigationCursor, targetInspectionModel); }}>
             {tr(locale, "Recovery at cursor", "Recovery pada cursor")}
           </button>
-          <button type="button" className="btn" data-testid="event-open-sensors-btn" disabled={typeof investigationCursor !== "number"} onClick={() => { if (typeof investigationCursor === "number") onOpenSensors(investigationCursor); }}>
+          <button type="button" className="btn" data-testid="event-open-sensors-btn" disabled={typeof investigationCursor !== "number"} onClick={() => { if (typeof investigationCursor === "number") onOpenSensors(investigationCursor, targetInspectionModel); }}>
             {tr(locale, "Sensor context", "Konteks sensor")}
           </button>
           <button type="button" className="btn" data-testid="event-open-asset-btn" disabled={typeof investigationCursor !== "number"} onClick={() => { if (typeof investigationCursor === "number") onOpenAsset(investigationCursor, targetInspectionModel); }}>
@@ -158,12 +170,28 @@ export function EventInvestigationView({
       </div>
 
       {selectedEvent === "event_4" && (
-        <div className="notice-box">
-          <strong>Event 4 Case Study (Frozen E06 vs M01+k3):</strong> In frozen Phase 1.4,{" "}
-          <code>E05_IF_LOF_residual</code> records <strong>7 raw hits</strong> inside Event 4, but the longest
-          contiguous streak is <strong>2</strong>, causing <code>E06_STRL (k=3)</code> to miss Event 4. Using{" "}
-          <code>R2</code> contextual recovery in Phase 1.6, <code>M01_R2_residual_k3</code> detects Event 4 at{" "}
-          <strong>+32 min</strong> delay (45 alarm windows, 16.79% eligible coverage).
+        <div className="notice-box" data-testid="event4-case-study-note">
+          {locale === "id" ? (
+            <>
+              <strong>Studi Kasus Event 4 (Benchmark E06 vs M01+k3):</strong> Pada benchmark beku terdahulu,{" "}
+              <code>E05_IF_LOF_residual</code> mencatat <strong>7 hit mentah</strong> di dalam Event 4, tetapi streak
+              berurutan terpanjangnya hanya <strong>2</strong>, sehingga <code>E06_STRL (k=3)</code> gagal mendeteksi
+              Event 4. Dengan pemulihan kontekstual <code>R2</code>, kandidat terpilih <code>M01_R2_residual_k3</code>{" "}
+              mendeteksi Event 4 pada jeda <strong>+32 menit</strong> (<code>2020-07-15 15:02:00</code>, 45 window
+              alarm, cakupan eligible 16.79%). Ini bukti penyimpangan sistem historis, bukan diagnosis kerusakan
+              komponen fisik.
+            </>
+          ) : (
+            <>
+              <strong>Event 4 Case Study (Frozen E06 vs M01+k3):</strong> In the frozen benchmark,{" "}
+              <code>E05_IF_LOF_residual</code> records <strong>7 raw hits</strong> inside Event 4, but the longest
+              contiguous streak is <strong>2</strong>, causing <code>E06_STRL (k=3)</code> to miss Event 4. Using{" "}
+              <code>R2</code> contextual recovery, <code>M01_R2_residual_k3</code> detects Event 4 at{" "}
+              <strong>+32 min</strong> delay (<code>2020-07-15 15:02:00</code>, 45 alarm windows, 16.79% eligible
+              coverage). This indicates historical system anomaly evidence, not diagnosis of a damaged physical
+              component.
+            </>
+          )}
         </div>
       )}
 

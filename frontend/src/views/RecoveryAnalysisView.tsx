@@ -7,13 +7,14 @@ import { api } from "../api";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { TOKENS, ViewDetailMode } from "../tokens";
 import { ViewHeader } from "../components/ViewHeader";
-import { ReplaySliceResponse } from "../types";
+import { ReplaySliceResponse, ReplaySyncState } from "../types";
 import { formatNum } from "../utils";
 import { DetectionBadge, OperatingStateBadge } from "../components/StatusBadges";
 
 interface RecoveryAnalysisViewProps {
   replay?: ReplaySliceResponse;
   syncing?: boolean;
+  syncState?: ReplaySyncState;
   requestedModel?: string;
   requestedCursorIdx?: number;
   viewMode?: ViewDetailMode;
@@ -23,6 +24,7 @@ interface RecoveryAnalysisViewProps {
 export function RecoveryAnalysisView({
   replay,
   syncing = false,
+  syncState = "initial",
   requestedModel,
   requestedCursorIdx,
   viewMode = "simple",
@@ -51,6 +53,24 @@ export function RecoveryAnalysisView({
   const estLoaded = p15Loaded.filter((r) => r.phase === "established" && r.supported);
   const cur = replay?.current;
   const spec = replay?.model_spec;
+  const isUnavailable = Boolean(
+    replay &&
+      cur &&
+      spec &&
+      (spec.recovery_family === "none" ||
+        cur.known === false ||
+        cur.detection_status === "unknown" ||
+        (cur.active_supported_pairs ?? 0) <= 0),
+  );
+  const recoveryState = !replay || !cur || !spec
+    ? (syncState === "failed" ? "failed" : "pending")
+    : syncState === "failed"
+    ? "failed"
+    : syncing
+    ? "pending"
+    : isUnavailable
+    ? "unavailable"
+    : "confirmed";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -60,38 +80,71 @@ export function RecoveryAnalysisView({
         title={tr(locale, "Recovery analysis", "Analisis pemulihan")}
         description={tr(locale, "Inspect current replay cursor recovery telemetry alongside static pre-event research diagnostics, kept strictly separated by provenance.", "Bandingkan pemulihan tekanan pada observasi terpilih dengan bukti penelitian statis yang disajikan terpisah.")}
         context={
-          replay && !syncing
-            ? `Confirmed cursor obs ${replay.cursor_idx} (${spec?.recovery_family ?? "—"}) + static pre-2020-04-18 plots`
-            : "Static research + replay cursor recovery"
+          replay
+            ? `${syncing ? tr(locale, "Last confirmed", "Terkonfirmasi terakhir") : tr(locale, "Confirmed", "Terkonfirmasi")} obs ${replay.cursor_idx} (${spec?.recovery_family ?? "—"}) + ${tr(locale, "static pre-2020-04-18 plots", "grafik statis pra-2020-04-18")}`
+            : tr(locale, "Static research + replay cursor recovery", "Riset statis + pemulihan cursor replay")
         }
       />
 
-      {/* Section A: Confirmed Replay Cursor Recovery Evidence (Live-Synchronized Telemetry Slice) */}
-      <section className="card" data-testid="recovery-cursor-evidence" style={{ borderColor: "rgba(0, 169, 214, 0.35)" }}>
+      {/* Section A: Confirmed Replay Cursor Recovery Evidence (Retains last-confirmed snapshot across pending/failed) */}
+      <section className="card" data-testid="recovery-cursor-evidence" data-recovery-state={recoveryState} style={{ borderColor: "rgba(0, 169, 214, 0.35)" }}>
         <div className="card-title">
           <span>{tr(locale, "A. Current historical recovery evidence", "A. Bukti pemulihan pada observasi terpilih")}</span>
           {onOpenReplay && (
             <button className="btn" onClick={onOpenReplay}>
-              Open in Historical Replay <ArrowRight size={13} />
+              {tr(locale, "Open in Historical Replay", "Buka di Replay Historis")} <ArrowRight size={13} />
             </button>
           )}
         </div>
-        {!replay || syncing || !cur || !spec ? (
-          <div style={{ fontSize: 12, color: "var(--ui-muted)" }}>
-            Synchronizing confirmed cursor recovery evidence for {requestedModel ?? "selected model"} (obs{" "}
-            {requestedCursorIdx ?? "..."})...
+        {!replay || !cur || !spec ? (
+          <div data-testid="recovery-sync-banner" data-sync-state={recoveryState} style={{ fontSize: 12, color: "var(--ui-muted)" }}>
+            {recoveryState === "failed"
+              ? tr(locale, `Recovery request failed before initial confirmation for ${requestedModel ?? "selected model"} (obs ${requestedCursorIdx ?? "..."}).`, `Permintaan pemulihan gagal sebelum konfirmasi awal untuk ${requestedModel ?? "model terpilih"} (obs ${requestedCursorIdx ?? "..."}).`)
+              : tr(locale, `Synchronizing confirmed cursor recovery evidence for ${requestedModel ?? "selected model"} (obs ${requestedCursorIdx ?? "..."})...`, `Menyelaraskan bukti pemulihan terkonfirmasi untuk ${requestedModel ?? "model terpilih"} (obs ${requestedCursorIdx ?? "..."})...`)}
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
               <span className="badge" style={{ color: "var(--ui-cyan)", background: "rgba(0,169,214,0.14)" }}>
-                ACTIVE MODEL: {spec.short_label} ({spec.recovery_family})
+                {tr(locale, "CONFIRMED MODEL", "MODEL TERKONFIRMASI")}: {spec.short_label} ({spec.recovery_family})
               </span>
               <OperatingStateBadge state={cur.operating_state ?? cur.window_state} />
               <DetectionBadge status={cur.detection_status} simple={viewMode === "simple"} />
+              <span
+                className="badge"
+                data-testid="recovery-sync-banner"
+                data-sync-state={recoveryState}
+                style={{
+                  color:
+                    recoveryState === "failed"
+                      ? "var(--ui-status-anomaly)"
+                      : recoveryState === "pending"
+                      ? "var(--ui-cyan)"
+                      : recoveryState === "unavailable"
+                      ? "var(--ui-status-unknown)"
+                      : "var(--ui-status-normal)",
+                  background:
+                    recoveryState === "failed"
+                      ? "rgba(229,72,77,0.14)"
+                      : recoveryState === "pending"
+                      ? "rgba(0,169,214,0.14)"
+                      : recoveryState === "unavailable"
+                      ? "rgba(148,163,184,0.16)"
+                      : "rgba(22,168,121,0.14)",
+                }}
+              >
+                {recoveryState === "failed"
+                  ? tr(locale, `Stale last-confirmed snapshot shown · request failed for ${requestedModel ?? spec.model_id} (obs ${requestedCursorIdx ?? replay.cursor_idx})`, `Menampilkan snapshot terakhir terkonfirmasi · permintaan gagal untuk ${requestedModel ?? spec.model_id} (obs ${requestedCursorIdx ?? replay.cursor_idx})`)
+                  : recoveryState === "pending"
+                  ? tr(locale, `Last-confirmed snapshot retained · update pending for ${requestedModel ?? spec.model_id} (obs ${requestedCursorIdx ?? replay.cursor_idx})`, `Snapshot terakhir terkonfirmasi dipertahankan · menunggu pembaruan ${requestedModel ?? spec.model_id} (obs ${requestedCursorIdx ?? replay.cursor_idx})`)
+                  : recoveryState === "unavailable"
+                  ? tr(locale, "Recovery comparison unavailable for this observation/model", "Perbandingan pemulihan tidak tersedia untuk observasi/model ini")
+                  : tr(locale, "Confirmed recovery evidence", "Bukti pemulihan terkonfirmasi")}
+              </span>
               <span className="font-mono-num" style={{ fontSize: 11.5, color: "var(--ui-muted)" }}>
-                Window End: {replay.cursor_window_end} (obs {replay.cursor_idx}) · Data Status:{" "}
-                <strong>{cur.data_status ?? "supported"}</strong>
+                {tr(locale, "Window End", "Akhir Window")}: {replay.cursor_window_end} (obs {replay.cursor_idx}) ·{" "}
+                {tr(locale, "Supported Pairs", "Pasangan Didukung")}: <strong>{cur.active_supported_pairs ?? 0}</strong> ·{" "}
+                {tr(locale, "Data Status", "Status Data")}: <strong>{cur.data_status ?? "supported"}</strong>
               </span>
             </div>
 
@@ -110,11 +163,12 @@ export function RecoveryAnalysisView({
       {/* Section B: Static Pre-Event Research Diagnostics (Independent of Replay Cursor) */}
       <section data-testid="recovery-static-research" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div className="notice-box">
-          <strong>B. Static Development-Only Research Benchmarks (Pre-2020-04-18 · NOT Live Cursor Telemetry):</strong>{" "}
-          Charts below summarize static offline experiments (<code>phase1_5/run_001</code> &amp;{" "}
-          <code>phase1_6/dev_run_001</code>) and do <strong>not</strong> change with the replay cursor. Note:
-          lower Fold MAE does not always hold in every fold (Fold A shows loaded shift) and does not guarantee
-          better failure recall.
+          <strong>{tr(locale, "B. Static Development-Only Research Benchmarks (Pre-2020-04-18 · NOT Live Cursor Telemetry):", "B. Benchmark Pengembangan Statis (Pra-2020-04-18 · BUKAN Telemetri Cursor Langsung):")}</strong>{" "}
+          {tr(
+            locale,
+            "Charts below summarize static offline experiments (phase1_5/run_001 & phase1_6/dev_run_001) and do not change with the replay cursor. Lower Fold MAE does not always hold in every fold (Fold A shows loaded shift) and does not guarantee better failure recall.",
+            "Grafik di bawah merangkum eksperimen pengembangan offline statis (phase1_5/run_001 & phase1_6/dev_run_001) dan tidak berubah mengikuti cursor replay. MAE Fold yang lebih rendah tidak selalu berlaku di setiap fold dan tidak menjamin recall kegagalan lebih tinggi.",
+          )}
         </div>
 
         {!data ? (

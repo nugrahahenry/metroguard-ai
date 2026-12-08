@@ -185,14 +185,7 @@ body {
   gap: 16px;
 }
 
-@media (max-width: 1180px) {
-  .app-shell {
-    grid-template-columns: 1fr;
-  }
-  .grid-4, .grid-3, .grid-2, .grid-asymmetric {
-    grid-template-columns: 1fr;
-  }
-}
+/* Consolidated responsive shell & layout overrides inside productPolish.css */
 
 .kpi-label {
   font-size: 11px;
@@ -903,50 +896,12 @@ select.ctrl-select {
 }
 
 @media (max-width: 1080px) {
-  .app-shell {
-    grid-template-columns: 1fr;
-  }
-  .sidebar {
-    position: relative;
-    height: auto;
-    min-height: 0;
-    padding: 12px 14px 10px;
-  }
-  .brand-mark {
-    padding-bottom: 10px;
-  }
-  .nav-list {
-    flex-direction: row;
-    overflow-x: auto;
-    padding-bottom: 2px;
-  }
-  .nav-section-label,
-  .sidebar-footer {
-    display: none;
-  }
-  .nav-btn {
-    flex: 0 0 auto;
-    width: auto;
-    white-space: nowrap;
-  }
-  .nav-btn.active::before {
-    top: auto;
-    right: 10px;
-    bottom: -1px;
-    left: 10px;
-    width: auto;
-    height: 3px;
-    border-radius: 4px 4px 0 0;
-  }
-  .topbar {
-    position: relative;
-  }
   .overview-hero-grid,
   .grid-asymmetric {
     grid-template-columns: 1fr;
   }
   .overview-decision-column .grid-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   }
 }
 
@@ -957,15 +912,11 @@ select.ctrl-select {
     padding-left: 14px;
     padding-right: 14px;
   }
-  .topbar,
   .overview-intro,
   .section-heading,
   .view-header {
     align-items: flex-start;
     flex-direction: column;
-  }
-  .topbar-actions {
-    justify-content: flex-start;
   }
   .provenance-pill {
     max-width: 100%;
@@ -1004,7 +955,7 @@ select.ctrl-select {
     text-align: left;
   }
   .data-table {
-    min-width: 620px;
+    min-width: 560px;
   }
 }
 

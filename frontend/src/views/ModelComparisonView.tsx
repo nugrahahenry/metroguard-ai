@@ -8,17 +8,33 @@ import { FALLBACK_MODEL_META, TOKENS } from "../tokens";
 import { formatNum, formatPct } from "../utils";
 import { ViewHeader } from "../components/ViewHeader";
 
-export function ModelComparisonView() {
+interface ModelComparisonViewProps {
+  tab?: "frozen14" | "retro16" | "dev16";
+  onTabChange?: (nextTab: "frozen14" | "retro16" | "dev16") => void;
+  selectedModel?: string;
+  onSelectModel?: (modelId: string) => void;
+}
+
+export function ModelComparisonView({
+  tab: controlledTab,
+  onTabChange,
+  selectedModel: controlledSelectedModel,
+  onSelectModel,
+}: ModelComparisonViewProps = {}) {
   const { locale } = useExperience();
   const [data, setData] = useState<Record<string, unknown> | null>(null);
-  const [tab, setTab] = useState<"frozen14" | "retro16" | "dev16">("retro16");
-  const [selectedModel, setSelectedModel] = useState("M01_R2_residual_k3");
+  const [localTab, setLocalTab] = useState<"frozen14" | "retro16" | "dev16">("retro16");
+  const [localSelectedModel, setLocalSelectedModel] = useState("M01_R2_residual_k3");
+  const tab = controlledTab ?? localTab;
+  const setTab = onTabChange ?? setLocalTab;
+  const selectedModel = controlledSelectedModel ?? localSelectedModel;
+  const setSelectedModel = onSelectModel ?? setLocalSelectedModel;
 
   useEffect(() => {
     api.modelsComparison().then(setData);
   }, []);
 
-  if (!data) return <div className="card">Loading benchmark and Phase 1.6 model comparison...</div>;
+  if (!data) return <div className="card">{tr(locale, "Loading benchmark and model comparison...", "Memuat benchmark dan perbandingan model...")}</div>;
 
   const p14 = (data.phase1_4_frozen as Record<string, unknown>) ?? {};
   const p16Retro = (data.phase1_6_retrospective_exploratory as Record<string, unknown>) ?? {};
@@ -53,7 +69,7 @@ export function ModelComparisonView() {
         eyebrow={tr(locale, "RESEARCH COMPARISON", "PERBANDINGAN MODEL")}
         title={tr(locale, "Model comparison", "Perbandingan model")}
         description={tr(locale, "Compare frozen benchmark evidence, retrospective exploratory results, and development-only diagnostics while keeping provenance scopes separate.", "Bandingkan hasil benchmark, evaluasi historis eksploratif, dan diagnostik pengembangan secara terpisah.")}
-        context="Scope-separated evidence · no final model claim"
+        context={tr(locale, "Scope-separated evidence · no final model claim", "Bukti dipisahkan per cakupan · bukan klaim model final")}
       />
       <div
         className="card"
@@ -61,18 +77,21 @@ export function ModelComparisonView() {
       >
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button
+            data-testid="comparison-tab-retro16"
             className={`btn ${tab === "retro16" ? "btn-primary" : ""}`}
             onClick={() => setTab("retro16")}
           >
             {tr(locale, "Exploratory historical evaluation", "Evaluasi historis eksploratif")}
           </button>
           <button
+            data-testid="comparison-tab-frozen14"
             className={`btn ${tab === "frozen14" ? "btn-primary" : ""}`}
             onClick={() => setTab("frozen14")}
           >
             {tr(locale, "Previously reviewed benchmark", "Benchmark yang telah ditinjau")}
           </button>
           <button
+            data-testid="comparison-tab-dev16"
             className={`btn ${tab === "dev16" ? "btn-primary" : ""}`}
             onClick={() => setTab("dev16")}
           >
@@ -80,7 +99,7 @@ export function ModelComparisonView() {
           </button>
         </div>
         <span style={{ fontSize: 11, color: "var(--ui-muted)" }}>
-          Strictly separated provenance scopes: Retrospective Exploratory vs Frozen Benchmark vs Development-Only.
+          {tr(locale, "Strictly separated provenance scopes: Retrospective Exploratory vs Frozen Benchmark vs Development-Only.", "Cakupan pembuktian dipisahkan ketat: Evaluasi Historis Eksploratif vs Benchmark Beku vs Diagnostik Pengembangan.")}
         </span>
       </div>
 

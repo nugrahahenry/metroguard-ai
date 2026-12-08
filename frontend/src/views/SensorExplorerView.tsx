@@ -7,7 +7,8 @@ import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
 import { ViewHeader } from "../components/ViewHeader";
 import { TOKENS } from "../tokens";
 import { useExperience } from "../experience";
-import { displayNumber, finiteNumber, sensorLabel, SENSORS, tr } from "../display";
+import { modelLabel, displayNumber, finiteNumber, sensorLabel, SENSORS, tr } from "../display";
+import type { ModelSpec, ReplaySyncState } from "../types";
 
 interface SensorSnapshot {
   cursorIdx: number;
@@ -25,12 +26,42 @@ function extractSensor(row: ReplayWindowRow, key: string): number | null {
   return finiteNumber((row as unknown as Record<string, unknown>)[key]);
 }
 
-export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
+interface SensorExplorerViewProps {
+  cursorIdx: number;
+  activeModel?: string;
+  activeSpec?: ModelSpec;
+  replaySyncState?: ReplaySyncState;
+  sensorTab?: SensorTab;
+  onSensorTabChange?: (tab: SensorTab) => void;
+  sensorA?: string;
+  onSensorAChange?: (sensorKey: string) => void;
+  sensorB?: string;
+  onSensorBChange?: (sensorKey: string) => void;
+}
+
+export function SensorExplorerView({
+  cursorIdx,
+  activeModel,
+  activeSpec,
+  replaySyncState,
+  sensorTab: controlledTab,
+  onSensorTabChange,
+  sensorA: controlledA,
+  onSensorAChange,
+  sensorB: controlledB,
+  onSensorBChange,
+}: SensorExplorerViewProps) {
   const { role, locale } = useExperience();
   const technical = role === "researcher";
-  const [sensorTab, setSensorTab] = useState<SensorTab>("history");
-  const [sensorA, setSensorA] = useState("Reservoirs_mean");
-  const [sensorB, setSensorB] = useState("Motor_current_mean");
+  const [localTab, setLocalTab] = useState<SensorTab>("history");
+  const [localA, setLocalA] = useState("Reservoirs_mean");
+  const [localB, setLocalB] = useState("Motor_current_mean");
+  const sensorTab = controlledTab ?? localTab;
+  const setSensorTab = onSensorTabChange ?? setLocalTab;
+  const sensorA = controlledA ?? localA;
+  const setSensorA = onSensorAChange ?? setLocalA;
+  const sensorB = controlledB ?? localB;
+  const setSensorB = onSensorBChange ?? setLocalB;
   const [snapshot, setSnapshot] = useState<SensorSnapshot | null>(null);
   const [reference, setReference] = useState<{ describe: Array<Record<string, unknown>>; corr: Array<Record<string, unknown>> } | null>(null);
   const referenceLoaded = useRef(false);
@@ -103,8 +134,13 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
         eyebrow={tr(locale, "SENSOR EVIDENCE", "BUKTI SENSOR")}
         title={tr(locale, "Sensor explorer", "Eksplorasi sensor")}
         description={tr(locale, "Compare recorded measurements up to the selected time. Breaks in the lines indicate missing observation continuity.", "Bandingkan pengukuran tercatat hingga waktu terpilih. Garis terputus menandakan kontinuitas observasi yang terputus.")}
-        context={tr(locale, "Up to 360 observed windows · historical replay", "Hingga 360 window observasi · replay historis")}
+        context={
+          activeSpec || activeModel
+            ? `${modelLabel(activeSpec, role, locale)} · obs ${cursorIdx} · ${tr(locale, "Up to 360 observed windows", "Hingga 360 window observasi")}`
+            : tr(locale, "Up to 360 observed windows · historical replay", "Hingga 360 window observasi · replay historis")
+        }
       />
+      <div className="sensor-investigation-context" data-testid="sensor-investigation-context" data-active-model={activeModel ?? ""} data-cursor-idx={cursorIdx} data-replay-sync={replaySyncState ?? ""} style={{ display: "none" }} />
       <nav className="card sensor-subview-nav" aria-label={tr(locale, "Sensor evidence views", "Tampilan bukti sensor")}>
         {([
           ["history", tr(locale, "Sensor history", "Riwayat sensor")],
@@ -117,7 +153,7 @@ export function SensorExplorerView({ cursorIdx }: { cursorIdx: number }) {
         ))}
       </nav>
 
-      {sensorTab === "history" && <section className="card" data-testid="sensor-history" data-sync-state={isConfirmed ? "confirmed" : snapshot ? "syncing" : "initial"} data-confirmed-cursor={snapshot?.cursorIdx ?? ""} data-requested-cursor={cursorIdx}>
+      {sensorTab === "history" && <section className="card" data-testid="sensor-history" data-sync-state={failedCursor === cursorIdx ? "failed" : isConfirmed ? (series.length ? "confirmed" : "unavailable") : snapshot ? "pending" : "initial"} data-confirmed-cursor={snapshot?.cursorIdx ?? ""} data-requested-cursor={cursorIdx}>
         <div className="card-title">
           <span>{tr(locale, "Sensor history", "Riwayat sensor")}</span>
           <div className="sensor-selector-group">

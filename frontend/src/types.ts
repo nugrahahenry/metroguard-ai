@@ -18,6 +18,16 @@ export interface ModelSpec {
 
 export type ReplaySyncState = "initial" | "pending" | "confirmed" | "failed";
 
+export interface AppMetadata {
+  app_name: string;
+  app_version: string;
+  design_system: string;
+  build_commit: string;
+  scientific_freeze_tag: string;
+  scientific_freeze_commit: string;
+  selected_candidate: string;
+}
+
 export interface DecisionContext {
   operating_state: string;
   motor_current_mean: number | null;
@@ -129,6 +139,7 @@ export interface EventSummary {
 }
 
 export interface OverviewResponse {
+  app_metadata?: AppMetadata;
   default_model: string;
   registry: ModelSpec[];
   phase24_provenance: Record<string, unknown> | null;
