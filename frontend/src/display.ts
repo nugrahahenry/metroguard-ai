@@ -24,6 +24,39 @@ export function modelLabel(spec: ModelSpec | undefined, role: WorkstationRole, l
   return MODEL_LABELS[spec.model_id]?.[locale] ?? spec.descriptive_name;
 }
 
+const COMPARE_MODEL_LABELS: Record<string, Localized> = {
+  ...MODEL_LABELS,
+  M00_R0_residual: { en: "State-only recovery (1 window)", id: "Pemulihan berbasis state (1 window)" },
+  M00_R0_residual_k3: { en: "State-only recovery (3 windows)", id: "Pemulihan berbasis state (3 window)" },
+  M01_R2_residual: { en: "Contextual recovery (1 window)", id: "Pemulihan kontekstual (1 window)" },
+  M02_IF: { en: "Isolation Forest (1 window)", id: "Isolation Forest (1 window)" },
+  M02_IF_k3: { en: "Isolation Forest (3 windows)", id: "Isolation Forest (3 window)" },
+  M03_LOF: { en: "Local Outlier Factor (1 window)", id: "Local Outlier Factor (1 window)" },
+  M03_LOF_k3: { en: "Local Outlier Factor (3 windows)", id: "Local Outlier Factor (3 window)" },
+  M04_IF_R2: { en: "Isolation Forest + contextual recovery (1 window)", id: "Isolation Forest + pemulihan kontekstual (1 window)" },
+  M05_LOF_R2: { en: "LOF + contextual recovery (1 window)", id: "LOF + pemulihan kontekstual (1 window)" },
+  M05_LOF_R2_k3: { en: "LOF + contextual recovery (3 windows)", id: "LOF + pemulihan kontekstual (3 window)" },
+  M06_IF_LOF_R2: { en: "Hybrid + contextual recovery (1 window)", id: "Hybrid + pemulihan kontekstual (1 window)" },
+};
+
+export function modelDisplayById(modelId: string, role: WorkstationRole, locale: Locale): string {
+  if (role === "researcher") {
+    return modelId === "E00_rule" ? "E00_rule (Rule-Based Detection)" : modelId;
+  }
+  const friendly = COMPARE_MODEL_LABELS[modelId]?.[locale];
+  if (friendly) {
+    const shortTag = modelId.endsWith("_k3") ? `${modelId.split("_")[0]}+k3` : modelId.split("_")[0];
+    return `${friendly} (${shortTag})`;
+  }
+  return modelId;
+}
+
+export function eventDisplayName(eventId: string, locale: Locale): string {
+  const m = /^event_(\d+)$/i.exec(eventId.trim());
+  if (!m) return eventId;
+  return locale === "id" ? `Kejadian ${m[1]}` : `Event ${m[1]}`;
+}
+
 export function scopeLabel(spec: ModelSpec | undefined, locale: Locale): string {
   if (!spec) return tr(locale, "Scope unavailable", "Cakupan tidak tersedia");
   return spec.scope === "retrospective_exploratory"

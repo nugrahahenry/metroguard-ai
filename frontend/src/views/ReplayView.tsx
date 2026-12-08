@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useExperience } from "../experience";
-import { tr } from "../display";
+import { eventDisplayName, tr } from "../display";
 import { EventSummary, ReplaySliceResponse, ReplaySyncState } from "../types";
-import { History } from "lucide-react";
+import { Activity, CalendarClock, Crosshair, Fingerprint, History, LineChart, RotateCcw } from "lucide-react";
 import { ApuComponentId, FALLBACK_MODEL_META, TOKENS, ViewDetailMode } from "../tokens";
 import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
 import { AssetInspector3D } from "../components/AssetInspector3D";
@@ -169,6 +169,7 @@ export function ReplayView({
             onClick={() => { setFollowCursor(true); setZoomRevision((value) => value + 1); }}
             title={tr(locale, "Keep the latest confirmed cursor in view", "Pertahankan cursor terkonfirmasi terbaru dalam tampilan")}
           >
+            <Crosshair size={14} />
             {tr(locale, "Follow cursor", "Ikuti cursor")}
           </button>
           <button
@@ -177,11 +178,13 @@ export function ReplayView({
             onClick={() => { setFollowCursor(false); setZoomRevision((value) => value + 1); }}
             title={tr(locale, "Reset chart zoom", "Reset zoom grafik")}
           >
+            <RotateCcw size={14} />
             {tr(locale, "Reset view", "Reset tampilan")}
           </button>
           {events.map((ev) => (
             <button key={ev.id} className="btn" onClick={() => onJumpToEvent(ev.id)}>
-              {ev.id}
+              <CalendarClock size={13} />
+              {eventDisplayName(ev.id, locale)}
             </button>
           ))}
         </div>
@@ -191,7 +194,12 @@ export function ReplayView({
       </p>
 
       <div className="card replay-identity-card" data-testid="replay-request-identity">
-        <div className="card-title"><span>{tr(locale, "Replay request identity", "Identitas permintaan replay")}</span></div>
+        <div className="card-title">
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+            <Fingerprint size={15} color="var(--ui-cyan)" />
+            {tr(locale, "Replay request identity", "Identitas permintaan replay")}
+          </span>
+        </div>
         <div className="replay-identity-grid">
           <span>{tr(locale, "Confirmed", "Terkonfirmasi")}: <strong>{replay.model} · obs {replay.cursor_idx} · {replay.cursor_window_end} · {replay.requested_lookback_windows ?? lookback}w</strong></span>
           <span>{tr(locale, "Requested", "Diminta")}: <strong>{requestedModel ?? replay.model} · obs {requestedCursorIdx ?? replay.requested_cursor_idx ?? replay.cursor_idx} · {lookback}w</strong></span>
@@ -272,7 +280,8 @@ export function ReplayView({
       <div className="grid-2">
         <div className="card">
           <div className="card-title">
-            <span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <Activity size={15} color="var(--ui-cyan)" />
               Reservoir Pressure &amp; {spec.recovery_family === "none" ? "Observation" : `${spec.recovery_family} Recovery Rate`} (No Gap Interpolation)
             </span>
             <span className="font-mono-num" style={{ fontSize: 11, color: "var(--ui-muted)" }}>
@@ -333,7 +342,10 @@ export function ReplayView({
 
         <div className="card">
           <div className="card-title">
-            <span>{spec?.display_name ?? fallback.label} — Score &amp; Alarms (Up to Cursor)</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <LineChart size={15} color="var(--ui-accent-text)" />
+              {spec?.display_name ?? fallback.label} — Score &amp; Alarms (Up to Cursor)
+            </span>
             <span className="font-mono-num" style={{ fontSize: 11, color: "var(--ui-muted)" }}>
               Raw: {rawAlarmRows.length} · Final: {finalAlarmRows.length}
             </span>

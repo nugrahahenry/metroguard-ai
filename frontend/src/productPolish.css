@@ -100,19 +100,162 @@
   gap: 10px;
   backdrop-filter: blur(14px);
 }
-.clock-context { min-width: 126px; }
+.clock-bar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--ui-cyan) 40%, var(--metro-yellow) 65%, transparent 100%);
+  background-size: 200% 100%;
+  transition: opacity 0.25s ease;
+}
+.clock-bar.is-playing::after {
+  opacity: 0.9;
+  animation: timelineFlow 1.8s linear infinite;
+}
+.clock-bar.is-loading::after {
+  opacity: 0.85;
+  animation: timelineFlow 1.1s ease-in-out infinite;
+}
+
+.clock-context { min-width: 136px; }
 .clock-context-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--ui-muted);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.clock-context-value { margin-top: 2px; font-size: 10.5px; }
+.clock-context-value { margin-top: 2px; font-size: 10.5px; transition: color 0.2s ease; }
+.clock-bar.is-playing .clock-context-value { color: var(--ui-cyan); }
+
+/* Smooth 3-bar equalizer for active timeline playback */
+.play-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+.play-eq i {
+  display: block;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--ui-cyan);
+  animation: eqPulse 0.9s ease-in-out infinite;
+}
+.play-eq i:nth-child(1) { height: 5px; animation-delay: 0s; }
+.play-eq i:nth-child(2) { height: 10px; animation-delay: 0.2s; }
+.play-eq i:nth-child(3) { height: 7px; animation-delay: 0.4s; }
+
+/* Status indicator dot in provenance pill */
+.pill-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: 0 0 8px;
+  background: var(--ui-status-normal);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.pill-status-dot.is-playing {
+  background: var(--ui-cyan);
+  box-shadow: 0 0 0 0 rgba(0, 169, 214, 0.55);
+  animation: statusPulse 1.5s ease-out infinite;
+}
+.pill-status-dot.is-pending {
+  background: var(--metro-yellow);
+  box-shadow: 0 0 0 0 rgba(245, 196, 0, 0.55);
+  animation: statusPulse 1.1s ease-out infinite;
+}
+.pill-status-dot.is-failed {
+  background: var(--ui-status-anomaly);
+}
+
 .clock-controls { gap: 6px; }
 .clock-btn, .clock-select { min-height: 29px; }
-.clock-btn { padding: 4px 9px; font-size: 10.5px; }
-.clock-readout { min-width: 198px; font-size: 10.5px; }
+.clock-btn { padding: 4px 9px; font-size: 10.5px; transition: transform 0.12s ease, box-shadow 0.2s ease; }
+.clock-btn-playing { box-shadow: 0 0 0 2px rgba(245, 196, 0, 0.28); }
+.clock-scrubber input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  outline: none;
+  transition: background 0.12s linear;
+}
+.clock-scrubber input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--metro-yellow);
+  border: 2px solid var(--ui-surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.clock-scrubber input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+.clock-readout {
+  min-width: 215px;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Shimmer loading skeletons */
+.loading-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.loading-skeleton-box {
+  width: 100%;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--ui-inset) 25%, var(--ui-hover) 50%, var(--ui-inset) 75%);
+  background-size: 200% 100%;
+  animation: timelineFlow 1.4s ease-in-out infinite;
+}
+.skeleton-line {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--ui-inset) 25%, var(--ui-hover) 50%, var(--ui-inset) 75%);
+  background-size: 200% 100%;
+  animation: timelineFlow 1.4s ease-in-out infinite;
+}
+.skeleton-title { height: 18px; width: 42%; }
+.skeleton-short { width: 65%; }
+
+@keyframes timelineFlow {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes eqPulse {
+  0%, 100% { transform: scaleY(0.45); opacity: 0.7; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+@keyframes statusPulse {
+  0% { box-shadow: 0 0 0 0 rgba(0, 169, 214, 0.55); }
+  70% { box-shadow: 0 0 0 6px rgba(0, 169, 214, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 169, 214, 0); }
+}
+
+:root[data-motion="reduced"] .clock-bar::after,
+:root[data-motion="reduced"] .play-eq i,
+:root[data-motion="reduced"] .pill-status-dot,
+:root[data-motion="reduced"] .loading-skeleton-box,
+:root[data-motion="reduced"] .skeleton-line {
+  animation: none !important;
+}
+
 .content-body { padding: 10px 20px 28px; gap: 12px; }
 
 @media (min-width: 1081px) and (max-width: 1500px) {

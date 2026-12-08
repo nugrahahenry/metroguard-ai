@@ -2,7 +2,7 @@ import { useExperience } from "../experience";
 import { tr } from "../display";
 import { useTheme, chartInk } from "../theme";
 import { OverviewResponse, ReplaySliceResponse, ReplaySyncState } from "../types";
-import { Cpu } from "lucide-react";
+import { BarChart3, Clock, Cpu, Table2 } from "lucide-react";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { TOKENS, ViewDetailMode } from "../tokens";
 import { DetectionBadge, OperatingStateBadge } from "../components/StatusBadges";
@@ -102,7 +102,10 @@ export function OperatingStateView({
       <div className="grid-2">
         <div className="card">
           <div className="card-title">
-            <span>{tr(locale, "Operating state distribution (training only)", "Distribusi kondisi operasi (data training)")}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <BarChart3 size={15} color="var(--ui-cyan)" />
+              {tr(locale, "Operating state distribution (training only)", "Distribusi kondisi operasi (data training)")}
+            </span>
           </div>
           <PlotlyChart
             height={280}
@@ -126,7 +129,10 @@ export function OperatingStateView({
 
         <div className="card">
           <div className="card-title">
-            <span>{tr(locale, "State definitions and R0 reference", "Definisi kondisi dan referensi R0")}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <Table2 size={15} color="var(--ui-accent-text)" />
+              {tr(locale, "State definitions and R0 reference", "Definisi kondisi dan referensi R0")}
+            </span>
           </div>
           <table className="data-table">
             <thead>
@@ -168,7 +174,10 @@ export function OperatingStateView({
 
       <div className="card">
         <div className="card-title">
-          <span>{tr(locale, "Operating state history (up to selected time)", "Riwayat kondisi operasi (hingga waktu terpilih)")}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+            <Clock size={15} color="var(--ui-cyan)" />
+            {tr(locale, "Operating state history (up to selected time)", "Riwayat kondisi operasi (hingga waktu terpilih)")}
+          </span>
         </div>
         <PlotlyChart
           height={240}

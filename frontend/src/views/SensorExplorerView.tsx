@@ -1,6 +1,6 @@
 import { SensorReadings, SensorRelationships } from "../components/SensorInteraction";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity } from "lucide-react";
+import { Activity, BarChart2, Flame, LineChart, SlidersHorizontal, Waypoints } from "lucide-react";
 import { api } from "../api";
 import type { ReplayWindowRow } from "../types";
 import { PlotlyChart, buildGapAwareSeries } from "../components/PlotlyChart";
@@ -143,11 +143,12 @@ export function SensorExplorerView({
       <div className="sensor-investigation-context" data-testid="sensor-investigation-context" data-active-model={activeModel ?? ""} data-cursor-idx={cursorIdx} data-replay-sync={replaySyncState ?? ""} style={{ display: "none" }} />
       <nav className="card sensor-subview-nav" aria-label={tr(locale, "Sensor evidence views", "Tampilan bukti sensor")}>
         {([
-          ["history", tr(locale, "Sensor history", "Riwayat sensor")],
-          ["relationships", tr(locale, "Sensor relationships", "Hubungan sensor")],
-          ["reference", tr(locale, "Reference statistics", "Statistik referensi")],
-        ] as Array<[SensorTab, string]>).map(([id, label]) => (
+          ["history", tr(locale, "Sensor history", "Riwayat sensor"), LineChart],
+          ["relationships", tr(locale, "Sensor relationships", "Hubungan sensor"), Waypoints],
+          ["reference", tr(locale, "Reference statistics", "Statistik referensi"), SlidersHorizontal],
+        ] as Array<[SensorTab, string, typeof LineChart]>).map(([id, label, TabIcon]) => (
           <button key={id} type="button" className={`btn ${sensorTab === id ? "btn-primary" : ""}`} aria-pressed={sensorTab === id} onClick={() => setSensorTab(id)}>
+            <TabIcon size={14} />
             {label}
           </button>
         ))}
@@ -155,7 +156,10 @@ export function SensorExplorerView({
 
       {sensorTab === "history" && <section className="card" data-testid="sensor-history" data-sync-state={failedCursor === cursorIdx ? "failed" : isConfirmed ? (series.length ? "confirmed" : "unavailable") : snapshot ? "pending" : "initial"} data-confirmed-cursor={snapshot?.cursorIdx ?? ""} data-requested-cursor={cursorIdx}>
         <div className="card-title">
-          <span>{tr(locale, "Sensor history", "Riwayat sensor")}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+            <LineChart size={15} color="var(--ui-cyan)" />
+            {tr(locale, "Sensor history", "Riwayat sensor")}
+          </span>
           <div className="sensor-selector-group">
             {[{ key: "primary", selected: sensorA, set: setSensorA }, { key: "secondary", selected: sensorB, set: setSensorB }].map(({ key, selected, set }) => (
               <select key={key} className="ctrl-select" value={selected}
@@ -184,12 +188,22 @@ export function SensorExplorerView({
 
       {sensorTab === "relationships" && <section className="grid-2" data-testid="sensor-relationships-view">
           <section className="card">
-            <div className="card-title"><span>{tr(locale, "Sensor relationships", "Hubungan antar sensor")}</span></div>
+            <div className="card-title">
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+                <Waypoints size={15} color="var(--ui-cyan)" />
+                {tr(locale, "Sensor relationships", "Hubungan antar sensor")}
+              </span>
+            </div>
             <p className="sensor-method-note">{tr(locale, "Computed from training observations only. Correlation is a relationship signal, not causation or current replay telemetry.", "Dihitung hanya dari observasi training. Korelasi adalah sinyal hubungan, bukan sebab-akibat atau telemetri replay saat ini.")}</p>
             <SensorRelationships primary={sensorA} secondary={sensorB} corr={corr} onSelect={setSensorB} />
           </section>
           <section className="card">
-            <div className="card-title"><span>{tr(locale, "Correlation heatmap", "Heatmap korelasi")}</span></div>
+            <div className="card-title">
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+                <Flame size={15} color="var(--ui-accent-text)" />
+                {tr(locale, "Correlation heatmap", "Heatmap korelasi")}
+              </span>
+            </div>
             {technical && <p className="sensor-method-note">Pearson · Phase 1.4 · training only · 15 sensors</p>}
             {corr.length ? <PlotlyChart height={470} data={[{
               z: corrZ, x: corrNames.map((key) => sensorLabel(key, locale, technical)), y: corrNames.map((key) => sensorLabel(key, locale, technical)),

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, CircleHelp, Compass } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart3, Bookmark, BookOpen, CircleHelp, Compass, Layers, ShieldAlert, Workflow } from "lucide-react";
 import { useExperience } from "../experience";
 import { tr } from "../display";
 import type { AppMetadata } from "../types";
@@ -223,11 +223,11 @@ export function HelpView({ appMetadata, onStartEvent4Walkthrough, onBackToOvervi
 
       <div className="help-topic-tabs" role="tablist" aria-label={tr(locale, "Help topics", "Topik bantuan")}>
         {([
-          ["all", tr(locale, "All 13 sections", "Semua 13 bagian")],
-          ["workflow", tr(locale, "Workflow & guides", "Alur kerja & panduan")],
-          ["semantics", tr(locale, "Metrics & data semantics", "Metrik & semantik data")],
-          ["about", tr(locale, "Limitations & version", "Batasan & versi")],
-        ] as const).map(([key, label]) => (
+          ["all", tr(locale, "All 13 sections", "Semua 13 bagian"), Layers],
+          ["workflow", tr(locale, "Workflow & guides", "Alur kerja & panduan"), Workflow],
+          ["semantics", tr(locale, "Metrics & data semantics", "Metrik & semantik data"), BarChart3],
+          ["about", tr(locale, "Limitations & version", "Batasan & versi"), ShieldAlert],
+        ] as const).map(([key, label, TabIcon]) => (
           <button
             key={key}
             type="button"
@@ -236,6 +236,7 @@ export function HelpView({ appMetadata, onStartEvent4Walkthrough, onBackToOvervi
             className={`btn ${activeTopic === key ? "btn-primary" : ""}`}
             onClick={() => setActiveTopic(key)}
           >
+            <TabIcon size={14} />
             {label}
           </button>
         ))}
@@ -244,7 +245,10 @@ export function HelpView({ appMetadata, onStartEvent4Walkthrough, onBackToOvervi
       <div className="help-sections-grid">
         {visibleSections.map((sec) => (
           <article key={sec.id} className="help-section-card" data-testid={`help-section-${sec.id}`}>
-            <h3>{sec.title}</h3>
+            <h3 style={{ display: "flex", alignItems: "center", gap: 7 }}>
+              <Bookmark size={14} color="var(--ui-cyan)" style={{ flexShrink: 0 }} />
+              <span>{sec.title}</span>
+            </h3>
             <p>{sec.body}</p>
           </article>
         ))}

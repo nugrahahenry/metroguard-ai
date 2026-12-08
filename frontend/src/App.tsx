@@ -110,6 +110,7 @@ export function App() {
   const [selectedComponent, setSelectedComponent] = useState<ApuComponentId>("train_body");
   const [error, setError] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
+  const [delayedPending, setDelayedPending] = useState<boolean>(false);
 
   // Preserved investigation, sensor, and comparison context across view navigation
   const [investigationEvent, setInvestigationEvent] = useState<string>("event_4");
@@ -332,6 +333,21 @@ export function App() {
     confirmedReplay &&
       (confirmedReplay.current.known === false || confirmedReplay.current.detection_status === "unknown"),
   );
+  useEffect(() => {
+    if (isReplayConfirmed || replaySyncState !== "pending") {
+      setDelayedPending(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setDelayedPending(true), 450);
+    return () => window.clearTimeout(timer);
+  }, [isReplayConfirmed, replaySyncState]);
+
+  const showPendingUi = Boolean(
+    confirmedReplay && (!isReplayConfirmed || syncing) && replaySyncState !== "failed" && (!playing || delayedPending),
+  );
+  const uiSyncing = (!isReplayConfirmed || syncing) && (!playing || delayedPending);
+  const scrubProgressPct = maxIdx > 0 ? Math.max(0, Math.min(100, (cursorIdx / maxIdx) * 100)) : 0;
+
   const registry: ModelSpec[] = overview?.registry ?? [];
   const requestedSpec = registry.find((m) => m.model_id === model);
   const phase16Models = registry.filter((m) => m.scope === "retrospective_exploratory");
@@ -447,12 +463,24 @@ export function App() {
               data-requested-cursor={cursorIdx}
               data-requested-lookback={lookback}
             >
-              <BarChart3 size={13} />
-              {confirmedReplay && isReplayConfirmed
+              <span
+                className={`pill-status-dot ${
+                  replaySyncState === "failed"
+                    ? "is-failed"
+                    : playing
+                    ? "is-playing"
+                    : showPendingUi || !confirmedReplay
+                    ? "is-pending"
+                    : "is-confirmed"
+                }`}
+                aria-hidden="true"
+              />
+              <BarChart3 size={13} style={{ flexShrink: 0 }} />
+              {confirmedReplay && (isReplayConfirmed || (!showPendingUi && replaySyncState !== "failed"))
                 ? tr(
                     locale,
-                    `UCI MetroPT-3 · ${role === "researcher" ? confirmedReplay.model_spec.experiment_id : modelLabel(confirmedReplay.model_spec, role, locale)} · Historical data (non-live)`,
-                    `UCI MetroPT-3 · ${role === "researcher" ? confirmedReplay.model_spec.experiment_id : modelLabel(confirmedReplay.model_spec, role, locale)} · Data historis (bukan live)`,
+                    `UCI MetroPT-3 · ${role === "researcher" ? confirmedReplay.model_spec.experiment_id : modelLabel(confirmedReplay.model_spec, role, locale)} · ${playing ? "Playing historical timeline" : "Historical data (non-live)"}`,
+                    `UCI MetroPT-3 · ${role === "researcher" ? confirmedReplay.model_spec.experiment_id : modelLabel(confirmedReplay.model_spec, role, locale)} · ${playing ? "Memutar lini masa historis" : "Data historis (bukan live)"}`,
                   )
                 : replaySyncState === "failed" && confirmedReplay
                 ? tr(
@@ -476,14 +504,32 @@ export function App() {
         </header>
 
         {/* Shared Synchronized Playback Clock Bar */}
-        <div className="clock-bar" data-testid="shared-clock-bar">
+        <div
+          className={`clock-bar ${playing ? "is-playing" : ""} ${showPendingUi || !confirmedReplay ? "is-loading" : ""}`}
+          data-testid="shared-clock-bar"
+        >
           <div className="clock-context">
-            <div className="clock-context-label">{tr(locale, "Observation Timeline", "Lini Masa Observasi")}</div>
-            <div className="clock-context-value">{tr(locale, "Synced across views", "Sinkron antarhalaman")}</div>
+            <div className="clock-context-label">
+              {tr(locale, "Observation Timeline", "Lini Masa Observasi")}
+              {playing && (
+                <span className="play-eq" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              )}
+            </div>
+            <div className="clock-context-value">
+              {playing
+                ? tr(locale, "Active playback", "Sedang memutar")
+                : showPendingUi
+                ? tr(locale, "Loading slice…", "Memuat data…")
+                : tr(locale, "Synced across views", "Sinkron antarhalaman")}
+            </div>
           </div>
           <div className="clock-controls">
           <button
-            className={`btn clock-btn ${playing ? "btn-primary" : ""}`}
+            className={`btn clock-btn ${playing ? "btn-primary clock-btn-playing" : ""}`}
             data-testid="play-pause-btn"
             onClick={() => { navigationSeqRef.current += 1; cancelPendingSeek(); setPlaying((p) => !p); }}
           >
@@ -520,18 +566,22 @@ export function App() {
                 cancelPendingSeek();
                 setCursorIdx(Number(e.target.value));
               }}
-              style={{ width: "100%", accentColor: TOKENS.brand.metro_yellow }}
+              style={{
+                width: "100%",
+                accentColor: TOKENS.brand.metro_yellow,
+                background: `linear-gradient(to right, ${TOKENS.brand.metro_yellow} ${scrubProgressPct}%, rgba(148, 163, 184, 0.28) ${scrubProgressPct}%)`,
+              }}
             />
           </div>
 
           <div
-            className="font-mono-num clock-readout"
+            className={`font-mono-num clock-readout ${playing ? "is-playing" : ""}`}
             style={{ color: confirmedReplay ? "var(--ui-accent-text)" : "var(--ui-muted)" }}
             data-testid="clock-timestamp"
           >
             {confirmedReplay
-              ? `${confirmedReplay.cursor_window_end} (obs ${confirmedReplay.cursor_idx})${isReplayConfirmed ? "" : ` · ${tr(locale, "pending", "menunggu")} obs ${cursorIdx}`}`
-              : `Syncing snapshot (obs ${cursorIdx})...`}
+              ? `${confirmedReplay.cursor_window_end} (obs ${confirmedReplay.cursor_idx})${showPendingUi ? ` · ${tr(locale, "pending", "menunggu")} obs ${cursorIdx}` : ""}`
+              : tr(locale, `Loading snapshot (obs ${cursorIdx})…`, `Memuat snapshot (obs ${cursorIdx})…`)}
           </div>
 
           <select
@@ -583,7 +633,12 @@ export function App() {
           )}
 
           {!overview ? (
-            <div className="card">{tr(locale, "Connecting to MetroGuard replay engine…", "Menghubungkan ke mesin replay MetroGuard…")}</div>
+            <div className="card loading-skeleton-card" role="status">
+              <div className="skeleton-line skeleton-title" />
+              <div className="skeleton-line" />
+              <div className="skeleton-line skeleton-short" />
+              <span className="product-note">{tr(locale, "Connecting to MetroGuard replay engine…", "Menghubungkan ke mesin replay MetroGuard…")}</span>
+            </div>
           ) : (
             <>
               {page === "overview" && (
@@ -591,7 +646,7 @@ export function App() {
                   overview={overview}
                   events={events}
                   replay={confirmedReplay}
-                  syncing={!isReplayConfirmed || syncing}
+                  syncing={uiSyncing}
                   syncState={replaySyncState}
                   activeModel={model}
                   activeSpec={requestedSpec}
@@ -605,7 +660,7 @@ export function App() {
               {page === "replay" && (
                 <ReplayView
                   replay={confirmedReplay}
-                  syncing={!isReplayConfirmed || syncing}
+                  syncing={uiSyncing}
                   syncState={replaySyncState}
                   requestedModel={model}
                   requestedCursorIdx={cursorIdx}
@@ -636,7 +691,7 @@ export function App() {
                 <OperatingStateView
                   overview={overview}
                   replay={confirmedReplay}
-                  syncing={!isReplayConfirmed || syncing}
+                  syncing={uiSyncing}
                   syncState={replaySyncState}
                   requestedCursorIdx={cursorIdx}
                   viewMode={viewMode}
@@ -645,7 +700,7 @@ export function App() {
               {page === "recovery" && (
                 <RecoveryAnalysisView
                   replay={confirmedReplay}
-                  syncing={!isReplayConfirmed || syncing}
+                  syncing={uiSyncing}
                   syncState={replaySyncState}
                   requestedModel={model}
                   requestedCursorIdx={cursorIdx}

@@ -1,4 +1,14 @@
-import { AlertTriangle, CheckCircle2, Database, HelpCircle, ShieldAlert } from "lucide-react";
+import {
+  AlertTriangle,
+  BarChart3,
+  BellRing,
+  CalendarClock,
+  CheckCircle2,
+  Database,
+  HelpCircle,
+  RotateCcw,
+  ShieldAlert,
+} from "lucide-react";
 import { useState } from "react";
 import { EventSummary, ModelSpec, OverviewResponse, ReplaySliceResponse, ReplaySyncState } from "../types";
 import { ApuComponentId, FALLBACK_MODEL_META, TOKENS, ViewDetailMode } from "../tokens";
@@ -7,7 +17,7 @@ import { AIDecisionInspector } from "../components/AIDecisionInspector";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { formatNum, formatPct } from "../utils";
 import { useExperience } from "../experience";
-import { displayNumber, modelLabel, scopeLabel, tr, finiteNumber } from "../display";
+import { displayNumber, eventDisplayName, modelLabel, scopeLabel, tr, finiteNumber } from "../display";
 import { RoleDecisionSummary } from "../components/RoleDecisionSummary";
 
 interface OverviewViewProps {
@@ -228,8 +238,11 @@ export function OverviewView({
                 const firstAlarmIdx = row?.first_alarm_idx as number | null | undefined;
                 return (
                   <tr key={ev.id}>
-                    <td className="font-mono-num" style={{ fontWeight: 600 }}>
-                      {ev.id}
+                    <td style={{ fontWeight: 600 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <CalendarClock size={13} color="var(--ui-cyan)" />
+                        {eventDisplayName(ev.id, locale)}
+                      </span>
                     </td>
                     <td className="font-mono-num" style={{ fontSize: 11 }}>
                       {ev.start} → {ev.end}
@@ -253,6 +266,7 @@ export function OverviewView({
                     <td>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                         <button className="btn" onClick={() => onJumpToEvent(ev.id)}>
+                          <RotateCcw size={13} />
                           {tr(locale, "Replay (-10m)", "Putar ulang (-10m)")}
                         </button>
                         {detected === true && typeof firstAlarmIdx === "number" && Number.isInteger(firstAlarmIdx) && firstAlarmIdx >= 0 ? (
@@ -262,6 +276,7 @@ export function OverviewView({
                             onClick={() => onJumpToFirstAlarm(firstAlarmIdx)}
                             title={`Jump to verified first alarm at ${String(row?.first_alarm ?? "")}`}
                           >
+                            <BellRing size={13} />
                             {tr(locale, "First Alarm", "Alarm pertama")} (+{formatNum(delay, 0)}m)
                           </button>
                         ) : detected === false ? (
@@ -284,7 +299,8 @@ export function OverviewView({
 
         {role === "researcher" && <div className="card support-card">
           <div className="card-title">
-            <span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <BarChart3 size={15} color="var(--ui-cyan)" />
               {confirmedSpec?.scope === "retrospective_exploratory"
                 ? tr(locale, "Phase 1.6 Retrospective Coverage vs Burden (Global P99.5)", "Evaluasi Retrospektif Phase 1.6: Cakupan vs Beban (P99.5 Global)")
                 : tr(locale, "Frozen Phase 1.4 Coverage vs Alarm Burden (E00–E06)", "Benchmark Beku Phase 1.4: Cakupan vs Beban Alarm (E00–E06)")}

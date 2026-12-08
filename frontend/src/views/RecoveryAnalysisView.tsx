@@ -2,7 +2,7 @@ import { useExperience } from "../experience";
 import { tr } from "../display";
 import { RecoveryEvidence } from "../components/RecoveryEvidence";
 import { useEffect, useState } from "react";
-import { ArrowRight, Gauge, HelpCircle } from "lucide-react";
+import { Activity, ArrowRight, BarChart3, Gauge, HelpCircle, Layers, LineChart, TrendingUp } from "lucide-react";
 import { api } from "../api";
 import { PlotlyChart } from "../components/PlotlyChart";
 import { TOKENS, ViewDetailMode } from "../tokens";
@@ -89,7 +89,10 @@ export function RecoveryAnalysisView({
       {/* Section A: Confirmed Replay Cursor Recovery Evidence (Retains last-confirmed snapshot across pending/failed) */}
       <section className="card" data-testid="recovery-cursor-evidence" data-recovery-state={recoveryState} style={{ borderColor: "rgba(0, 169, 214, 0.35)" }}>
         <div className="card-title">
-          <span>{tr(locale, "A. Current historical recovery evidence", "A. Bukti pemulihan pada observasi terpilih")}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+            <Activity size={15} color="var(--ui-cyan)" />
+            {tr(locale, "A. Current historical recovery evidence", "A. Bukti pemulihan pada observasi terpilih")}
+          </span>
           {onOpenReplay && (
             <button className="btn" onClick={onOpenReplay}>
               {tr(locale, "Open in Historical Replay", "Buka di Replay Historis")} <ArrowRight size={13} />
@@ -172,14 +175,21 @@ export function RecoveryAnalysisView({
         </div>
 
         {!data ? (
-          <div className="card">Loading static Phase 1.5 &amp; Phase 1.6 recovery diagnostics...</div>
+          <div className="card loading-skeleton-card" role="status">
+            <div className="skeleton-line skeleton-title" />
+            <div className="skeleton-line" />
+            <div className="skeleton-line skeleton-short" />
+          </div>
         ) : (
           <>
 
       <div className="grid-2">
         <div className="card">
           <div className="card-title">
-            <span>{tr(locale, "Recovery estimation error · common pairs", "Galat estimasi pemulihan · pasangan bersama")}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <LineChart size={15} color="var(--ui-cyan)" />
+              {tr(locale, "Recovery estimation error · common pairs", "Galat estimasi pemulihan · pasangan bersama")}
+            </span>
           </div>
           <PlotlyChart
             height={300}
@@ -199,7 +209,10 @@ export function RecoveryAnalysisView({
 
         <div className="card">
           <div className="card-title">
-            <span>{tr(locale, "Effect of recovery context · Fold A & Fold B", "Pengaruh konteks pemulihan · Fold A & Fold B")}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <BarChart3 size={15} color="var(--ui-accent-text)" />
+              {tr(locale, "Effect of recovery context · Fold A & Fold B", "Pengaruh konteks pemulihan · Fold A & Fold B")}
+            </span>
           </div>
           <PlotlyChart
             height={300}
@@ -224,7 +237,10 @@ export function RecoveryAnalysisView({
       <div className="grid-2">
         <div className="card">
           <div className="card-title">
-            <span>{tr(locale, "Loaded-state reference by pressure and state age (calibration)", "Referensi kondisi loaded berdasarkan tekanan dan usia kondisi (kalibrasi)")}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <TrendingUp size={15} color="var(--ui-cyan)" />
+              {tr(locale, "Loaded-state reference by pressure and state age (calibration)", "Referensi kondisi loaded berdasarkan tekanan dan usia kondisi (kalibrasi)")}
+            </span>
           </div>
           <PlotlyChart
             height={290}
@@ -255,7 +271,10 @@ export function RecoveryAnalysisView({
 
         <div className="card">
           <div className="card-title">
-            <span>{tr(locale, "Daily threshold exceedance (calibration P99.5)", "Penyimpangan harian melampaui ambang (kalibrasi P99.5)")}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <Layers size={15} color="var(--ui-accent-text)" />
+              {tr(locale, "Daily threshold exceedance (calibration P99.5)", "Penyimpangan harian melampaui ambang (kalibrasi P99.5)")}
+            </span>
           </div>
           <PlotlyChart
             height={290}

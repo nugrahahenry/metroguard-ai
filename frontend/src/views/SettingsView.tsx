@@ -1,4 +1,4 @@
-import { ArrowLeft, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, BookOpenText, Check, Palette, RotateCcw, SlidersHorizontal, Sparkles } from "lucide-react";
 import { MotionControls, useMotion } from "../motion";
 import { useExperience, type WorkstationRole } from "../experience";
 import { useTheme } from "../theme";
@@ -81,7 +81,10 @@ export function SettingsView({
 
         <section className="card settings-section-card">
           <div className="card-title">
-            <span>{tr(locale, "Theme appearance", "Tema tampilan")}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <Palette size={15} color="var(--ui-accent-text)" />
+              {tr(locale, "Theme appearance", "Tema tampilan")}
+            </span>
           </div>
           <p className="product-note" style={{ marginBottom: 12 }}>
             {tr(
@@ -101,7 +104,10 @@ export function SettingsView({
 
         <section className="card settings-section-card">
           <div className="card-title">
-            <span>{tr(locale, "Explanation depth", "Kedalaman penjelasan")}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <BookOpenText size={15} color="var(--ui-cyan)" />
+              {tr(locale, "Explanation depth", "Kedalaman penjelasan")}
+            </span>
           </div>
           <p className="product-note" style={{ marginBottom: 12 }}>
             {tr(
@@ -127,7 +133,10 @@ export function SettingsView({
 
         <section className="card settings-section-card">
           <div className="card-title">
-            <span>{tr(locale, "Motion & 3D graphics", "Animasi & grafis 3D")}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+              <Sparkles size={15} color="var(--ui-accent-text)" />
+              {tr(locale, "Motion & 3D graphics", "Animasi & grafis 3D")}
+            </span>
           </div>
           <p className="product-note" style={{ marginBottom: 12 }}>
             {tr(
@@ -160,7 +169,7 @@ export function SettingsView({
             <RotateCcw size={14} /> {tr(locale, "Reset defaults", "Kembalikan bawaan")}
           </button>
           <button type="button" className="btn btn-primary" onClick={onBackToOverview}>
-            {tr(locale, "Done", "Selesai")}
+            <Check size={14} /> {tr(locale, "Done", "Selesai")}
           </button>
         </div>
       </div>
