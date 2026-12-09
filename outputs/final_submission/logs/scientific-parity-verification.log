@@ -1,0 +1,538 @@
+=== 1. SCIENTIFIC FREEZE LIVE RECOMPUTATION (READ-ONLY) ===
+{
+  "raw_sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+  "audit": {
+    "nonempty_windows": 252720,
+    "usable_windows": 251847,
+    "rejected_nonempty_windows": 873,
+    "empty_calendar_windows": 54240
+  },
+  "recomputed_tau_global": 0.961340000000002,
+  "m01_k3_summary": {
+    "scope": "retrospective_exploratory_previously_inspected_benchmark",
+    "model": "M01_R2_residual_k3",
+    "threshold_mode": "global",
+    "support_scope": "native",
+    "reported_events": 4,
+    "observable_events": 4,
+    "detected_events": 4,
+    "event_recall": 1.0,
+    "missed_events_count": 0,
+    "missed_events": "none",
+    "macro_event_coverage_eligible": 0.34951107563149364,
+    "macro_event_coverage_supported": 0.3499387252194546,
+    "micro_event_coverage_eligible": 0.3119951534733441,
+    "micro_event_coverage_supported": 0.3133238693976881,
+    "median_detection_delay_minutes": 22.5,
+    "non_event_alarm_episodes": 51,
+    "non_event_observed_days_eligible": 106.87291666666667,
+    "non_event_observed_days_supported": 106.85694444444445,
+    "non_event_alarm_episodes_per_observed_day": 0.47720228464492487,
+    "non_event_alarm_episodes_per_supported_day": 0.4772736134759608,
+    "alarm_duration_minutes": 1821.0,
+    "non_event_alarm_duration_minutes": 275.0,
+    "mean_all_alarm_episode_duration_minutes": 6.00990099009901,
+    "mean_non_event_alarm_episode_duration_minutes": 5.392156862745098,
+    "review_windows_eligible": 158852,
+    "review_windows_supported": 158808,
+    "unknown_windows": 44,
+    "unknown_coverage_share": 0.00027698738448367035,
+    "threshold_fallback_windows": 0,
+    "threshold_fallback_share": 0.0,
+    "observed_days": 133,
+    "days_with_alarms": 12,
+    "max_daily_alarm_share": 0.0832646331409728,
+    "top3_days_alarm_fraction": 0.7745454545454545
+  },
+  "m01_k3_events": "                model threshold_mode  ...  detection_delay_minutes  max_score\n0  M01_R2_residual_k3         global  ...                     27.0   1.696000\n1  M01_R2_residual_k3         global  ...                      0.0   1.572889\n2  M01_R2_residual_k3         global  ...                     18.0   1.968000\n3  M01_R2_residual_k3         global  ...                     32.0   1.632000\n\n[4 rows x 13 columns]",
+  "ab14": "                 model  ...  evaluation_seconds\n0             E00_rule  ...            0.034450\n1               E01_IF  ...            0.049340\n2              E02_LOF  ...            0.045028\n3         E03_residual  ...            0.040515\n4           E04_IF_LOF  ...            0.045364\n5  E05_IF_LOF_residual  ...            0.044837\n6             E06_STRL  ...            0.050812\n\n[7 rows x 23 columns]",
+  "ev14": "                  model event_id  ...  detection_delay_minutes   max_score\n0              E00_rule  event_1  ...                      NaN    0.000000\n1              E00_rule  event_2  ...                      NaN    0.000000\n2              E00_rule  event_3  ...                   2024.0    1.000000\n3              E00_rule  event_4  ...                    171.0    1.000000\n4                E01_IF  event_1  ...                      NaN    0.659148\n5                E01_IF  event_2  ...                      NaN    0.659308\n6                E01_IF  event_3  ...                     29.0    0.705264\n7                E01_IF  event_4  ...                    259.0    0.666603\n8               E02_LOF  event_1  ...                      NaN    4.428305\n9               E02_LOF  event_2  ...                      NaN    4.133342\n10              E02_LOF  event_3  ...                   1752.0   80.092108\n11              E02_LOF  event_4  ...                      NaN    3.521673\n12         E03_residual  event_1  ...                     41.0    1.617000\n13         E03_residual  event_2  ...                     21.0    1.308889\n14         E03_residual  event_3  ...                      0.0    1.704000\n15         E03_residual  event_4  ...                      4.0    1.528800\n16           E04_IF_LOF  event_1  ...                      NaN   11.083443\n17           E04_IF_LOF  event_2  ...                      NaN   10.296863\n18           E04_IF_LOF  event_3  ...                    104.0  221.044199\n19           E04_IF_LOF  event_4  ...                      NaN    8.608062\n20  E05_IF_LOF_residual  event_1  ...                     37.0   24.608220\n21  E05_IF_LOF_residual  event_2  ...                     16.0   22.517557\n22  E05_IF_LOF_residual  event_3  ...                      0.0  147.233535\n23  E05_IF_LOF_residual  event_4  ...                     12.0   22.942483\n24             E06_STRL  event_1  ...                     97.0   24.608220\n25             E06_STRL  event_2  ...                     28.0   22.517557\n26             E06_STRL  event_3  ...                     18.0  147.233535\n27             E06_STRL  event_4  ...                      NaN   22.942483\n\n[28 rows x 9 columns]",
+  "comp16": "                                                scope  ...  top3_days_alarm_fraction\n0   retrospective_exploratory_previously_inspected...  ...                  0.447853\n1   retrospective_exploratory_previously_inspected...  ...                  0.447853\n2   retrospective_exploratory_previously_inspected...  ...                  0.735252\n3   retrospective_exploratory_previously_inspected...  ...                  0.735252\n4   retrospective_exploratory_previously_inspected...  ...                  0.254144\n5   retrospective_exploratory_previously_inspected...  ...                  0.253555\n6   retrospective_exploratory_previously_inspected...  ...                  0.162369\n7   retrospective_exploratory_previously_inspected...  ...                  0.162369\n8   retrospective_exploratory_previously_inspected...  ...                  0.740634\n9   retrospective_exploratory_previously_inspected...  ...                  0.740634\n10  retrospective_exploratory_previously_inspected...  ...                  0.389561\n11  retrospective_exploratory_previously_inspected...  ...                  0.389561\n12  retrospective_exploratory_previously_inspected...  ...                  0.395393\n13  retrospective_exploratory_previously_inspected...  ...                  0.395393\n14  retrospective_exploratory_previously_inspected...  ...                  0.504259\n15  retrospective_exploratory_previously_inspected...  ...                  0.504259\n16  retrospective_exploratory_previously_inspected...  ...                  0.804878\n17  retrospective_exploratory_previously_inspected...  ...                  0.804878\n18  retrospective_exploratory_previously_inspected...  ...                  0.774545\n19  retrospective_exploratory_previously_inspected...  ...                  0.774545\n20  retrospective_exploratory_previously_inspected...  ...                  0.767956\n21  retrospective_exploratory_previously_inspected...  ...                  0.765363\n22  retrospective_exploratory_previously_inspected...  ...                  0.479866\n23  retrospective_exploratory_previously_inspected...  ...                  0.479866\n24  retrospective_exploratory_previously_inspected...  ...                  0.777778\n25  retrospective_exploratory_previously_inspected...  ...                  0.777778\n26  retrospective_exploratory_previously_inspected...  ...                  0.490066\n27  retrospective_exploratory_previously_inspected...  ...                  0.490066\n28  retrospective_exploratory_previously_inspected...  ...                  0.136957\n29  retrospective_exploratory_previously_inspected...  ...                  0.136957\n30  retrospective_exploratory_previously_inspected...  ...                  0.225596\n31  retrospective_exploratory_previously_inspected...  ...                  0.225596\n32  retrospective_exploratory_previously_inspected...  ...                  0.068724\n33  retrospective_exploratory_previously_inspected...  ...                  0.068724\n34  retrospective_exploratory_previously_inspected...  ...                  0.142736\n35  retrospective_exploratory_previously_inspected...  ...                  0.142736\n36  retrospective_exploratory_previously_inspected...  ...                  0.226553\n37  retrospective_exploratory_previously_inspected...  ...                  0.226553\n38  retrospective_exploratory_previously_inspected...  ...                  0.267092\n39  retrospective_exploratory_previously_inspected...  ...                  0.267092\n40  retrospective_exploratory_previously_inspected...  ...                  0.272883\n41  retrospective_exploratory_previously_inspected...  ...                  0.272883\n42  retrospective_exploratory_previously_inspected...  ...                  0.383534\n43  retrospective_exploratory_previously_inspected...  ...                  0.383534\n44  retrospective_exploratory_previously_inspected...  ...                  0.388889\n45  retrospective_exploratory_previously_inspected...  ...                  0.388889\n46  retrospective_exploratory_previously_inspected...  ...                  0.642036\n47  retrospective_exploratory_previously_inspected...  ...                  0.642036\n48  retrospective_exploratory_previously_inspected...  ...                  0.629630\n49  retrospective_exploratory_previously_inspected...  ...                  0.629630\n50  retrospective_exploratory_previously_inspected...  ...                  0.476821\n51  retrospective_exploratory_previously_inspected...  ...                  0.476821\n52  retrospective_exploratory_previously_inspected...  ...                  0.675090\n53  retrospective_exploratory_previously_inspected...  ...                  0.675090\n54  retrospective_exploratory_previously_inspected...  ...                  0.380081\n55  retrospective_exploratory_previously_inspected...  ...                  0.380081\n\n[56 rows x 34 columns]",
+  "ev16": "               model  ...   max_score\n0    M00_R0_residual  ...    1.617000\n1    M00_R0_residual  ...    1.308889\n2    M00_R0_residual  ...    1.704000\n3    M00_R0_residual  ...    1.528800\n4    M00_R0_residual  ...    1.617000\n..               ...  ...         ...\n219    M05_LOF_R2_k3  ...   34.886382\n220    M05_LOF_R2_k3  ...   40.087692\n221    M05_LOF_R2_k3  ...   36.839224\n222    M05_LOF_R2_k3  ...  221.840942\n223    M05_LOF_R2_k3  ...   34.886382\n\n[224 rows x 13 columns]",
+  "th16": "          split            model  ...  fallback_loaded  fallback_starting\n0  retro_review  M00_R0_residual  ...            False               True\n1  retro_review  M01_R2_residual  ...            False               True\n2  retro_review           M02_IF  ...            False               True\n3  retro_review          M03_LOF  ...            False               True\n4  retro_review        M04_IF_R2  ...            False               True\n5  retro_review       M05_LOF_R2  ...            False               True\n6  retro_review    M06_IF_LOF_R2  ...            False               True\n7  retro_review       M07_M06_k3  ...            False               True\n\n[8 rows x 16 columns]",
+  "p14_proto": {
+    "status": "completed",
+    "benchmark": "Previously inspected reported-event benchmark; not an untouched test set.",
+    "raw_sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+    "raw_rows": 1516948,
+    "raw_start": "2020-02-01 00:00:00",
+    "raw_end": "2020-09-01 03:59:50",
+    "raw_duplicate_rows": 0,
+    "excluded_columns": [
+      "Unnamed: 0"
+    ],
+    "missing_sensor_cells": 0,
+    "median_gap_seconds": 10.0,
+    "gaps_over_limit": 363,
+    "gaps_over_hour": 160,
+    "window_audit": {
+      "nonempty_windows": 252720,
+      "usable_windows": 251847,
+      "rejected_nonempty_windows": 873,
+      "empty_calendar_windows": 54240
+    },
+    "config": {
+      "window_seconds": 60,
+      "max_gap_seconds": 15,
+      "min_samples": 5,
+      "calibration_fraction": 0.2,
+      "training_cap": 15000,
+      "threshold_quantile": 0.995,
+      "persistence_windows": 1,
+      "if_estimators": 100,
+      "if_seed": 42,
+      "lof_neighbors": 35,
+      "score_batch_size": 4096,
+      "rule_pressure_bar": 7.0,
+      "minimum_state_pairs": 30,
+      "strl_persistence": 3,
+      "fusion_weights": [
+        1,
+        1,
+        1
+      ]
+    },
+    "events": [
+      {
+        "id": "event_1",
+        "start": "2020-04-18 00:00:00",
+        "end": "2020-04-18 23:59:00"
+      },
+      {
+        "id": "event_2",
+        "start": "2020-05-29 23:30:00",
+        "end": "2020-05-30 06:00:00"
+      },
+      {
+        "id": "event_3",
+        "start": "2020-06-05 10:00:00",
+        "end": "2020-06-07 14:30:00"
+      },
+      {
+        "id": "event_4",
+        "start": "2020-07-15 14:30:00",
+        "end": "2020-07-15 19:00:00"
+      }
+    ],
+    "split": {
+      "train": {
+        "rows": 74396,
+        "first_start": "2020-02-01 00:00:00",
+        "last_end": "2020-04-02 11:27:00"
+      },
+      "shared": {
+        "rows": 15000,
+        "first_start": "2020-02-01 00:00:00",
+        "last_end": "2020-04-02 11:27:00"
+      },
+      "calibration": {
+        "rows": 18599,
+        "first_start": "2020-04-02 11:27:00",
+        "last_end": "2020-04-17 23:59:00"
+      },
+      "review": {
+        "rows": 158852,
+        "first_start": "2020-04-17 23:59:00",
+        "last_end": "2020-09-01 04:00:00"
+      }
+    },
+    "versions": {
+      "python": "3.13.5",
+      "pandas": "2.2.3",
+      "numpy": "2.3.5",
+      "sklearn": "1.8.0"
+    },
+    "normalization": {
+      "IF": {
+        "median": 0.39962328515970685,
+        "scale": 0.06853384301411825
+      },
+      "LOF": {
+        "median": 1.0586596315894437,
+        "scale": 0.18059475815466675
+      },
+      "recovery": {
+        "median": 0.009599999999994679,
+        "scale": 0.024755555555557116
+      }
+    },
+    "component_seconds": {
+      "recovery": 0.5493786969996108,
+      "IF": 0.8685012619998815,
+      "LOF": 8.644092164000085
+    },
+    "review_recovery_supported_share": 0.9997230126155163,
+    "calibration_recovery_supported_share": 0.9998924673369536
+  },
+  "p15_proto": {
+    "status": "completed",
+    "scope": "development only; CAL already used in Phase 1.4; not independent anomaly validation",
+    "raw_sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+    "cutoff_exclusive": "2020-04-18 00:00:00",
+    "development_windows": 92995,
+    "training_windows": 74396,
+    "calibration_windows": 18599,
+    "config": {
+      "pressure_bin_bar": 1.0,
+      "state_age_cutoff_seconds": 60,
+      "minimum_pairs": 30,
+      "fold_train_fractions": [
+        0.4,
+        0.6,
+        0.8
+      ],
+      "fold_validation_fraction": 0.2,
+      "threshold_quantile": 0.995
+    },
+    "base_config": {
+      "window_seconds": 60,
+      "max_gap_seconds": 15,
+      "min_samples": 5,
+      "calibration_fraction": 0.2,
+      "training_cap": 15000,
+      "threshold_quantile": 0.995,
+      "persistence_windows": 1,
+      "if_estimators": 100,
+      "if_seed": 42,
+      "lof_neighbors": 35,
+      "score_batch_size": 4096,
+      "rule_pressure_bar": 7.0,
+      "minimum_state_pairs": 30,
+      "strl_persistence": 3,
+      "fusion_weights": [
+        1,
+        1,
+        1
+      ]
+    },
+    "audit_before_cutoff": {
+      "nonempty_windows": 93205,
+      "usable_windows": 92996,
+      "rejected_nonempty_windows": 209,
+      "empty_calendar_windows": 17675
+    },
+    "python": "3.13.5",
+    "pandas": "2.2.3",
+    "numpy": "2.3.5",
+    "benchmark_scored": false,
+    "candidate_selected": false
+  },
+  "p16_dev_proto": {
+    "status": "completed",
+    "scope": "development_only",
+    "disclaimer": "Strictly pre-2020-04-18 development data. Alarms are NOT verified false positives.",
+    "raw_sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+    "cutoff_exclusive": "2020-04-18 00:00:00",
+    "development_windows": 92995,
+    "audit_before_cutoff": {
+      "nonempty_windows": 93205,
+      "usable_windows": 92996,
+      "rejected_nonempty_windows": 209,
+      "empty_calendar_windows": 17675
+    },
+    "config": {
+      "scope": "development_only",
+      "window_seconds": 60,
+      "max_gap_seconds": 15,
+      "min_samples": 5,
+      "training_cap": 15000,
+      "if_estimators": 100,
+      "if_seed": 42,
+      "lof_neighbors": 35,
+      "score_batch_size": 4096,
+      "pressure_bin_bar": 1.0,
+      "state_age_cutoff_seconds": 60,
+      "minimum_pairs": 30,
+      "threshold_quantile": 0.995,
+      "min_state_calibration_windows": 1000,
+      "fusion_weights": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "persistence_k": 3,
+      "folds": [
+        {
+          "name": "fold_a",
+          "fit_fraction": 0.4,
+          "cal_fraction": 0.2,
+          "val_fraction": 0.2
+        },
+        {
+          "name": "fold_b",
+          "fit_fraction": 0.6,
+          "cal_fraction": 0.2,
+          "val_fraction": 0.2
+        }
+      ],
+      "models": [
+        "M00_R0_residual",
+        "M01_R2_residual",
+        "M02_IF",
+        "M03_LOF",
+        "M04_IF_R2",
+        "M05_LOF_R2",
+        "M06_IF_LOF_R2",
+        "M07_M06_k3"
+      ],
+      "persistence_controls": [
+        "M00_R0_residual_k3",
+        "M01_R2_residual_k3",
+        "M02_IF_k3",
+        "M03_LOF_k3",
+        "M04_IF_R2_k3",
+        "M05_LOF_R2_k3"
+      ],
+      "threshold_modes": [
+        "global",
+        "state_conditioned"
+      ],
+      "support_policy": "unknown_is_nan_reset_persistence_report_native_and_common"
+    },
+    "normalization": {
+      "fold_a": {
+        "IF": {
+          "median": 0.4859068896986109,
+          "scale": 0.11675561384408728
+        },
+        "LOF": {
+          "median": 1.3006821301000597,
+          "scale": 0.4125570941711336
+        },
+        "R2": {
+          "median": 0.04506666666666206,
+          "scale": 0.08213333333333821
+        }
+      },
+      "fold_b": {
+        "IF": {
+          "median": 0.4034610193879208,
+          "scale": 0.06571801186418441
+        },
+        "LOF": {
+          "median": 1.0753380181437664,
+          "scale": 0.17532258723642036
+        },
+        "R2": {
+          "median": 0.02293333333332986,
+          "scale": 0.0311999999999891
+        }
+      }
+    },
+    "runtimes": {
+      "fold_a": {
+        "total_seconds": 8.215913,
+        "recovery_seconds": 2.919339399999444,
+        "IF_seconds": 1.804807399999845,
+        "LOF_seconds": 1.9156607999993867,
+        "peak_tracemalloc_mib": 99.00436305999756,
+        "rss_start_mib": 299.47265625,
+        "rss_end_mib": 399.00390625
+      },
+      "fold_b": {
+        "total_seconds": 8.073804499999824,
+        "recovery_seconds": 2.7889670000004116,
+        "IF_seconds": 1.8234455000001617,
+        "LOF_seconds": 1.874014500001067,
+        "peak_tracemalloc_mib": 103.72107410430908,
+        "rss_start_mib": 373.74609375,
+        "rss_end_mib": 451.89453125
+      }
+    },
+    "versions": {
+      "python": "3.12.5",
+      "pandas": "3.1.0",
+      "numpy": "2.5.4",
+      "sklearn": "1.9.1"
+    },
+    "benchmark_scored": false
+  },
+  "p16_retro_proto": {
+    "status": "completed",
+    "scope": "retrospective_exploratory",
+    "disclaimer": "Predeclared single-shot retrospective exploratory benchmark on previously inspected 4-event MetroPT-3 dataset. NOT an untouched test set and NOT post-hoc model selection.",
+    "raw_sha256": "db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24",
+    "config": {
+      "scope": "retrospective_exploratory",
+      "window_seconds": 60,
+      "max_gap_seconds": 15,
+      "min_samples": 5,
+      "calibration_fraction": 0.2,
+      "training_cap": 15000,
+      "if_estimators": 100,
+      "if_seed": 42,
+      "lof_neighbors": 35,
+      "score_batch_size": 4096,
+      "pressure_bin_bar": 1.0,
+      "state_age_cutoff_seconds": 60,
+      "minimum_pairs": 30,
+      "threshold_quantile": 0.995,
+      "min_state_calibration_windows": 1000,
+      "fusion_weights": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "persistence_k": 3,
+      "models": [
+        "M00_R0_residual",
+        "M01_R2_residual",
+        "M02_IF",
+        "M03_LOF",
+        "M04_IF_R2",
+        "M05_LOF_R2",
+        "M06_IF_LOF_R2",
+        "M07_M06_k3"
+      ],
+      "persistence_controls": [
+        "M00_R0_residual_k3",
+        "M01_R2_residual_k3",
+        "M02_IF_k3",
+        "M03_LOF_k3",
+        "M04_IF_R2_k3",
+        "M05_LOF_R2_k3"
+      ],
+      "threshold_modes": [
+        "global",
+        "state_conditioned"
+      ],
+      "support_policy": "unknown_is_nan_reset_persistence_report_native_and_common"
+    },
+    "events": [
+      {
+        "id": "event_1",
+        "start": "2020-04-18 00:00:00",
+        "end": "2020-04-18 23:59:00"
+      },
+      {
+        "id": "event_2",
+        "start": "2020-05-29 23:30:00",
+        "end": "2020-05-30 06:00:00"
+      },
+      {
+        "id": "event_3",
+        "start": "2020-06-05 10:00:00",
+        "end": "2020-06-07 14:30:00"
+      },
+      {
+        "id": "event_4",
+        "start": "2020-07-15 14:30:00",
+        "end": "2020-07-15 19:00:00"
+      }
+    ],
+    "window_audit": {
+      "nonempty_windows": 252720,
+      "usable_windows": 251847,
+      "rejected_nonempty_windows": 873,
+      "empty_calendar_windows": 54240
+    },
+    "split": {
+      "train": {
+        "rows": 74396,
+        "first_start": "2020-02-01 00:00:00",
+        "last_end": "2020-04-02 11:27:00"
+      },
+      "shared": {
+        "rows": 15000,
+        "first_start": "2020-02-01 00:00:00",
+        "last_end": "2020-04-02 11:27:00"
+      },
+      "calibration": {
+        "rows": 18599,
+        "first_start": "2020-04-02 11:27:00",
+        "last_end": "2020-04-17 23:59:00"
+      },
+      "review": {
+        "rows": 158852,
+        "first_start": "2020-04-17 23:59:00",
+        "last_end": "2020-09-01 04:00:00"
+      }
+    },
+    "normalization": {
+      "IF": {
+        "median": 0.39962328515970685,
+        "scale": 0.06853384301411825
+      },
+      "LOF": {
+        "median": 1.0586596315894437,
+        "scale": 0.18059475815466675
+      },
+      "R2": {
+        "median": 0.01306666666666203,
+        "scale": 0.025066666666662723
+      }
+    },
+    "runtime": {
+      "total_seconds": 37.1299596000008,
+      "recovery_seconds": 13.115616999999475,
+      "IF_seconds": 3.955831899998884,
+      "LOF_seconds": 7.132165299999542,
+      "peak_tracemalloc_mib": 435.8097038269043,
+      "rss_start_mib": 571.75390625,
+      "rss_end_mib": 1013.40234375
+    },
+    "versions": {
+      "python": "3.12.5",
+      "pandas": "3.1.0",
+      "numpy": "2.5.4",
+      "sklearn": "1.9.1"
+    }
+  }
+}
+
+=== 2. PARITY CHECK TABLE ===
+PASS | Detected events: actual='4/4' | expected='4/4'
+PASS | Macro event coverage (%): actual=34.951107563149364 | expected=34.9511075631
+PASS | Micro event coverage (%): actual=31.199515347334412 | expected=31.1995153473
+PASS | Median detection delay (min): actual=22.5 | expected=22.5
+PASS | Maximum detection delay (min): actual=32.0 | expected=32.0
+PASS | Non-event alarm episodes: actual=51 | expected=51
+PASS | Non-event alarm duration (min): actual=275.0 | expected=275.0
+PASS | Eligible windows: actual=158852 | expected=158852
+PASS | Supported windows: actual=158808 | expected=158808
+PASS | Unknown windows: actual=44 | expected=44
+PASS | Global threshold: actual=0.961340000000002 | expected=0.961340000000002
+PASS | Event 4 M01 first_alarm: actual='2020-07-15 15:02:00' | expected='2020-07-15 15:02:00'
+PASS | Event 4 M01 delay (min): actual=32.0 | expected=32.0
+PASS | E06_STRL detected events: actual='3/4' | expected='3/4'
+PASS | E06_STRL Event 4 detected: actual=False | expected=False
+
+=== 3. SQLITE LIVE CACHE VERIFICATION (EVENT 4, UNKNOWN, GAP) ===
+Event 4 M01_R2_residual_k3 boundary windows (14:58 - 15:05):
+  {"idx": 101669, "window_end": "2020-07-15 14:58:00", "continuity_id": 593, "Reservoirs_mean": 9.877666666666666, "Motor_current_mean": 5.956666666666667, "score": 1.0533333333333335, "threshold": 0.961340000000002, "known": 1, "raw_alarm": 1, "streak": 1, "alarm": 0, "r2_recovery_score": 1.0533333333333335, "r2_supported_pairs": 5}
+  {"idx": 101670, "window_end": "2020-07-15 14:59:00", "continuity_id": 593, "Reservoirs_mean": 9.856, "Motor_current_mean": 5.964583333333334, "score": 0.8663999999999994, "threshold": 0.961340000000002, "known": 1, "raw_alarm": 0, "streak": 0, "alarm": 0, "r2_recovery_score": 0.8663999999999994, "r2_supported_pairs": 5}
+  {"idx": 101671, "window_end": "2020-07-15 15:00:00", "continuity_id": 593, "Reservoirs_mean": 9.827, "Motor_current_mean": 5.90625, "score": 1.0661333333333343, "threshold": 0.961340000000002, "known": 1, "raw_alarm": 1, "streak": 1, "alarm": 0, "r2_recovery_score": 1.0661333333333343, "r2_supported_pairs": 5}
+  {"idx": 101672, "window_end": "2020-07-15 15:01:00", "continuity_id": 593, "Reservoirs_mean": 9.701, "Motor_current_mean": 5.867916666666666, "score": 1.091999999999998, "threshold": 0.961340000000002, "known": 1, "raw_alarm": 1, "streak": 2, "alarm": 0, "r2_recovery_score": 1.091999999999998, "r2_supported_pairs": 5}
+  {"idx": 101673, "window_end": "2020-07-15 15:02:00", "continuity_id": 593, "Reservoirs_mean": 9.627, "Motor_current_mean": 5.925, "score": 1.082666666666665, "threshold": 0.961340000000002, "known": 1, "raw_alarm": 1, "streak": 3, "alarm": 1, "r2_recovery_score": 1.082666666666665, "r2_supported_pairs": 5}
+  {"idx": 101674, "window_end": "2020-07-15 15:03:00", "continuity_id": 593, "Reservoirs_mean": 9.513, "Motor_current_mean": 5.861250000000001, "score": 1.1304000000000003, "threshold": 0.961340000000002, "known": 1, "raw_alarm": 1, "streak": 4, "alarm": 1, "r2_recovery_score": 1.1304000000000003, "r2_supported_pairs": 5}
+  {"idx": 101675, "window_end": "2020-07-15 15:04:00", "continuity_id": 593, "Reservoirs_mean": 9.251333333333333, "Motor_current_mean": 5.786666666666666, "score": 1.2357333333333311, "threshold": 0.961340000000002, "known": 1, "raw_alarm": 1, "streak": 5, "alarm": 1, "r2_recovery_score": 1.2357333333333311, "r2_supported_pairs": 5}
+  {"idx": 101676, "window_end": "2020-07-15 15:05:00", "continuity_id": 593, "Reservoirs_mean": 9.31, "Motor_current_mean": 5.78625, "score": 0.7410000000000023, "threshold": 0.961340000000002, "known": 1, "raw_alarm": 0, "streak": 0, "alarm": 0, "r2_recovery_score": 0.7410000000000023, "r2_supported_pairs": 4}
+
+Sample M01 unknown windows (first 5 of 44):
+  {"idx": 26587, "window_end": "2020-05-12 17:49:00", "continuity_id": 242, "known": 0, "raw_alarm": 0, "streak": 0, "alarm": 0}
+  {"idx": 35526, "window_end": "2020-05-20 03:17:00", "continuity_id": 257, "known": 0, "raw_alarm": 0, "streak": 0, "alarm": 0}
+  {"idx": 35609, "window_end": "2020-05-20 04:40:00", "continuity_id": 257, "known": 0, "raw_alarm": 0, "streak": 0, "alarm": 0}
+  {"idx": 35684, "window_end": "2020-05-20 05:55:00", "continuity_id": 257, "known": 0, "raw_alarm": 0, "streak": 0, "alarm": 0}
+  {"idx": 35735, "window_end": "2020-05-20 06:46:00", "continuity_id": 257, "known": 0, "raw_alarm": 0, "streak": 0, "alarm": 0}
+
+Sample M01 continuity gap boundary windows (first 5):
+  {"idx": 19, "window_end": "2020-04-18 00:25:00", "prev_continuity": 158, "curr_continuity": 159, "known": 1, "raw_alarm": 1, "streak": 1, "alarm": 0}
+  {"idx": 1560, "window_end": "2020-04-19 02:11:00", "prev_continuity": 159, "curr_continuity": 160, "known": 1, "raw_alarm": 0, "streak": 0, "alarm": 0}
+  {"idx": 1564, "window_end": "2020-04-19 02:38:00", "prev_continuity": 160, "curr_continuity": 161, "known": 1, "raw_alarm": 0, "streak": 0, "alarm": 0}
+  {"idx": 3170, "window_end": "2020-04-20 05:25:00", "prev_continuity": 161, "curr_continuity": 162, "known": 1, "raw_alarm": 0, "streak": 0, "alarm": 0}
+  {"idx": 3207, "window_end": "2020-04-20 06:03:00", "prev_continuity": 162, "curr_continuity": 163, "known": 1, "raw_alarm": 0, "streak": 0, "alarm": 0}
+
+Manifest SHA-256: db30ccb4ea402e3c8bf2c99db06e288d4f2a772f6928f9dbe26a920d69793e24
+
+=== 4. ISOLATED PIPELINE RERUN PARITY (outputs/final_submission/pipeline_rerun) ===
+PASS | rerun.detected_events: frozen=4 | rerun=4
+PASS | rerun.observable_events: frozen=4 | rerun=4
+PASS | rerun.macro_event_coverage_eligible: frozen=0.34951107563149364 | rerun=0.34951107563149364
+PASS | rerun.micro_event_coverage_eligible: frozen=0.3119951534733441 | rerun=0.3119951534733441
+PASS | rerun.median_detection_delay_minutes: frozen=22.5 | rerun=22.5
+PASS | rerun.non_event_alarm_episodes: frozen=51 | rerun=51
+PASS | rerun.non_event_alarm_duration_minutes: frozen=275.0 | rerun=275.0
+PASS | rerun.review_windows_eligible: frozen=158852 | rerun=158852
+PASS | rerun.review_windows_supported: frozen=158808 | rerun=158808
+PASS | rerun.unknown_windows: frozen=44 | rerun=44
+PASS | rerun.global_threshold: frozen=0.961340000000002 | rerun=0.961340000000002

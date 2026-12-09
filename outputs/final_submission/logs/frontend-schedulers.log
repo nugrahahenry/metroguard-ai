@@ -1,0 +1,2 @@
+PASS frame scheduler: coalescing, idle, motion, stop, visibility, disposal
+PASS replay scheduler: backpressure, slow-API non-starvation, stale suppression

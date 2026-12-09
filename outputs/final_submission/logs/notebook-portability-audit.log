@@ -1,0 +1,25 @@
+=== MetroGuard_Phase1_6_Consolidation.ipynb (cells=11) ===
+Absolute/developer-specific hits: 0
+Path assumptions / relative references:
+  cell 1: 'src'
+  cell 1: 'outputs/phase1_4/run_001'
+  cell 1: 'outputs/phase1_6/dev_run_001'
+  cell 1: 'outputs/phase1_6/retrospective_exploratory_001'
+  cell 10: 'outputs/presentation_ready/figures_phase1_4/ablation-summary.png'
+  cell 10: 'outputs/presentation_ready/figures_phase1_6/dev-recovery-isolation.png'
+  cell 10: 'outputs/presentation_ready/figures_phase1_6/dev-effective-contribution.png'
+  cell 10: 'outputs/presentation_ready/figures_phase1_6/retro-tradeoff-global-vs-state.png'
+  cell 10: 'outputs/presentation_ready/figures_phase1_6/retro-persistence-controls.png'
+
+=== MetroGuard_Phase2_4_Presentation.ipynb (cells=11) ===
+Absolute/developer-specific hits: 0
+Path assumptions / relative references:
+  cell 1: 'src'
+  cell 1: 'outputs/phase1_4/run_001'
+  cell 1: 'outputs/phase1_6/dev_run_001'
+  cell 1: 'outputs/phase1_6/retrospective_exploratory_001'
+  cell 1: 'outputs/phase2_4'
+  cell 3: 'outputs/presentation_ready/figures_rm1_actual/compressor-operating-cycle.png'
+  cell 6: 'outputs/presentation_ready/figures_phase1_4/ablation-summary.png'
+  cell 9: 'outputs/presentation_ready/figures_phase1_6/retro-persistence-controls.png'
+  cell 9: 'outputs/presentation_ready/figures_phase1_6/dev-effective-contribution.png'

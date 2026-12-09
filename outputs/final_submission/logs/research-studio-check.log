@@ -1,0 +1,81 @@
+[OK] Five pinned evidence blobs and candidate aggregates agree.
+# MetroGuard AI — Research Output Studio
+
+Contextual Pressure Recovery + Temporal Persistence
+
+**Retrospective exploratory · Global P99.5 · Native support**
+
+## Executive summary
+
+### Tiga temuan utama berbasis bukti
+1. Temporal persistence k=3 pada R2 mempertahankan recall 4/4 event (cakupan makro 34.95%, median jeda 22.5 menit) sambil menurunkan episode non-event 83.91% (317 -> 51, 0.477/hari).
+2. Pada benchmark beku Phase 1.4, Rule-Based Detection (2/4), Isolation Forest (2/4, 9.450 ep/hari), dan LOF (1/4, 6.709 ep/hari) memiliki recall lebih rendah atau beban alarm non-event jauh lebih tinggi dibanding M01_R2_residual_k3.
+3. Pada evaluasi pengembangan common-support pra-event, konteks R2 menurunkan galat pemulihan di Fold B (0.1049 -> 0.0766 bar/min) tetapi tidak di Fold A (0.1053 -> 0.1415 bar/min) akibat pergeseran distribusi beban.
+
+### Tiga batasan ilmiah utama
+- Evaluasi menggunakan empat interval kebocoran yang telah diinspeksi sebelumnya (studi kasus retrospektif), bukan set uji prospektif independen.
+- Alarm di luar interval laporan bukan false positive terverifikasi karena tidak tersedia label kondisi normal yang terverifikasi; status tanpa alarm bukan jaminan aset sehat.
+- Operating state diturunkan dari aturan heuristik arus motor (bukan log PLC), dan window tanpa dukungan referensi memadai tetap dilabeli unknown (tanpa pengisian nol).
+
+## Ringkasan kandidat terpilih
+
+| Metrik | Nilai |
+|---|---:|
+| Reported event terdeteksi | 4/4 |
+| Macro event coverage | 34.95% |
+| Micro event coverage | 31.20% |
+| Median / max delay | 22.5 / 32 menit |
+| Episode non-event | 51 |
+| Episode per hari observasi | 0.477 |
+| Durasi alarm non-event | 275 menit |
+| Eligible / supported / unknown | 158,852 / 158,808 / 44 |
+| Threshold / persistence | 0.96134 bar/min / k=3 |
+| Pengurangan episode vs R2 k=1 | 83.91% |
+
+## RM2 — Frozen Phase 1.4 / all eligible
+
+| Model | Event | Macro coverage | Median delay (min) | Episode non-event | Episode/hari |
+|---|---:|---:|---:|---:|---:|
+| Rule-Based Detection | 2/4 | 8.40% | 1097.5 | 100 | 0.936 |
+| Isolation Forest | 2/4 | 4.35% | 144 | 1010 | 9.450 |
+| Local Outlier Factor | 1/4 | 0.02% | 1752 | 717 | 6.709 |
+
+## RM3 — Retrospective Phase 1.6 / global / native
+
+| Model | Event | Macro coverage | Median delay (min) | Episode non-event | Episode/hari |
+|---|---:|---:|---:|---:|---:|
+| R0 (k=1) | 4/4 | 6.03% | 12.5 | 103 | 0.964 |
+| R0 (k=3) | 2/4 | 0.94% | 197 | 9 | 0.084 |
+| R2 (k=1) | 4/4 | 56.63% | 6 | 317 | 2.966 |
+| R2 (k=3) | 4/4 | 34.95% | 22.5 | 51 | 0.477 |
+| IF + R2 (k=3) | 4/4 | 34.97% | 22.5 | 51 | 0.477 |
+| LOF + R2 (k=3) | 4/4 | 35.52% | 13.5 | 70 | 0.655 |
+| IF + LOF + R2 (k=3) | 4/4 | 36.32% | 13.5 | 73 | 0.683 |
+
+## Hasil per event
+
+| Event | Window alarm / eligible | Coverage | Alarm pertama | Delay (menit) |
+|---|---:|---:|---|---:|
+| event_1 | 880 / 1434 | 61.37% | 2020-04-18 00:27:00 | 27.0 |
+| event_2 | 181 / 391 | 46.29% | 2020-05-29 23:30:00 | 0.0 |
+| event_3 | 439 / 2859 | 15.36% | 2020-06-05 10:18:00 | 18.0 |
+| event_4 | 45 / 268 | 16.79% | 2020-07-15 15:02:00 | 32.0 |
+
+## Evidence sources
+
+| Path | Verified Git blob |
+|---|---|
+| `outputs/scientific_freeze/MASTER-METRICS.csv` | `09291900b4496f5488ebe6c82bd353cbb190773b` |
+| `outputs/scientific_freeze/EVENT-RESULTS.csv` | `0e033dc63aacb063bd4629e2e7570344f957d2e2` |
+| `outputs/scientific_freeze/MODEL-CONFIGURATION.json` | `3630701d5590b9eb3533d75869dadc7b5349f364` |
+| `outputs/scientific_freeze/EVIDENCE-MANIFEST.json` | `36dc9cc2bf66614933f4685cbff7f4b33664397b` |
+| `outputs/phase1_6/dev_run_001/recovery-isolation-metrics.csv` | `cfe8a68280ca54b994f5eca87deabb9fe32dd76c` |
+
+## Keterbatasan
+- Evaluasi retrospektif eksploratif pada empat event yang sudah ditinjau; bukan validasi independen.
+- Alarm non-event bukan false positive terverifikasi; tidak ada label normal terverifikasi di luar event.
+- Operating state adalah inferensi arus motor, bukan log PLC. Unknown bukan kondisi normal.
+- R2 tidak selalu memperbaiki MAE; efek event R_global dan R1 belum diisolasi sepenuhnya.
+- Deteksi anomali bukan prediksi kegagalan. Kandidat tidak dinyatakan siap produksi.
+- Validasi studio memeriksa artefak dan agregat, bukan menjalankan ulang pipeline dari dataset mentah.
+

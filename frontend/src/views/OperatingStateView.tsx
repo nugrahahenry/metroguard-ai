@@ -120,7 +120,6 @@ export function OperatingStateView({
               yaxis: {
                 title: tr(locale, "Share of Training Readings (%)", "Porsi Sampel Training (%)"),
                 range: [0, 88],
-                automargin: true,
               },
             }}
           />

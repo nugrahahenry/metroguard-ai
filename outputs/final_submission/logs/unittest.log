@@ -1,0 +1,55 @@
+test_causal_replay_no_future_leak_and_model_switching (test_api_server.ApiServerTests.test_causal_replay_no_future_leak_and_model_switching) ... ok
+test_e_series_unsupported_r0_does_not_regress_to_no_alarm (test_api_server.ApiServerTests.test_e_series_unsupported_r0_does_not_regress_to_no_alarm) ... ok
+test_events_recovery_and_comparison (test_api_server.ApiServerTests.test_events_recovery_and_comparison) ... ok
+test_health_and_overview_provenance (test_api_server.ApiServerTests.test_health_and_overview_provenance) ... ok
+test_replay_and_sensor_contract_reports_cursor_clamping (test_api_server.ApiServerTests.test_replay_and_sensor_contract_reports_cursor_clamping) ... ok
+test_seek_rejects_malformed_timestamp_without_boundary_fallback (test_api_server.ApiServerTests.test_seek_rejects_malformed_timestamp_without_boundary_fallback) ... ok
+test_unknown_window_status_explicit (test_api_server.ApiServerTests.test_unknown_window_status_explicit) ... ok
+test_chronological_split_and_shared_training (test_phase1_2.ProtocolTests.test_chronological_split_and_shared_training) ... ok
+test_duplicates_rejected (test_phase1_2.ProtocolTests.test_duplicates_rejected) ... ok
+test_event_onset_and_exposure (test_phase1_2.ProtocolTests.test_event_onset_and_exposure) ... ok
+test_gap_at_boundary (test_phase1_2.ProtocolTests.test_gap_at_boundary) ... ok
+test_gap_inside_window (test_phase1_2.ProtocolTests.test_gap_inside_window) ... ok
+test_missing_minute_and_persistence (test_phase1_2.ProtocolTests.test_missing_minute_and_persistence) ... ok
+test_missing_sensor_exclusion (test_phase1_2.ProtocolTests.test_missing_sensor_exclusion) ... ok
+test_persistence_false_resets (test_phase1_2.ProtocolTests.test_persistence_false_resets) ... ok
+test_prefix_invariance (test_phase1_2.ProtocolTests.test_prefix_invariance) ... ok
+test_reference_isolation (test_phase1_2.ProtocolTests.test_reference_isolation) ... ok
+test_rule_fixed (test_phase1_2.ProtocolTests.test_rule_fixed) ... ok
+test_smoke_end_to_end_SYNTHETIC_ONLY (test_phase1_2.ProtocolTests.test_smoke_end_to_end_SYNTHETIC_ONLY) ... ok
+test_threshold_ties (test_phase1_2.ProtocolTests.test_threshold_ties) ... ok
+test_unobservable_event (test_phase1_2.ProtocolTests.test_unobservable_event) ... ok
+test_window_end_and_boundary (test_phase1_2.ProtocolTests.test_window_end_and_boundary) ... ok
+test_deficit_and_unsupported (test_phase1_3.STRLTests.test_deficit_and_unsupported) ... ok
+test_end_to_end_SYNTHETIC_ONLY (test_phase1_3.STRLTests.test_end_to_end_SYNTHETIC_ONLY) ... ok
+test_gap_state_and_boundary_pairs (test_phase1_3.STRLTests.test_gap_state_and_boundary_pairs) ... ok
+test_normalization_and_fusion (test_phase1_3.STRLTests.test_normalization_and_fusion) ... ok
+test_train_reference_no_future (test_phase1_3.STRLTests.test_train_reference_no_future) ... ok
+test_fitting_independent_from_validation (test_phase1_5.RecoveryTests.test_fitting_independent_from_validation) ... ok
+test_fold_order_and_disjoint_validation (test_phase1_5.RecoveryTests.test_fold_order_and_disjoint_validation) ... ok
+test_gap_state_and_boundary (test_phase1_5.RecoveryTests.test_gap_state_and_boundary) ... ok
+test_pair_uses_initial_not_end_pressure (test_phase1_5.RecoveryTests.test_pair_uses_initial_not_end_pressure) ... ok
+test_prefix_invariance (test_phase1_5.RecoveryTests.test_prefix_invariance) ... ok
+test_unknown_is_nan_and_hierarchical_backoff (test_phase1_5.RecoveryTests.test_unknown_is_nan_and_hierarchical_backoff) ... ok
+test_persistence_resets_on_gap_and_unknown (test_phase1_6.Phase16Tests.test_persistence_resets_on_gap_and_unknown) ... ok
+test_recovery_fitting_isolation (test_phase1_6.Phase16Tests.test_recovery_fitting_isolation) ... ok
+test_state_conditioned_threshold_and_fallback (test_phase1_6.Phase16Tests.test_state_conditioned_threshold_and_fallback) ... ok
+test_synthetic_end_to_end_dev_and_retrospective (test_phase1_6.Phase16Tests.test_synthetic_end_to_end_dev_and_retrospective) ... ok
+test_unknown_remains_nan_not_zero (test_phase1_6.Phase16Tests.test_unknown_remains_nan_not_zero) ... ok
+test_provenance_manifest_and_m01_parity (test_phase2_4.Phase24ValidationTests.test_provenance_manifest_and_m01_parity) ... ok
+test_raw_csv_sha256_and_registry_threshold_labels (test_phase2_4.Phase24ValidationTests.test_raw_csv_sha256_and_registry_threshold_labels) ... ok
+test_scientific_freeze_artifacts_present_and_reconciled (test_phase2_4.Phase24ValidationTests.test_scientific_freeze_artifacts_present_and_reconciled) ... ok
+test_sqlite_cache_schema_and_registry (test_phase2_4.Phase24ValidationTests.test_sqlite_cache_schema_and_registry) ... ok
+test_streak_resets_on_gap_and_unknown (test_phase2_4.Phase24ValidationTests.test_streak_resets_on_gap_and_unknown) ... ok
+test_windows_alignment_guard_rejects_mismatch (test_phase2_4.Phase24ValidationTests.test_windows_alignment_guard_rejects_mismatch) ... ok
+test_git_blob_known (test_research_studio.ResearchStudioTest.test_git_blob_known) ... ok
+test_numeric_errors (test_research_studio.ResearchStudioTest.test_numeric_errors) ... ok
+test_repository_frozen_evidence (test_research_studio.ResearchStudioTest.test_repository_frozen_evidence) ... ok
+test_scope_select (test_research_studio.ResearchStudioTest.test_scope_select) ... ok
+test_verified_crlf_and_tamper (test_research_studio.ResearchStudioTest.test_verified_crlf_and_tamper) ... ok
+test_visual_builders_keep_units_and_scope_panels (test_research_studio.ResearchStudioTest.test_visual_builders_keep_units_and_scope_panels) ... ok
+
+----------------------------------------------------------------------
+Ran 50 tests in 17.072s
+
+OK

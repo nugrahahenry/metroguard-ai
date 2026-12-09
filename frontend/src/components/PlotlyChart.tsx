@@ -55,21 +55,38 @@ export function PlotlyChart({ data, layout, config, height = 340 }: PlotlyChartP
         axes[key] = { ...axisDefaults, ...(axes[key] as object) };
       }
     }
+    let cancelled = false;
     void Plotly.react(el, themeColors(data, palette), mergedLayout, {
       responsive: true, displaylogo: false, modeBarButtonsToRemove: ["lasso2d", "select2d"],
       ...config,
+    }).catch(() => {
+      if (!cancelled) return;
     });
+    return () => {
+      cancelled = true;
+    };
   }, [data, layout, config, palette]);
 
   // One observer per mounted chart, rather than a new observer for every telemetry update.
   useEffect(() => {
     const el = divRef.current;
     if (!el) return;
+    let rafId = 0;
     const obs = new ResizeObserver(() => {
-      if (el.isConnected && el.clientWidth > 0 && el.clientHeight > 0) Plotly.Plots.resize(el);
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const gd = el as unknown as { _fullLayout?: unknown };
+        if (el.isConnected && el.clientWidth > 0 && el.clientHeight > 0 && gd._fullLayout) {
+          void Plotly.Plots.resize(el);
+        }
+      });
     });
     obs.observe(el);
-    return () => { obs.disconnect(); Plotly.purge(el); };
+    return () => {
+      cancelAnimationFrame(rafId);
+      obs.disconnect();
+      Plotly.purge(el);
+    };
   }, []);
 
   return <div ref={divRef} className="plotly-viewport" style={{ width: "100%", height }} />;

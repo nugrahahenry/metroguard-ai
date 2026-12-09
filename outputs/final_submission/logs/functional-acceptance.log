@@ -1,0 +1,24 @@
+[PASS] C1_API_HEALTH: default_model=M01_R2_residual_k3, windows=undefined
+[PASS] C1_API_OVERVIEW: M01 detected=4/4, cov=0.34951107563149364
+[PASS] C11_API_EVENT4_M01: obs=101673 window_end=2020-07-15 15:02:00 streak=3/3 status=anomaly
+[PASS] C13_API_UNKNOWN: obs=26587 window_end=2020-05-12 17:49:00 status=unknown score=null
+[PASS] C13_API_CONTINUITY_GAP: obs=19 gap_before=true streak=1 status=warning
+[PASS] C3_OVERVIEW_ROOF_APU: breadcrumb="Armada kereta (APU di atas atap)"
+[PASS] C4_COMPONENT_ISOLATION: isolated component breadcrumb="Armada kereta (APU di atas atap)
+›
+Unit produksi udara
+›
+Kompresor Sekrup & Intake"
+[PASS] C5_SCHEMATIC_2D: 2D SVG fallback rendered roof-mounted stages above carbody
+[PASS] C2_HISTORICAL_REPLAY_SYNC: 2020-07-15 15:00:00 (obs 101671) -> 2020-07-15 15:20:00 (obs 101691)
+[PASS] C6_SENSOR_EXPLORER: Sensor Explorer charts rendered
+[PASS] C7_OPERATING_STATE: Operating state chart & R0 reference table rendered
+[PASS] C8_RECOVERY_ANALYSIS: Recovery Analysis rendered
+[PASS] C9_MODEL_COMPARISON_PARITY: Scope-separated tabs display M01 (34.95%, 22.5m) and Frozen E06 (3.83%) cleanly
+[PASS] C10_EVENT_INVESTIGATION: Event 4 M01 case study details rendered (+32 min, 15:02:00)
+[PASS] C11_EVENT4_JUMP_M01_ALARM: Jump to Event 4 M01 first alarm landed on 2020-07-15 15:02:00 (obs 101673) with 3/3 persistence
+[PASS] C12_MISSED_EVENT_HANDLING: E06_STRL Event 4 correctly shows missed badge: "Tidak terdeteksi — Tanpa Alarm"
+[PASS] C13_UNKNOWN_HANDLING: Unknown window (obs 26587) displays DATA BELUM TERSEDIA / unknown status without zero-fill
+[PASS] C13_GAP_CONTINUITY_HANDLING: Continuity gap boundary (obs 19) resets persistence streak cleanly to 1/3
+[PASS] C14_DARK_MODE_AND_LOCALE: Switched cleanly to dark theme + EN + Engineering view
+[PASS] C15_ZERO_RUNTIME_ERRORS: consoleErrors=0, pageErrors=0, failedRequests=0
