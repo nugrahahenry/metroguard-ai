@@ -1,6 +1,6 @@
 import { createFrameScheduler } from "./assetStudio/frameScheduler";
 import { useExperience } from "../experience";
-import { tr } from "../display";
+import { finiteNumber, tr } from "../display";
 import { useLayoutEffect } from "react";
 import { useMotion, usePlaybackMotion } from "../motion";
 import { createTelemetryMotion, motionGate, type MotionGate } from "./assetStudio/telemetryMotion";
@@ -30,8 +30,8 @@ import { ReplayWindowRow } from "../types";
 import { formatNum } from "../utils";
 import { DetectionBadge, OperatingStateBadge } from "./StatusBadges";
 
-type StageImpactLevel = "high" | "watch";
-type StageImpactMap = Partial<Record<ApuComponentId, { level: StageImpactLevel; cueEn: string; cueId: string }>>;
+type InvestigationFocusLevel = "high" | "watch";
+type InvestigationFocusMap = Partial<Record<ApuComponentId, { level: InvestigationFocusLevel; cueEn: string; cueId: string }>>;
 
 const COMPONENT_ICONS: Record<ApuComponentId, typeof TrainFront> = {
   train_body: TrainFront,
@@ -53,70 +53,63 @@ const APU_STAGE_ORDER: Array<{ id: ApuComponentId; shortEn: string; shortId: str
 ];
 
 /**
- * Deterministic illustrative heuristic mapping active anomaly/warning signals to
- * candidate APU stages for operator inspection focus. Not physical damage diagnosis.
+ * Exploratory UI investigation-focus heuristic derived strictly from finite sensor
+ * observations during an active anomaly/warning window. Explicitly separate from the
+ * frozen anomaly detection method; does not confirm physical damage or localize faults.
+ * Returns an empty map when component-specific evidence is insufficient (system-level only).
  */
-function inferAffectedStages(current?: ReplayWindowRow, syncing = false): StageImpactMap {
+function inferInvestigationFocus(current?: ReplayWindowRow, syncing = false): InvestigationFocusMap {
   if (!current || syncing) return {};
   const st = current.detection_status;
   if (st !== "anomaly" && st !== "warning") return {};
-  const result: StageImpactMap = {};
-  const deficit = typeof current.active_recovery_deficit === "number" ? current.active_recovery_deficit : 0;
-  const res = typeof current.Reservoirs_mean === "number" ? current.Reservoirs_mean : 9;
-  const tp2 = typeof current.TP2_mean === "number" ? current.TP2_mean : 9;
-  const tp3 = typeof current.TP3_mean === "number" ? current.TP3_mean : 9;
-  const lps = typeof current.LPS_max === "number" ? current.LPS_max : 0;
-  const dv = typeof current.DV_pressure_mean === "number" ? current.DV_pressure_mean : 0;
-  const h1 = typeof current.H1_mean === "number" ? current.H1_mean : 0;
-  const motorA = typeof current.Motor_current_mean === "number" ? current.Motor_current_mean : 0;
-  const oilT = typeof current.Oil_temperature_mean === "number" ? current.Oil_temperature_mean : 70;
-  const compVal = typeof current.COMP_mean === "number" ? current.COMP_mean : 0;
+  const result: InvestigationFocusMap = {};
+  const deficit = finiteNumber(current.active_recovery_deficit);
+  const res = finiteNumber(current.Reservoirs_mean);
+  const tp2 = finiteNumber(current.TP2_mean);
+  const tp3 = finiteNumber(current.TP3_mean);
+  const lps = finiteNumber(current.LPS_max);
+  const dv = finiteNumber(current.DV_pressure_mean);
+  const h1 = finiteNumber(current.H1_mean);
+  const motorA = finiteNumber(current.Motor_current_mean);
+  const oilT = finiteNumber(current.Oil_temperature_mean);
+  const compVal = finiteNumber(current.COMP_mean);
 
-  if (deficit > 0.35 || res < 7.6) {
+  if ((deficit !== null && deficit > 0.35) || (res !== null && res < 7.6)) {
     result.reservoir_tanks = {
       level: st === "anomaly" ? "high" : "watch",
-      cueEn: "Pressure recovery lags behind normal expectation",
-      cueId: "Pemulihan tekanan tangki lebih lambat dari pola normal",
+      cueEn: "Investigation cue: slower pressure recovery vs reference",
+      cueId: "Fokus periksa: pemulihan tekanan tangki lebih lambat dari referensi",
     };
   }
-  if (lps >= 0.5 || tp3 < 7.6) {
+  if ((lps !== null && lps >= 0.5) || (tp3 !== null && tp3 < 7.6)) {
     result.pneumatic_panel = {
-      level: lps >= 0.5 ? "high" : "watch",
-      cueEn: lps >= 0.5 ? "Low-pressure signal active (<7 bar)" : "Downstream panel pressure drop",
-      cueId: lps >= 0.5 ? "Sinyal tekanan rendah aktif (<7 bar)" : "Penurunan tekanan pada jalur distribusi",
+      level: lps !== null && lps >= 0.5 ? "high" : "watch",
+      cueEn: lps !== null && lps >= 0.5 ? "Investigation cue: LPS below 7 bar active" : "Investigation cue: lower panel pressure reading",
+      cueId: lps !== null && lps >= 0.5 ? "Fokus periksa: sinyal tekanan rendah (<7 bar) aktif" : "Fokus periksa: bacaan tekanan panel distribusi turun",
     };
   }
-  if (dv > 1.2 || h1 > 1.2) {
+  if ((dv !== null && dv > 1.2) || (h1 !== null && h1 > 1.2)) {
     result.dryer_towers = {
       level: "watch",
-      cueEn: "Elevated dryer / separator discharge drop",
-      cueId: "Peningkatan beda tekanan regenerasi pengering",
+      cueEn: "Investigation cue: elevated dryer or separator pressure drop",
+      cueId: "Fokus periksa: beda tekanan katup pengering atau separator meningkat",
     };
   }
-  if (tp2 < 7.6 || (motorA > 5.0 && compVal > 0.8 && deficit > 0.25)) {
+  if (
+    (tp2 !== null && tp2 < 7.6) ||
+    (motorA !== null && motorA > 5.0 && compVal !== null && compVal > 0.8 && deficit !== null && deficit > 0.25)
+  ) {
     result.compressor_unit = {
       level: st === "anomaly" ? "high" : "watch",
-      cueEn: "Compression outlet pressure lagging load",
-      cueId: "Tekanan keluaran kompresor belum mengimbangi beban",
+      cueEn: "Investigation cue: compressor outlet reading below load baseline",
+      cueId: "Fokus periksa: bacaan tekanan kompresor tertinggal terhadap beban",
     };
   }
-  if (motorA >= 8.5 || oilT >= 86) {
+  if ((motorA !== null && motorA >= 8.5) || (oilT !== null && oilT >= 86)) {
     result.motor_drive = {
       level: "watch",
-      cueEn: "High motor current draw or elevated oil temperature",
-      cueId: "Arus motor tinggi atau suhu oli meningkat",
-    };
-  }
-  if (Object.keys(result).length === 0) {
-    result.reservoir_tanks = {
-      level: st === "anomaly" ? "high" : "watch",
-      cueEn: "Primary recovery monitoring target",
-      cueId: "Target utama pemantauan pemulihan tekanan",
-    };
-    result.compressor_unit = {
-      level: "watch",
-      cueEn: "Upstream air supply stage",
-      cueId: "Tahap suplai tekanan udara",
+      cueEn: "Investigation cue: elevated motor current or oil temperature",
+      cueId: "Fokus periksa: arus motor tinggi atau suhu oli meningkat",
     };
   }
   return result;
@@ -210,18 +203,20 @@ export function AssetInspector3D({
     targetLook: THREE.Vector3;
   }>({
     active: false,
-    targetPos: new THREE.Vector3(7.6, 3.6, 8.8),
-    targetLook: new THREE.Vector3(0, 0.7, 0),
+    targetPos: new THREE.Vector3(7.6, 4.35, 8.8),
+    targetLook: new THREE.Vector3(0, 1.45, 0),
   });
   const meshesRef = useRef<Map<ApuComponentId, THREE.Mesh[]>>(new Map());
   const statusRingRef = useRef<THREE.Mesh | null>(null);
-  const affectedRef = useRef<StageImpactMap>({});
+  const focusRef = useRef<InvestigationFocusMap>({});
 
-  const affectedStages = inferAffectedStages(current, syncing);
-  affectedRef.current = affectedStages;
-  const affectedKeys = Object.keys(affectedStages).sort().join(",");
+  const focusStages = inferInvestigationFocus(current, syncing);
+  focusRef.current = focusStages;
+  const focusKeys = Object.keys(focusStages).sort().join(",");
   const activeOpState = (current?.operating_state ?? current?.window_state ?? "unknown").toLowerCase();
   const isAirflowRunning = !syncing && current && (activeOpState === "loaded" || activeOpState === "starting" || activeOpState === "offloaded");
+  const hasSystemAlert = !syncing && (current?.detection_status === "anomaly" || current?.detection_status === "warning");
+  const hasStageFocus = Object.keys(focusStages).length > 0;
 
   const selectedSpec = APU_COMPONENTS.find((c) => c.id === selectedId) ?? APU_COMPONENTS[0];
   const SelectedIcon = COMPONENT_ICONS[selectedSpec.id];
@@ -247,7 +242,7 @@ export function AssetInspector3D({
     scene.background = new THREE.Color(studioPaletteRef.current.scene);
 
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(7.6, 3.6, 8.8);
+    camera.position.set(7.6, 4.35, 8.8);
     cameraRef.current = camera;
 
     let renderer: THREE.WebGLRenderer;
@@ -272,7 +267,7 @@ export function AssetInspector3D({
     controls.maxPolarAngle = Math.PI * 0.49;
     controls.minDistance = 0.85;
     controls.maxDistance = 16;
-    controls.target.set(0, 0.7, 0);
+    controls.target.set(0, 1.45, 0);
     controlsRef.current = controls;
 
     // Studio-style lighting (no cyberpunk neon)
@@ -348,7 +343,13 @@ export function AssetInspector3D({
     const piping = buildApuAssembly(register, scene);
     const telemetryMotion = createTelemetryMotion(scene, piping);
 
-    // Neutral studio indicator: global model status, not a component diagnosis.
+    // Neutral studio indicator: global model status on roof corner plinth, not a component diagnosis.
+    const beaconPlinth = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.068, 0.14, 14),
+      new THREE.MeshStandardMaterial({ color: "#2D3944", metalness: 0.4, roughness: 0.55 })
+    );
+    beaconPlinth.position.set(3.55, 2.38, 0.68);
+    scene.add(beaconPlinth);
     const statusRing = new THREE.Mesh(
       new THREE.SphereGeometry(0.075, 16, 12),
       new THREE.MeshStandardMaterial({
@@ -357,7 +358,7 @@ export function AssetInspector3D({
         emissiveIntensity: 0.45,
       })
     );
-    statusRing.position.set(3.8, 0.05, 1.25);
+    statusRing.position.set(3.55, 2.52, 0.68);
     scene.add(statusRing);
     statusRingRef.current = statusRing;
 
@@ -454,11 +455,11 @@ export function AssetInspector3D({
       if (!gateRef.current.reduced && (motion.motor || motion.flow)) {
         const pulse = 0.24 + 0.18 * Math.sin(now * 0.0055);
         meshesRef.current.forEach((meshes, id) => {
-          const imp = affectedRef.current[id];
-          if (imp && id !== selectedId && id !== hoveredId && id !== "train_body") {
+          const focus = focusRef.current[id];
+          if (focus && id !== selectedId && id !== hoveredId && id !== "train_body") {
             meshes.forEach((m) => {
               const mat = m.material as THREE.MeshStandardMaterial;
-              mat.emissive.set(imp.level === "high" ? TOKENS.status.anomaly : TOKENS.status.warning);
+              mat.emissive.set(focus.level === "high" ? TOKENS.status.anomaly : TOKENS.status.warning);
               mat.emissiveIntensity = pulse;
             });
           }
@@ -549,13 +550,13 @@ export function AssetInspector3D({
     requestRenderRef.current?.();
   }, [current?.detection_status, syncing, viewMode, webglAvailable, onSelectComponent]);
 
-  // Highlight selected/hovered/affected meshes
+  // Highlight selected/hovered/focus meshes (exploratory heuristic only)
   useEffect(() => {
-    const impacted = affectedRef.current;
+    const focusMap = focusRef.current;
     meshesRef.current.forEach((meshes, id) => {
       const isSel = id === selectedId && id !== "train_body";
       const isHov = id === hoveredId && id !== "train_body";
-      const imp = impacted[id];
+      const focus = focusMap[id];
       meshes.forEach((m) => {
         const mat = m.material as THREE.MeshStandardMaterial;
         if (isSel) {
@@ -564,9 +565,9 @@ export function AssetInspector3D({
         } else if (isHov) {
           mat.emissive.set("#00A9D6");
           mat.emissiveIntensity = 0.3;
-        } else if (imp) {
-          mat.emissive.set(imp.level === "high" ? TOKENS.status.anomaly : TOKENS.status.warning);
-          mat.emissiveIntensity = imp.level === "high" ? 0.36 : 0.24;
+        } else if (focus) {
+          mat.emissive.set(focus.level === "high" ? TOKENS.status.anomaly : TOKENS.status.warning);
+          mat.emissiveIntensity = focus.level === "high" ? 0.36 : 0.24;
         } else {
           mat.emissive.set("#000000");
           mat.emissiveIntensity = 0.0;
@@ -574,7 +575,7 @@ export function AssetInspector3D({
       });
     });
     requestRenderRef.current?.();
-  }, [selectedId, hoveredId, affectedKeys, viewMode, webglAvailable, onSelectComponent]);
+  }, [selectedId, hoveredId, focusKeys, viewMode, webglAvailable, onSelectComponent]);
 
   // Apply visibility and focus after construction; never change replay cursor.
   useEffect(() => {
@@ -586,8 +587,8 @@ export function AssetInspector3D({
     if (studioMode === "apu") {
       transitionRef.current = {
         active: true,
-        targetPos: new THREE.Vector3(4.0, 2.5, 5.4),
-        targetLook: new THREE.Vector3(0.3, 0.30, 0.1),
+        targetPos: new THREE.Vector3(4.2, 4.35, 5.2),
+        targetLook: new THREE.Vector3(0.35, 2.68, 0.05),
       };
     } else {
       triggerCameraFocus(selectedId);
@@ -598,8 +599,8 @@ export function AssetInspector3D({
   const formatMetric = (key: string, decimals: number): string => {
     if (!current) return "—";
     const val = (current as unknown as Record<string, unknown>)[key];
-    if (typeof val !== "number" || !Number.isFinite(val)) return "Unavailable";
-    return formatNum(val, decimals, "Unavailable");
+    if (typeof val !== "number" || !Number.isFinite(val)) return tr(locale, "Unavailable", "Tidak tersedia");
+    return formatNum(val, decimals, tr(locale, "Unavailable", "Tidak tersedia"));
   };
 
   return (
@@ -676,7 +677,7 @@ export function AssetInspector3D({
             triggerCameraFocus("train_body");
           }}
         >
-          {tr(locale, "Rolling stock (APU underfloor)", "Armada kereta (APU di bawah lantai)")}
+          {tr(locale, "Rolling stock (roof-mounted APU)", "Armada kereta (APU di atas atap)")}
         </button>
         {studioMode !== "train" && (
           <>
@@ -698,7 +699,7 @@ export function AssetInspector3D({
             )}
           </>
         )}
-        {studioMode === "component" && <><span aria-hidden="true">›</span><strong>{selectedSpec.name}</strong></>}
+        {studioMode === "component" && <><span aria-hidden="true">›</span><strong>{tr(locale, selectedSpec.name, selectedSpec.nameId)}</strong></>}
       </div>
 
       <div className={`asset-studio-grid ${compact ? "" : "grid-asymmetric"}`} style={{ gap: 14 }}>
@@ -725,11 +726,24 @@ export function AssetInspector3D({
               viewBox="0 0 760 280"
               style={{ width: "100%", height: compact ? 260 : 340, display: "block" }}
             >
-              <rect x="20" y="25" width="720" height="105" rx="14" fill="var(--ui-soft)" fillOpacity="0.10" stroke="var(--ui-muted)" strokeOpacity="0.55" />
-              <rect x="20" y="96" width="720" height="16" fill="#F5C400" />
-              <text x="36" y="65" fill="var(--ui-text)" fontSize="14" fontWeight="bold">
-                PORTO METRO SILVER-YELLOW CONSIST (2D APU SCHEMATIC FALLBACK)
+              {/* Roof-mounted APU modules positioned atop the rolling-stock carbody (2D fallback) */}
+              <text x="36" y="26" fill="var(--ui-text)" fontSize="13" fontWeight="bold">
+                {tr(
+                  locale,
+                  "PORTO METRO CONSIST · ROOF-MOUNTED APU SCHEMATIC (2D FALLBACK)",
+                  "RANGKAIAN METRO PORTO · SKEMA APU DI ATAS ATAP (FALLBACK 2D)",
+                )}
               </text>
+              <line
+                className={isAirflowRunning ? "schematic-flow-line" : undefined}
+                x1="115"
+                y1="78"
+                x2="675"
+                y2="78"
+                stroke={hasStageFocus ? TOKENS.status.warning : "#00A9D6"}
+                strokeWidth="2.4"
+                strokeDasharray="6 4"
+              />
               {[
                 { id: "motor_drive" as ApuComponentId, x: 70, w: 95, label: tr(locale, "Motor Drive", "Motor"), col: "#475569" },
                 { id: "compressor_unit" as ApuComponentId, x: 180, w: 100, label: tr(locale, "Compressor", "Kompresor"), col: "#64748B" },
@@ -739,7 +753,7 @@ export function AssetInspector3D({
                 { id: "pneumatic_panel" as ApuComponentId, x: 630, w: 85, label: tr(locale, "Panel / LPS", "Panel"), col: "#354654" },
               ].map((b) => {
                 const active = selectedId === b.id;
-                const impact = affectedStages[b.id];
+                const focus = focusStages[b.id];
                 return (
                   <g
                     key={b.id}
@@ -747,33 +761,34 @@ export function AssetInspector3D({
                     style={{ cursor: "pointer" }}
                   >
                     <rect
-                      className={impact ? "schematic-stage-affected" : undefined}
+                      className={focus ? "schematic-stage-focus" : undefined}
                       x={b.x}
-                      y={165}
+                      y={42}
                       width={b.w}
-                      height={74}
+                      height={72}
                       rx={8}
                       fill={b.col}
-                      fillOpacity={0.85}
-                      stroke={active ? "var(--ui-accent-text)" : impact ? (impact.level === "high" ? TOKENS.status.anomaly : TOKENS.status.warning) : "var(--ui-muted)"}
-                      strokeWidth={active || impact ? 3 : 1}
+                      fillOpacity={0.88}
+                      stroke={active ? "var(--ui-accent-text)" : focus ? (focus.level === "high" ? TOKENS.status.anomaly : TOKENS.status.warning) : "var(--ui-muted)"}
+                      strokeWidth={active || focus ? 3 : 1}
                     />
-                    <text x={b.x + b.w / 2} y={206} textAnchor="middle" fill={b.col === "#94A3B8" || b.col === "#00A9D6" ? "#102537" : "#F5F8FA"} fontSize="11" fontWeight="bold">
+                    <text x={b.x + b.w / 2} y={82} textAnchor="middle" fill={b.col === "#94A3B8" || b.col === "#00A9D6" ? "#102537" : "#F5F8FA"} fontSize="11" fontWeight="bold">
                       {b.label}
                     </text>
                   </g>
                 );
               })}
-              <line
-                className={isAirflowRunning ? "schematic-flow-line" : undefined}
-                x1="165"
-                y1="202"
-                x2="630"
-                y2="202"
-                stroke={Object.keys(affectedStages).length > 0 ? TOKENS.status.warning : "#00A9D6"}
-                strokeWidth="2.4"
-                strokeDasharray="6 4"
-              />
+              {/* Articulated rolling-stock carbody below roof-mounted APU */}
+              <rect x="44" y="122" width="672" height="10" rx="4" fill="#64748B" fillOpacity="0.6" />
+              <rect x="20" y="134" width="720" height="104" rx="14" fill="var(--ui-soft)" fillOpacity="0.12" stroke="var(--ui-muted)" strokeOpacity="0.55" />
+              <rect x="20" y="202" width="720" height="16" fill="#F5C400" />
+              <circle cx="110" cy="252" r="14" fill="#354654" />
+              <circle cx="165" cy="252" r="14" fill="#354654" />
+              <circle cx="595" cy="252" r="14" fill="#354654" />
+              <circle cx="650" cy="252" r="14" fill="#354654" />
+              <text x="380" y="178" textAnchor="middle" fill="var(--ui-muted)" fontSize="11" fontWeight="600">
+                {tr(locale, "Metro Rolling-Stock Body (Illustrative Roof-Mounted Layout)", "Bodi Kereta Metro (Tata Letak APU di Atas Atap Ilustratif)")}
+              </text>
             </svg>
           )}
           <div
@@ -790,7 +805,7 @@ export function AssetInspector3D({
           >
             {viewMode === "3d"
               ? studioMode === "train"
-                ? tr(locale, "APU mounted underneath train floor · Click APU assembly or drag to orbit · Scroll to zoom", "APU berada di bawah lantai kereta · Klik Sistem APU atau geser untuk orbit · Scroll untuk zoom")
+                ? tr(locale, "APU mounted on train roof (illustrative MetroPT layout) · Click APU assembly or drag to orbit · Scroll to zoom", "APU terpasang di atas atap kereta (tata letak MetroPT ilustratif) · Klik Sistem APU atau geser untuk orbit · Scroll untuk zoom")
                 : tr(locale, "Drag to orbit · Scroll to zoom · Click APU module to focus", "Geser untuk orbit · Scroll untuk zoom · Klik modul APU untuk fokus")
               : tr(locale, "2D Fallback Mode (WebGL-independent) · Click module to inspect", "Mode fallback 2D (independen dari WebGL) · Klik modul untuk memeriksa")}
           </div>
@@ -883,35 +898,37 @@ export function AssetInspector3D({
             ))}
           </div>
 
-          {/* Interactive Pneumatic Stage Flow & Assumed Impact Pulse */}
-          <div className={`apu-impact-flow ${Object.keys(affectedStages).length > 0 ? "has-impact" : ""}`} data-testid="apu-impact-flow">
-            <div className="apu-impact-head">
+          {/* Interactive Pneumatic Stage Flow & Exploratory Investigation Focus */}
+          <div className={`apu-focus-flow ${hasStageFocus || hasSystemAlert ? "has-focus" : ""}`} data-testid="apu-investigation-focus">
+            <div className="apu-focus-head">
               <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                {Object.keys(affectedStages).length > 0 ? (
-                  <AlertTriangle size={12} className="apu-impact-icon" />
+                {hasStageFocus || hasSystemAlert ? (
+                  <AlertTriangle size={12} className="apu-focus-icon" />
                 ) : (
                   <Activity size={12} color="var(--ui-cyan)" />
                 )}
-                {Object.keys(affectedStages).length > 0
-                  ? tr(locale, "Assumed affected stage(s) from model cues", "Indikasi komponen terdampak (asumsi engine)")
-                  : tr(locale, "Pneumatic stage flow (normal expectation)", "Alur tahap pneumatik APU (normal)")}
+                {hasStageFocus
+                  ? tr(locale, "Investigation focus (exploratory UI heuristic)", "Fokus investigasi (heuristik UI eksploratif)")
+                  : hasSystemAlert
+                  ? tr(locale, "System-level anomaly status only", "Status anomali tingkat sistem (tanpa fokus tahap spesifik)")
+                  : tr(locale, "Pneumatic stage flow (exploratory overview)", "Alur tahap pneumatik APU (ringkasan eksploratif)")}
               </span>
             </div>
             <div className="apu-flow-strip">
               {APU_STAGE_ORDER.map((st, idx) => {
                 const StageIcon = COMPONENT_ICONS[st.id];
-                const impact = affectedStages[st.id];
+                const focus = focusStages[st.id];
                 const isSelected = selectedId === st.id;
                 return (
                   <div key={st.id} className="apu-flow-step">
                     <button
                       type="button"
-                      className={`apu-stage-node ${isSelected ? "is-selected" : ""} ${impact ? `is-affected-${impact.level}` : ""}`}
+                      className={`apu-stage-node ${isSelected ? "is-selected" : ""} ${focus ? `is-focus-${focus.level}` : ""}`}
                       onClick={() => {
                         setAssemblyMode(false);
                         onSelectComponent(st.id);
                       }}
-                      title={impact ? tr(locale, impact.cueEn, impact.cueId) : tr(locale, st.shortEn, st.shortId)}
+                      title={focus ? tr(locale, focus.cueEn, focus.cueId) : tr(locale, st.shortEn, st.shortId)}
                     >
                       <StageIcon size={13} />
                       <span>{tr(locale, st.shortEn, st.shortId)}</span>
@@ -927,20 +944,28 @@ export function AssetInspector3D({
                 );
               })}
             </div>
-            {affectedStages[selectedId] ? (
-              <div className="apu-impact-caption">
-                <strong>{tr(locale, "Stage note:", "Catatan tahap:")}</strong>{" "}
-                {tr(locale, affectedStages[selectedId]!.cueEn, affectedStages[selectedId]!.cueId)}{" "}
+            {focusStages[selectedId] ? (
+              <div className="apu-focus-caption">
+                <strong>{tr(locale, "Inspection cue:", "Catatan fokus:")}</strong>{" "}
+                {tr(locale, focusStages[selectedId]!.cueEn, focusStages[selectedId]!.cueId)}{" "}
                 <span style={{ opacity: 0.85 }}>
-                  {tr(locale, "(illustrative inference only)", "(asumsi model, bukan diagnosis fisik)")}
+                  {tr(locale, "(exploratory UI heuristic separate from frozen detection · not confirmed damage or fault localization)", "(heuristik UI terpisah dari metode deteksi beku · bukan konfirmasi kerusakan fisik atau lokalisasi gangguan)")}
                 </span>
               </div>
-            ) : Object.keys(affectedStages).length > 0 ? (
-              <div className="apu-impact-caption">
+            ) : hasStageFocus ? (
+              <div className="apu-focus-caption">
                 {tr(
                   locale,
-                  "Highlighted stages pulse as illustrative model cues, not confirmed physical damage.",
-                  "Tahap berkedip menandai area fokus asumsi model dari sensor, bukan kerusakan fisik terdiagnosis.",
+                  "Highlighted stages are exploratory UI investigation heuristics separate from the frozen detection method, and do not confirm damage or localize faults.",
+                  "Tahap yang disorot adalah heuristik fokus investigasi pada UI yang terpisah dari metode deteksi beku, serta bukan konfirmasi kerusakan maupun lokalisasi gangguan fisik.",
+                )}
+              </div>
+            ) : hasSystemAlert ? (
+              <div className="apu-focus-caption">
+                {tr(
+                  locale,
+                  "Model anomaly or warning is active at the system level without sufficient component-specific evidence. UI stage cues are separate exploratory heuristics and do not confirm fault localization.",
+                  "Status anomali atau peringatan aktif pada tingkat sistem tanpa bukti spesifik tahap komponen yang memadai. Indikator tahap pada UI terpisah dari metode deteksi beku dan tidak memastikan lokasi kerusakan.",
                 )}
               </div>
             ) : null}
@@ -957,9 +982,9 @@ export function AssetInspector3D({
 
       {fullscreenNotice && <div className="asset-studio-note" role="status">{fullscreenNotice}</div>}
       <p className="asset-studio-note">
-        {tr(locale, "Illustrative geometry and pipe routing, not verified installation drawings. Selection highlights identify inspected components, not diagnosed damage. The studio beacon indicates overall model status.", "Geometri dan jalur pipa bersifat ilustratif, bukan gambar instalasi terverifikasi. Sorotan seleksi menunjukkan komponen yang diperiksa, bukan kerusakan terdiagnosis. Beacon studio menunjukkan status model secara keseluruhan.")}
+        {tr(locale, "Illustrative roof-mounted geometry and pipe routing consistent with the MetroPT concept, not verified installation drawings. Investigation-focus highlights are separate UI heuristics and never diagnose damage. The studio beacon indicates overall model status.", "Geometri dan jalur pipa di atas atap bersifat ilustratif sesuai konsep MetroPT, bukan gambar instalasi terverifikasi. Sorotan fokus investigasi merupakan heuristik UI terpisah dan bukan diagnosis kerusakan. Beacon studio menunjukkan status model secara keseluruhan.")}
       </p>
-      <p className="product-note studio-render-note"><strong>{tr(locale, "Adaptive rendering", "Render adaptif")}</strong>{tr(locale, "Idle scenes sleep automatically. Camera moves and active replay motion wake the viewport.", "Adegan diam berhenti dirender otomatis. Perubahan kamera dan gerak replay mengaktifkan kembali viewport.")}</p>
+      <p className="product-note studio-render-note"><strong>{tr(locale, "Adaptive rendering", "Render adaptif")}</strong>{" — "}{tr(locale, "Idle scenes sleep automatically. Camera moves and active replay motion wake the viewport.", "Adegan diam berhenti dirender otomatis. Perubahan kamera dan gerak replay mengaktifkan kembali viewport.")}</p>
       <p className="motion-note" data-testid="asset-motion-note">
         {tr(locale, "Illustrative motor activity and schematic airflow · animation requires confirmed operating context and active replay. Not measured RPM, flow rate or pipe routing. Pause, unknown, gaps and reduced motion stop data-driven animation.", "Aktivitas motor dan aliran udara bersifat ilustratif · animasi memerlukan konteks operasi terkonfirmasi dan replay aktif. Bukan pengukuran RPM, laju aliran, atau jalur pipa. Pause, unknown, gap, dan mode gerak rendah menghentikan animasi berbasis data.")}
       </p>
@@ -969,7 +994,7 @@ export function AssetInspector3D({
         {APU_COMPONENTS.map((comp) => {
           const active = comp.id === selectedId && studioMode !== "apu";
           const PillIcon = COMPONENT_ICONS[comp.id];
-          const impact = affectedStages[comp.id];
+          const focus = focusStages[comp.id];
           return (
             <button
               key={comp.id}
@@ -980,7 +1005,7 @@ export function AssetInspector3D({
                 if (comp.id === "train_body") setIsolated(false);
                 onSelectComponent(comp.id);
               }}
-              className={`btn apu-pill-btn ${impact ? `is-impacted-${impact.level}` : ""}`}
+              className={`btn apu-pill-btn ${focus ? `is-focus-${focus.level}` : ""}`}
               style={{
                 padding: "5px 10px",
                 fontSize: 11,
@@ -991,7 +1016,7 @@ export function AssetInspector3D({
             >
               <PillIcon size={13} />
               <span>{tr(locale, comp.name, comp.nameId)}</span>
-              {impact && <span className={`apu-pill-impact-dot level-${impact.level}`} aria-hidden="true" />}
+              {focus && <span className={`apu-pill-focus-dot level-${focus.level}`} aria-hidden="true" />}
             </button>
           );
         })}

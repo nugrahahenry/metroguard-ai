@@ -35,8 +35,8 @@ export function HelpView({ onStartEvent4Walkthrough, onBackToOverview, onNavigat
       title: tr(locale, "Inspect 3D Asset & Status", "Periksa Aset 3D & Status"),
       desc: tr(
         locale,
-        "Start at Overview to inspect the underfloor Air Production Unit (APU) and clear alarm indicators.",
-        "Mulai di Ringkasan untuk melihat unit APU di bawah kereta dan status alarm utama.",
+        "Start at Overview to inspect the roof-mounted Air Production Unit (APU) and clear alarm indicators.",
+        "Mulai di Ringkasan untuk memeriksa unit APU di atas atap kereta dan status alarm utama.",
       ),
     },
     {

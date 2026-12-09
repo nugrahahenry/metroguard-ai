@@ -9,18 +9,20 @@
 
 ## Pratinjau & Video Demo Playback (*Play Mode*)
 
-Tangkapan langsung antarmuka saat memutar lini masa historis (**Play / Putar**), memfokuskan sistem **Air Production Unit (APU)** di bawah lantai kereta secara 3D, serta memantau **Inspektur Keputusan AI (Mode Ringkas)** dan **Replay Historis**:
+Tangkapan langsung antarmuka saat memutar lini masa historis (**Play / Putar**), memfokuskan sistem **Air Production Unit (APU)** di atas atap kereta secara 3D (selaras tata letak referensi MetroPT DOI `10.1038/s41597-022-01877-3`), serta memantau **Inspektur Keputusan AI (Mode Ringkas)** dan **Replay Historis**:
 
 ![MetroGuard AI Live Playback Demo](docs/media/metroguard-playback-preview.gif)
 
 - **Video HD (.mp4):** [docs/media/metroguard-playback-demo.mp4](docs/media/metroguard-playback-demo.mp4) *(1280×720 H.264)*
 - **Screenshot Utama:** [docs/media/metroguard-overview.png](docs/media/metroguard-overview.png)
+- **Screenshot Perakitan APU Atap:** [docs/media/metroguard-apu-roof.png](docs/media/metroguard-apu-roof.png)
 
 ---
 
 ## Sorotan Fitur Utama
 
-- **Studio Aset 3D Interaktif + Skema 2D Fallback:** Visualisasi rangkaian kereta *Porto Silver-Yellow Consist* dengan kompartemen APU di bawah lantai (*Three-Phase Motor, Screw Compressor, Cyclonic Separator, Twin-Tower Dryer, Air Reservoirs, Pneumatic Panel*), lengkap dengan kontrol *Fullscreen*, isolasi komponen, dan fallback skema 2D otomatis bila WebGL tidak aktif.
+- **Studio Aset 3D Interaktif + Skema 2D Fallback:** Visualisasi rangkaian kereta *Porto Silver-Yellow Consist* dengan kompartemen **APU terpasang di atas atap kereta** (*Three-Phase Motor, Screw Compressor, Cyclonic Separator, Twin-Tower Dryer, Air Reservoirs, Pneumatic Panel* — geometri bersifat ilustratif, selaras dengan tata letak MetroPT DOI `10.1038/s41597-022-01877-3`), lengkap dengan kontrol *Fullscreen*, isolasi komponen, dan skema 2D fallback otomatis bila WebGL tidak aktif.
+- **Fokus Investigasi Eksploratif (Terpisah dari Metode Deteksi Beku):** Ketika sinyal sensor pendukung mencukupi saat jendela anomali/peringatan aktif, antarmuka menyorot tahap pemeriksaan kandidat secara heuristik UI eksploratif; bila tidak ada bukti komponen spesifik yang memadai, panel hanya menampilkan status anomali tingkat sistem tanpa mengklaim lokasi kerusakan fisik.
 - **Lini Masa Historis Anti-Kedip & Backpressure:** Kontrol `Putar / Jeda`, langkah manual `-15 / +15 obs`, scrubber progresif, serta kecepatan `1x–60x` yang sinkron di seluruh halaman tanpa penumpukan request saat respons API melambat.
 - **Mode Ringkas vs Mode Engineering:**
   - **Mode Ringkas (Bawaan):** Menyajikan status kondisi kompresor, level risiko, batas aman, dan ringkasan keputusan dengan bahasa lugas tanpa rumus maupun istilah teknis padat.
@@ -38,15 +40,15 @@ Tangkapan langsung antarmuka saat memutar lini masa historis (**Play / Putar**),
 
 ---
 
-## Ringkasan Evaluasi Kandidat Utama
+## Ringkasan Evaluasi Kandidat Utama (`MASTER-METRICS.csv`)
 
-| Kandidat / Pembanding | Cakupan Evaluasi | Kejadian Terdeteksi | Cakupan Makro | Median Jeda Deteksi | Episode Non-Kejadian / Hari |
+| Kandidat / Pembanding | Cakupan Evaluasi & Dukungan | Kejadian Terdeteksi | Cakupan Makro (`eligible`) | Median Jeda Deteksi | Episode Non-Kejadian / Hari |
 |---|---|---|---|---|---|
-| **`M01_R2_residual_k3`** *(Kandidat Demo Utama)* | Evaluasi historis eksploratif (`Global P99.5`, `k=3`) | **4 / 4** | **34.95%** | **22.5 mnt** | **0.4772** (`51` ep) |
-| **`E06_STRL`** *(Pembanding Hybrid Terdahulu)* | Benchmark terdahulu (`P99.5`, `k=3`) | `3 / 4` *(Kejadian 4 terlewat)* | `37.04%` | `78.0 mnt` | `0.1591` (`17` ep) |
-| **`E00_rule`** *(Aturan Tetap `<7 bar / LPS`)* | Benchmark terdahulu | `4 / 4` | `30.40%` | `171.0 mnt` | `1.1602` (`124` ep) |
+| **`M01_R2_residual_k3`** *(Kandidat Demo Utama)* | Evaluasi historis eksploratif (`Global P99.5`, dukungan `native`: `158,808` terdukung / `44` `unknown`, `k=3`) | **4 / 4** | **34.95%** *(34.9511%)* | **22.5 mnt** | **0.4772** (`51` ep) |
+| **`E06_STRL`** *(Pembanding Hybrid Terdahulu)* | Benchmark terdahulu (`shared_p99_5`, dukungan `legacy_0fill_r0`, `k=3`) | `3 / 4` *(Kejadian 4 terlewat)* | `3.83%` *(3.8275%)* | `28.0 mnt` | `0.4023` (`43` ep) |
+| **`E00_rule`** *(Aturan Tetap `<7 bar / LPS`)* | Benchmark terdahulu (`fixed_physical_rule`, dukungan `all_eligible`, `k=1`) | `2 / 4` | `8.40%` *(8.4042%)* | `1097.5 mnt` | `0.9357` (`100` ep) |
 
-*(Catatan: Setiap cakupan pembuktian disajikan terpisah sesuai protokol masing-masing dan berasal dari evaluasi historis dataset UCI MetroPT-3.)*
+> **Definisi Cakupan & Dukungan:** Evaluasi historis eksploratif (`M01_R2_residual_k3`) dan benchmark terdahulu (`E06_STRL`, `E00_rule`) menggunakan cakupan evaluasi yang berbeda sehingga tidak boleh disamakan secara mentah tanpa memperhatikan definisi dukungannya. Dukungan `native` menahan observasi berreferensi tidak memadai sebagai `unknown` (tidak diisi nol), `legacy_0fill_r0` berasal dari definisi benchmark terdahulu dengan penyamarataan nol historis pada r0, dan `all_eligible` mengevaluasi seluruh jendela yang memenuhi syarat aturan fisik tetap. Seluruh angka di atas diambil langsung dari artefak beku `outputs/scientific_freeze/MASTER-METRICS.csv`.
 
 ---
 
@@ -161,5 +163,5 @@ node frontend/tests/e2e_workstation.mjs
 ## Batasan Ilmiah & Operasional
 - Seluruh evaluasi menggunakan data historis UCI MetroPT-3 dengan 4 interval kebocoran terdokumentasi yang telah ditinjau sebelumnya, bukan set uji prospektif independen maupun aliran telemetri kereta langsung.
 - Alarm di luar 4 interval tidak otomatis berarti *false positive* terverifikasi, dan status `Tidak Ada Alarm Aktif` tidak menjamin komponen bebas gangguan.
-- Geometri 3D kereta serta kompartemen APU di bawah lantai bersifat ilustratif (bukan gambar teknik resmi Metro do Porto) dan sorotan komponen tidak mendiagnosis kerusakan fisik komponen tertentu.
+- Geometri 3D kereta serta rakitan APU di atas atap bersifat ilustratif (mengikuti tata letak umum kereta metro pada referensi MetroPT DOI `10.1038/s41597-022-01877-3`, bukan gambar instalasi teknis resmi Metro do Porto). Sorotan fokus investigasi UI bersifat heuristik eksploratif yang terpisah dari metode deteksi beku dan tidak memastikan kerusakan maupun lokalisasi gangguan fisik komponen.
 - Pengukuran performa Workstation dan Research Studio dilakukan pada perangkat pengembangan (`AMD Ryzen 5 5600H`, `AMD Radeon Graphics`, serta fallback `SwiftShader`); pengujian pada spesifikasi perangkat target lain atau instalasi *clean-clone VM* terpisah disarankan sebelum klaim performa produksi.

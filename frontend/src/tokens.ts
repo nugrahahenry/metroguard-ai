@@ -99,16 +99,16 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
     subsystem: "Porto Silver-Yellow Consist",
     subsystemId: "Rangkaian Silver-Yellow Porto",
     description:
-      "Illustrative metro rolling-stock housing with underfloor Air Production Unit (APU) bay. Select any module to inspect synchronized MetroPT-3 sensor readings.",
+      "Illustrative metro rolling-stock housing with roof-mounted Air Production Unit (APU) assembly, consistent with the MetroPT layout (DOI 10.1038/s41597-022-01877-3). Select any module to inspect synchronized MetroPT-3 sensor readings.",
     descriptionId:
-      "Kerangka kereta ilustratif dengan kompartemen Air Production Unit (APU) di bawah lantai. Pilih modul untuk memeriksa pembacaan sensor historis secara sinkron.",
+      "Kerangka kereta ilustratif dengan unit Air Production Unit (APU) terpasang di atas atap sesuai tata letak MetroPT (DOI 10.1038/s41597-022-01877-3). Pilih modul untuk memeriksa pembacaan sensor historis secara sinkron.",
     sensors: [
       { key: "Reservoirs_mean", label: "Reservoirs", labelId: "Tekanan Reservoir", unit: "bar", decimals: 2 },
       { key: "Motor_current_mean", label: "Motor Current", labelId: "Arus Motor", unit: "A", decimals: 2 },
       { key: "Oil_temperature_mean", label: "Oil Temp", labelId: "Temperatur Oli", unit: "°C", decimals: 1 },
     ],
-    cameraPos: [7.6, 3.6, 8.8],
-    cameraTarget: [0, 0.7, 0],
+    cameraPos: [7.6, 4.35, 8.8],
+    cameraTarget: [0, 1.45, 0],
   },
   {
     id: "motor_drive",
@@ -125,8 +125,8 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
       { key: "Oil_temperature_mean", label: "Oil temperature", labelId: "Temperatur Oli", unit: "°C", decimals: 1 },
       { key: "Oil_level_mean", label: "Oil level (digital)", labelId: "Level Oli (Digital)", unit: "", decimals: 2 },
     ],
-    cameraPos: [-2.8, 1.35, 3.4],
-    cameraTarget: [-1.7, 0.3, 0.2],
+    cameraPos: [-2.85, 3.7, 3.2],
+    cameraTarget: [-1.7, 2.66, 0.2],
   },
   {
     id: "compressor_unit",
@@ -143,8 +143,8 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
       { key: "COMP_mean", label: "COMP Valve", labelId: "Katup Masuk (COMP)", unit: "", decimals: 2 },
       { key: "MPG_mean", label: "MPG Signal", labelId: "Sinyal Start (MPG)", unit: "", decimals: 2 },
     ],
-    cameraPos: [-1.1, 1.35, 3.3],
-    cameraTarget: [-0.6, 0.32, 0.2],
+    cameraPos: [-1.15, 3.7, 3.2],
+    cameraTarget: [-0.6, 2.68, 0.2],
   },
   {
     id: "cyclonic_separator",
@@ -160,8 +160,8 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
       { key: "H1_mean", label: "H1 Pressure Drop", labelId: "Beda Tekanan Separator (H1)", unit: "bar", decimals: 2 },
       { key: "Caudal_impulses_mean", label: "Airflow impulses", labelId: "Pulsa Aliran Udara", unit: "cnt", decimals: 2 },
     ],
-    cameraPos: [0.4, 1.35, 3.1],
-    cameraTarget: [0.25, 0.3, 0.2],
+    cameraPos: [0.45, 3.7, 3.0],
+    cameraTarget: [0.25, 2.66, 0.22],
   },
   {
     id: "dryer_towers",
@@ -179,8 +179,8 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
       { key: "Towers_mean", label: "Towers Active", labelId: "Menara Pengering Aktif", unit: "", decimals: 2 },
       { key: "Pressure_switch_mean", label: "Pressure Switch", labelId: "Sakelar Tekanan", unit: "", decimals: 2 },
     ],
-    cameraPos: [1.5, 1.55, 3.2],
-    cameraTarget: [1.05, 0.35, 0.2],
+    cameraPos: [1.55, 3.88, 3.1],
+    cameraTarget: [1.05, 2.71, 0.2],
   },
   {
     id: "reservoir_tanks",
@@ -198,8 +198,8 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
       { key: "active_expected_rate", label: "Expected Recovery", labelId: "Laju Ekspektasi Referensi", unit: "bar/min", decimals: 3 },
       { key: "active_recovery_deficit", label: "Deficit Residual", labelId: "Defisit Pemulihan", unit: "bar/min", decimals: 3 },
     ],
-    cameraPos: [2.7, 1.45, 3.3],
-    cameraTarget: [1.95, 0.28, 0.1],
+    cameraPos: [2.75, 3.78, 3.2],
+    cameraTarget: [1.95, 2.64, 0.02],
   },
   {
     id: "pneumatic_panel",
@@ -216,7 +216,7 @@ export const APU_COMPONENTS: ApuComponentSpec[] = [
       { key: "LPS_max", label: "LPS (<7 bar)", labelId: "Sinyal Tekanan Rendah (LPS)", unit: "", decimals: 1 },
       { key: "Caudal_impulses_mean", label: "Airflow impulses", labelId: "Pulsa Aliran Udara", unit: "cnt", decimals: 2 },
     ],
-    cameraPos: [3.4, 1.45, 3.1],
-    cameraTarget: [2.65, 0.35, 0.0],
+    cameraPos: [3.45, 3.72, 3.0],
+    cameraTarget: [2.65, 2.69, 0.0],
   },
 ];

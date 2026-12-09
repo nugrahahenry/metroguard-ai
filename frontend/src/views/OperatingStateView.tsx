@@ -110,12 +110,18 @@ export function OperatingStateView({
                   (c) => `${totalRows > 0 ? ((c.rows / totalRows) * 100).toFixed(2) : "0.00"}% (${c.rows.toLocaleString()})`
                 ),
                 textposition: "outside",
+                cliponaxis: false,
                 type: "bar",
                 marker: { color: counts.map((c) => TOKENS.state[c.state] ?? TOKENS.status.unknown) },
               },
             ]}
             layout={{
-              yaxis: { title: "Share of Training Readings (%)", range: [0, 75] },
+              margin: { t: 28, r: 18, b: 44, l: 56 },
+              yaxis: {
+                title: tr(locale, "Share of Training Readings (%)", "Porsi Sampel Training (%)"),
+                range: [0, 88],
+                automargin: true,
+              },
             }}
           />
         </div>
@@ -189,7 +195,7 @@ export function OperatingStateView({
           layout={{
             yaxis: {
               tickvals: [-1, 0, 1, 2, 3],
-              ticktext: ["UNKNOWN", "OFF", "OFFLOADED", "LOADED", "STARTING"],
+              ticktext: [tr(locale, "UNKNOWN", "TIDAK DIKETAHUI"), "OFF", "OFFLOADED", "LOADED", "STARTING"],
             },
           }}
         />

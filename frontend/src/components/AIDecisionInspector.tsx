@@ -154,7 +154,6 @@ function ScoreThresholdGauge({
             width: `${fillPct}%`,
             height: "100%",
             backgroundColor: statusColor,
-            transition: "width 0.2s ease",
           }}
         />
         <div
@@ -176,6 +175,30 @@ function ScoreThresholdGauge({
       </div>
     </div>
   );
+}
+
+function simpleOperatingStateText(state: string, locale: "en" | "id"): string {
+  if (locale !== "id") return state.toUpperCase();
+  const s = state.toLowerCase();
+  if (s === "loaded") return "BERBEBAN";
+  if (s === "offloaded") return "TANPA BEBAN";
+  if (s === "off") return "MATI";
+  if (s === "starting") return "START AWAL";
+  return "TIDAK DIKETAHUI";
+}
+
+function localizedSimpleDecisionReason(context: DecisionContext, locale: "en" | "id"): string {
+  if (locale !== "id") return context.decision_reason_simple;
+  if (context.status === "unknown") {
+    return "Referensi kondisi tidak mencukupi pada menit ini sehingga status ditahan sebagai tidak diketahui.";
+  }
+  if (context.status === "anomaly") {
+    return `Penyimpangan melewati batas aman selama ${context.streak} menit beruntun (syarat minimal ${context.persistence_k} menit), sehingga alarm aktif.`;
+  }
+  if (context.status === "warning") {
+    return `Melewati batas aman pada ${context.streak} dari ${context.persistence_k} menit beruntun. Alarm belum aktif sebelum bertahan.`;
+  }
+  return "Perilaku tekanan masih berada di bawah batas aman sehingga tidak ada alarm aktif.";
 }
 
 export function AIDecisionInspector({
@@ -272,7 +295,7 @@ export function AIDecisionInspector({
           {isSimple ? (
             <>
               <div className="font-mono-num" style={{ fontSize: 12.5, color: "var(--ui-text)", fontWeight: 600 }}>
-                {context.operating_state.toUpperCase()} · {formatNum(context.motor_current_mean, 1)} A
+                {simpleOperatingStateText(context.operating_state, locale)} · {formatNum(context.motor_current_mean, 1)} A
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--ui-cyan)", marginTop: 4 }}>
                 <Gauge size={14} /> {tr(locale, "2. Pressure Summary", "2. Ringkasan Tekanan")}
@@ -398,7 +421,6 @@ export function AIDecisionInspector({
                   key={idx}
                   className="decision-streak-step"
                   style={{
-                    transition: "background-color 160ms ease",
                     flex: 1,
                     height: 22,
                     borderRadius: 5,
@@ -425,7 +447,7 @@ export function AIDecisionInspector({
           </div>
 
           <div style={{ fontSize: 12, color: "var(--ui-text)", lineHeight: 1.45 }} data-testid="decision-reason-text">
-            {isSimple ? context.decision_reason_simple : context.decision_reason_engineering}
+            {isSimple ? localizedSimpleDecisionReason(context, locale) : context.decision_reason_engineering}
           </div>
 
           {!isSimple && (

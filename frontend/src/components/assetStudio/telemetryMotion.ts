@@ -32,7 +32,7 @@ export function motionGate(gate: MotionGate) {
 /** Schematic motion overlay. No RPM, flow rate, direction measurement or failure localization. */
 export function createTelemetryMotion(scene: THREE.Scene, piping: THREE.Mesh[]) {
   const rotor = new THREE.Group();
-  rotor.position.set(-2.14, 0.32, 0.22);
+  rotor.position.set(-2.14, 2.68, 0.22);
   const finish = new THREE.MeshStandardMaterial({ color: "#F5C400", roughness: 0.55, metalness: 0.2 });
   // Three radial marks on the exposed illustrative motor end cover.
   for (let i = 0; i < 3; i++) {
